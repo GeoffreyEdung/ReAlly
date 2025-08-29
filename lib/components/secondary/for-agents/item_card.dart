@@ -1,0 +1,61 @@
+import 'package:flutter/material.dart';
+import 'package:really/utils/images.dart';
+import 'package:really/utils/really_colors.dart';
+
+class AgentItemCard extends StatelessWidget {
+  final String? imagePath;
+  final String? address;
+  final String? type;
+  final String? status;
+  final String? pickupDate;
+
+  const AgentItemCard({
+    super.key,
+    this.imagePath,
+    this.address,
+    this.type,
+    this.status,
+    this.pickupDate,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 15),
+      padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 10),
+      decoration: BoxDecoration(
+        border: Border.all(color: ReallyColors.lightGray2),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: Image.asset(
+              Images.lockBox,
+              width: 80,
+              height: 80,
+              fit: BoxFit.cover,
+            ),
+          ),
+          const SizedBox(width: 20),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "123 Elm St",
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 5),
+                Text("Type: Lockbox"),
+                Text("Status: In"),
+                Text("Pickup: Tue, Feb 5"),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,2 @@
+/Users/edungdivinefavour/Documents/ReAlly-main/android/app/.cxx/Debug/1o6u12b4/x86_64/CMakeFiles/edit_cache.dir
+/Users/edungdivinefavour/Documents/ReAlly-main/android/app/.cxx/Debug/1o6u12b4/x86_64/CMakeFiles/rebuild_cache.dir

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "727648552961",
+    "project_id": "really-7cf21",
+    "storage_bucket": "really-7cf21.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:727648552961:android:076f451e048b8e3ec61800",
+        "android_client_info": {
+          "package_name": "com.example.really"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB5hA3Zqa6dXRLIC6ywbzimfuvNxXziC_A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
