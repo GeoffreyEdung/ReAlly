@@ -22,9 +22,9 @@ class LoginScreen extends StatelessWidget {
   FirebaseFirestore firestore = FirebaseFirestore.instance;
 
   final TextEditingController emailController =
-      TextEditingController(text: "nn@gmail.com");
+      TextEditingController(text: "mn@gmail.com");
   final TextEditingController passwordController =
-      TextEditingController(text: "qqqqqqqq");
+      TextEditingController(text: "12345678");
 
   @override
   Widget build(BuildContext context) {
@@ -179,10 +179,12 @@ class LoginScreen extends StatelessWidget {
       context.read<AppProvider>().setUserType(userType);
       context.read<AppProvider>().setUserName(userName);
 
-      if (userType == UserType.agent) {
-        openAgentsBottomTabsScreen(context);
-      } else if (userType == UserType.freelancer) {
-        openFreelancerBottomTabsScreen(context);
+      if (userType == UserType.broker) {
+        openBrokerBottomTabsScreen(context);
+      } else if (userType == UserType.ally) {
+        openAllyBottomTabsScreen(context);
+      } else if (userType == UserType.signWrangler) {
+        openSignWranglerBottomTabsScreen(context);
       }
     } catch (e) {
       EasyLoading.showError("Unable to login");

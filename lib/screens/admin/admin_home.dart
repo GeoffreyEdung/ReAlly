@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:really/components/primary/function_button.dart';
-import 'package:really/components/secondary/for-agents/item_card.dart';
+import 'package:really/components/secondary/for-broker/item_card.dart';
 import 'package:really/screens/admin/bookings.dart';
 import 'package:really/screens/admin/inventory.dart';
 import 'package:really/screens/admin/jobs_list.dart';

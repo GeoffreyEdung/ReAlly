@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:really/components/primary/action_button.dart';
-import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
 
 class SuccessDialog extends StatelessWidget {
@@ -62,6 +61,9 @@ void showSuccessDialog({
   showDialog(
     context: context,
     barrierDismissible: false,
-    builder: (context) => SuccessDialog(successMessage: successMessage, onTap: onTap,),
+    builder: (context) => SuccessDialog(
+      successMessage: successMessage,
+      onTap: onTap,
+    ),
   );
 }

@@ -1,4 +1,4 @@
-enum UserType { agent, freelancer, admin, none }
+enum UserType { broker, ally, signWrangler, admin, none }
 
 UserType fromString(String? value) {
   return UserType.values.firstWhere(

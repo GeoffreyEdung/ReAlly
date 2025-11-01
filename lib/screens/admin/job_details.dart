@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/images.dart';
 
@@ -16,7 +15,10 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        title: const Text("Jobs details", style: TextStyle(fontSize: 18),),
+        title: const Text(
+          "Jobs details",
+          style: TextStyle(fontSize: 18),
+        ),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
@@ -39,36 +41,57 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                   SizedBox(height: 5),
-                  Text("128 Main St", style: TextStyle(color: ReallyColors.semiTransparent2),),
+                  Text(
+                    "128 Main St",
+                    style: TextStyle(color: ReallyColors.semiTransparent2),
+                  ),
                   SizedBox(height: 2),
-                  Text("April 30, 2025 at 1:00 PM", style: TextStyle(color: ReallyColors.semiTransparent2),),
+                  Text(
+                    "April 30, 2025 at 1:00 PM",
+                    style: TextStyle(color: ReallyColors.semiTransparent2),
+                  ),
                   SizedBox(height: 2),
-                  Text("Twilight Shots", style: TextStyle(color: ReallyColors.semiTransparent2),),
+                  Text(
+                    "Twilight Shots",
+                    style: TextStyle(color: ReallyColors.semiTransparent2),
+                  ),
                   SizedBox(height: 2),
-                  Text("Status: Awaiting approval", style: TextStyle(color: ReallyColors.semiTransparent2),),
+                  Text(
+                    "Status: Awaiting approval",
+                    style: TextStyle(color: ReallyColors.semiTransparent2),
+                  ),
                   SizedBox(height: 2),
-                  Text("Offer: \$200", style: TextStyle(color: ReallyColors.semiTransparent2),),
+                  Text(
+                    "Offer: \$200",
+                    style: TextStyle(color: ReallyColors.semiTransparent2),
+                  ),
                 ],
               ),
             ),
             const SizedBox(height: 20),
 
             // Agent
-            const Text("Agent", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            const Text("Agent",
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             const SizedBox(height: 8),
-            _buildUserCard("John Ben", Images.photographer1, "Ongoing Job: Yes"),
+            _buildUserCard(
+                "John Ben", Images.photographer1, "Ongoing Job: Yes"),
 
             const SizedBox(height: 30),
 
             // Photographer
-            const Text("Photographer", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            const Text("Photographer",
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             const SizedBox(height: 8),
-            _buildUserCard("james Ben", Images.photographer2, "Ongoing Job: Yes", height: 100),
+            _buildUserCard(
+                "james Ben", Images.photographer2, "Ongoing Job: Yes",
+                height: 100),
 
             const SizedBox(height: 40),
 
             // Notes
-            const Text("Notes", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            const Text("Notes",
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             const SizedBox(height: 6),
             const Text(
               "Capture the back and front of the building.",
@@ -78,7 +101,8 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
             const SizedBox(height: 50),
 
             // Images
-            const Text("Images", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            const Text("Images",
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             const SizedBox(height: 10),
             SizedBox(
               height: 80,
@@ -97,7 +121,8 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
     );
   }
 
-  Widget _buildUserCard(String name, String imagePath, String subtitle, {double height = 80}) {
+  Widget _buildUserCard(String name, String imagePath, String subtitle,
+      {double height = 80}) {
     return Container(
       height: height,
       width: double.infinity,
@@ -121,11 +146,13 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
+                  Text(name,
+                      style: const TextStyle(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: const TextStyle(fontSize: 12, color: ReallyColors.semiTransparent2),
+                    style: const TextStyle(
+                        fontSize: 12, color: ReallyColors.semiTransparent2),
                   ),
                 ],
               ),

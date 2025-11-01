@@ -180,10 +180,12 @@ class SignupScreen extends StatelessWidget {
       });
       EasyLoading.dismiss();
 
-      if (userType == UserType.agent) {
-        openAgentsBottomTabsScreen(context);
-      } else if (userType == UserType.freelancer) {
-        openFreelancerBottomTabsScreen(context);
+      if (userType == UserType.broker) {
+        openBrokerBottomTabsScreen(context);
+      } else if (userType == UserType.ally) {
+        openAllyBottomTabsScreen(context);
+      } else if (userType == UserType.ally) {
+        openSignWranglerBottomTabsScreen(context);
       }
     } catch (e) {
       EasyLoading.showError("Unable to create user");

@@ -1,9 +1,9 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_easyloading/flutter_easyloading.dart';
-import 'package:really/screens/agents/bottom%20tabs/buttom_tabs.dart';
+import 'package:really/screens/broker/bottom%20tabs/broker_buttom_tabs.dart';
 import 'package:really/screens/onboarding/splash_screen.dart';
-import 'package:really/screens/freelancer/bottom%20tabs/buttom_tabs.dart';
+import 'package:really/screens/ally/bottom%20tabs/ally_buttom_tabs.dart';
+import 'package:really/screens/sign_wrangler/bottom%20tabs/sign_wrangler_buttom_tabs.dart';
 import 'package:really/utils/really_colors.dart';
 
 openNewScreen(BuildContext context, Widget screenName) {
@@ -21,18 +21,26 @@ void openNewwScreen(BuildContext context, Widget screenName) {
   );
 }
 
-void openAgentsBottomTabsScreen(BuildContext context) {
+void openBrokerBottomTabsScreen(BuildContext context) {
   Navigator.pushAndRemoveUntil(
     context,
-    MaterialPageRoute(builder: (_) => AgentsBottomTabsScreen()),
+    MaterialPageRoute(builder: (_) => BrokerBottomTabsScreen()),
     (Route<dynamic> route) => false,
   );
 }
 
-void openFreelancerBottomTabsScreen(BuildContext context) {
+void openAllyBottomTabsScreen(BuildContext context) {
   Navigator.pushAndRemoveUntil(
     context,
-    MaterialPageRoute(builder: (_) => FreelancerBottomTabsScreen()),
+    MaterialPageRoute(builder: (_) => AllyBottomTabsScreen()),
+    (Route<dynamic> route) => false,
+  );
+}
+
+void openSignWranglerBottomTabsScreen(BuildContext context) {
+  Navigator.pushAndRemoveUntil(
+    context,
+    MaterialPageRoute(builder: (_) => SignWranglerBottomTabsScreen()),
     (Route<dynamic> route) => false,
   );
 }

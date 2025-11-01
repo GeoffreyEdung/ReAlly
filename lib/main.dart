@@ -6,10 +6,11 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import 'package:really/components/constants/user_type.dart';
-import 'package:really/screens/agents/bottom%20tabs/buttom_tabs.dart';
-import 'package:really/screens/freelancer/bottom%20tabs/buttom_tabs.dart';
+import 'package:really/screens/broker/bottom%20tabs/broker_buttom_tabs.dart';
+import 'package:really/screens/ally/bottom%20tabs/ally_buttom_tabs.dart';
 import 'package:really/screens/onboarding/login.dart';
 import 'package:really/screens/onboarding/splash_screen.dart';
+import 'package:really/screens/sign_wrangler/bottom%20tabs/sign_wrangler_buttom_tabs.dart';
 import 'package:really/utils/app_provider.dart';
 
 void main() async {
@@ -24,7 +25,7 @@ void main() async {
 }
 
 class ReallyApp extends StatelessWidget {
-  ReallyApp({super.key});
+  const ReallyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +62,7 @@ class ReallyApp extends StatelessWidget {
 }
 
 class _HomeRouter extends StatelessWidget {
-  const _HomeRouter({required this.uid, super.key});
+  const _HomeRouter({required this.uid});
   final String uid;
 
   @override
@@ -84,10 +85,12 @@ class _HomeRouter extends StatelessWidget {
         });
 
         switch (userType) {
-          case UserType.agent:
-            return const AgentsBottomTabsScreen();
-          case UserType.freelancer:
-            return const FreelancerBottomTabsScreen();
+          case UserType.broker:
+            return const BrokerBottomTabsScreen();
+          case UserType.ally:
+            return const AllyBottomTabsScreen();
+          case UserType.signWrangler:
+            return const SignWranglerBottomTabsScreen();
           default:
             // Fallback if userType missing/unknown
             return LoginScreen(); // or a RoleSelect/Setup screen you prefer

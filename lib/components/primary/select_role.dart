@@ -3,6 +3,8 @@ import 'package:really/components/primary/role_options.dart';
 import 'package:really/components/constants/user_type.dart';
 
 class SelectRoleDialog extends StatelessWidget {
+  const SelectRoleDialog({super.key});
+
   @override
   Widget build(BuildContext context) {
     return Dialog(
@@ -17,15 +19,21 @@ class SelectRoleDialog extends StatelessWidget {
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22)),
             SizedBox(height: 40),
             RoleOptionsBox(
-              boxText: "Agent",
+              boxText: "Broker",
               onTap: () {
-                selectRole(context, UserType.agent);
+                selectRole(context, UserType.broker);
               },
             ),
             RoleOptionsBox(
-              boxText: "Freelancer",
+              boxText: "Ally",
               onTap: () {
-                selectRole(context, UserType.freelancer);
+                selectRole(context, UserType.ally);
+              },
+            ),
+            RoleOptionsBox(
+              boxText: "Sign wranler",
+              onTap: () {
+                selectRole(context, UserType.signWrangler);
               },
             ),
             // if (isLogin) RoleOptionsBox(boxText: "Admin", onTap: onTap),

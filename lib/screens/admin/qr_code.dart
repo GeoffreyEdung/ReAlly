@@ -3,7 +3,6 @@ import 'package:really/components/primary/function_button.dart';
 import 'package:really/screens/admin/scan_code.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/images.dart';
-import 'package:really/utils/really_colors.dart';
 
 class QrCodeScreen extends StatefulWidget {
   const QrCodeScreen({super.key});

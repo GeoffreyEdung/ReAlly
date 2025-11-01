@@ -1,0 +1,137 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:provider/provider.dart';
+import 'package:really/components/primary/action_button.dart';
+import 'package:really/components/primary/success.dart';
+import 'package:really/components/secondary/for-broker/booking_summary_card.dart';
+import 'package:really/utils/app_provider.dart';
+import 'package:really/utils/functions.dart';
+
+class PaymentSummaryScreen extends StatefulWidget {
+  const PaymentSummaryScreen({super.key});
+
+  @override
+  State<PaymentSummaryScreen> createState() => _PaymentSummaryScreenState();
+}
+
+class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
+  final FirebaseFirestore firestore = FirebaseFirestore.instance;
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.read<AppProvider>();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(
+          'Payment Summary',
+          style: TextStyle(fontSize: 18),
+        ),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Summary Card
+            BookingSummaryCard(
+              title: provider.serviceTitle,
+              address: provider.serviceAddress,
+              dateTime:
+                  "${provider.serviceDate?.year}/${provider.serviceDate?.month}/${provider.serviceDate?.day} at ${provider.serviceTime?.hour}:${provider.serviceTime?.minute}",
+              type: provider.freelancerType,
+            ),
+            const SizedBox(height: 30),
+
+            const Text(
+              'Price',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text("Base", style: TextStyle(fontSize: 16)),
+                Text(
+                  "\$${provider.servicePrice.toStringAsFixed(2)}",
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w500),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            const Divider(height: 1, color: Colors.black12),
+            const SizedBox(height: 12),
+
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  "Total",
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                Text(
+                  "\$${provider.servicePrice.toStringAsFixed(2)}",
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 50),
+
+            ActionButton(
+              title: "Confirm",
+              onPressed: () {
+                bookService();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void bookService() async {
+    EasyLoading.show();
+
+    final provider = context.read<AppProvider>();
+    try {
+      final DateTime fullDateTime = DateTime(
+        provider.serviceDate!.year,
+        provider.serviceDate!.month,
+        provider.serviceDate!.day,
+        provider.serviceTime?.hour ?? 0,
+        provider.serviceTime?.minute ?? 0,
+      );
+
+      await firestore.collection("bookings").doc().set({
+        "agentId": FirebaseAuth.instance.currentUser?.uid,
+        "freelancerType": provider.freelancerType,
+        "freelancerId": provider.freelancerId,
+        "propertyId": provider.propertyId,
+        "status": "Awaiting Approval",
+        "serviceDateTime": fullDateTime,
+        "serviceAddress": provider.serviceAddress,
+        "serviceTitle": provider.serviceTitle,
+        "serviceDescription": provider.serviceDescription,
+        "servicePrice": provider.servicePrice,
+      });
+
+      EasyLoading.dismiss();
+      showSuccessDialog(
+        context: context,
+        successMessage:
+            "Your service request has been sent. we'll notify you when they accept",
+        onTap: () {
+          openBrokerBottomTabsScreen(context);
+        },
+      );
+    } catch (e) {
+      EasyLoading.showError("Unable to save booking. Please try again later");
+    }
+  }
+}

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:really/components/secondary/for-admin/user_activities_item_card.dart';
-import 'package:really/screens/freelancer/others/home/job_in_progress.dart';
-import 'package:really/screens/freelancer/others/home/job_pending.dart';
+import 'package:really/screens/ally/others/home/job_in_progress.dart';
+import 'package:really/screens/ally/others/home/job_pending.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/images.dart';
 import 'package:really/utils/really_colors.dart';
@@ -84,9 +84,8 @@ class _UserActivitiesScreenState extends State<UserActivitiesScreen> {
                         tabs[index],
                         style: TextStyle(
                           fontSize: 16,
-                          fontWeight: isSelected
-                              ? FontWeight.bold
-                              : FontWeight.normal,
+                          fontWeight:
+                              isSelected ? FontWeight.bold : FontWeight.normal,
                         ),
                       ),
                     ),
@@ -109,11 +108,12 @@ class _UserActivitiesScreenState extends State<UserActivitiesScreen> {
                             final photographer = photographers[index];
                             return UserActivitiesItemCard(
                               name: photographer["name"]!,
-                              jobsCompleted: photographer ["jobsCompleted"]!,
+                              jobsCompleted: photographer["jobsCompleted"]!,
                               totalEarned: photographer["totalEarned"]!,
                               ongoingJob: photographer["ongoingJob"]!,
                               imagePath: photographer["image"]!,
-                              onTap: () => openNewScreen(context, const JobPendingScreen()),
+                              onTap: () => openNewScreen(
+                                  context, const JobPendingScreen()),
                               statusColor: ReallyColors.semiTransparent2,
                             );
                           },
@@ -125,27 +125,29 @@ class _UserActivitiesScreenState extends State<UserActivitiesScreen> {
                             final photographer = photographers[index];
                             return UserActivitiesItemCard(
                               name: photographer["name"]!,
-                              jobsCompleted: photographer ["jobsCompleted"]!,
+                              jobsCompleted: photographer["jobsCompleted"]!,
                               totalEarned: photographer["totalEarned"]!,
                               ongoingJob: photographer["ongoingJob"]!,
                               imagePath: photographer["image"]!,
-                              onTap: () => openNewScreen(context, const JobInProgressScreen()),
+                              onTap: () => openNewScreen(
+                                  context, const JobInProgressScreen()),
                               statusColor: ReallyColors.semiTransparent2,
                             );
                           },
                         );
-                        case 2:
+                      case 2:
                         return ListView.builder(
                           itemCount: photographers.length,
                           itemBuilder: (context, index) {
                             final photographer = photographers[index];
                             return UserActivitiesItemCard(
                               name: photographer["name"]!,
-                              jobsCompleted: photographer ["jobsCompleted"]!,
+                              jobsCompleted: photographer["jobsCompleted"]!,
                               totalEarned: photographer["totalEarned"]!,
                               ongoingJob: photographer["ongoingJob"]!,
                               imagePath: photographer["image"]!,
-                              onTap: () => openNewScreen(context, const JobInProgressScreen()),
+                              onTap: () => openNewScreen(
+                                  context, const JobInProgressScreen()),
                               statusColor: ReallyColors.semiTransparent2,
                             );
                           },

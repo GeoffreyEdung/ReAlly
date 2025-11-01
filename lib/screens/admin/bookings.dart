@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:really/components/secondary/for-admin/bookings_item_card.dart';
-import 'package:really/components/secondary/for-freelancer/item_card.dart'; // <- this is BookingsItemCard
-import 'package:really/screens/freelancer/others/home/job_in_progress.dart';
-import 'package:really/screens/freelancer/others/home/job_pending.dart';
+// <- this is BookingsItemCard
+import 'package:really/screens/ally/others/home/job_in_progress.dart';
+import 'package:really/screens/ally/others/home/job_pending.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/images.dart';
 import 'package:really/utils/really_colors.dart';
@@ -85,9 +85,8 @@ class _BookingsScreenState extends State<BookingsScreen> {
                         tabs[index],
                         style: TextStyle(
                           fontSize: 16,
-                          fontWeight: isSelected
-                              ? FontWeight.bold
-                              : FontWeight.normal,
+                          fontWeight:
+                              isSelected ? FontWeight.bold : FontWeight.normal,
                         ),
                       ),
                     ),
@@ -114,7 +113,8 @@ class _BookingsScreenState extends State<BookingsScreen> {
                               fee: photographer["fee"]!,
                               tags: photographer["tags"]!,
                               imagePath: photographer["image"]!,
-                              onTap: () => openNewScreen(context, const JobPendingScreen()),
+                              onTap: () => openNewScreen(
+                                  context, const JobPendingScreen()),
                               statusColor: Colors.red,
                             );
                           },
@@ -130,7 +130,8 @@ class _BookingsScreenState extends State<BookingsScreen> {
                               fee: photographer["fee"]!,
                               tags: photographer["tags"]!,
                               imagePath: photographer["image"]!,
-                              onTap: () => openNewScreen(context, const JobInProgressScreen()),
+                              onTap: () => openNewScreen(
+                                  context, const JobInProgressScreen()),
                               statusColor: Colors.green,
                             );
                           },
