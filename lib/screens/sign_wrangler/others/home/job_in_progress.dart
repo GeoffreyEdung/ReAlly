@@ -3,6 +3,8 @@ import 'package:really/components/primary/action_button.dart';
 import 'package:really/screens/sign_wrangler/others/home/upload_image.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
+import 'package:provider/provider.dart';
+import 'package:really/utils/app_provider.dart';
 
 class JobInProgressScreen extends StatefulWidget {
   const JobInProgressScreen({super.key});
@@ -14,6 +16,8 @@ class JobInProgressScreen extends StatefulWidget {
 class _JobInProgressScreenState extends State<JobInProgressScreen> {
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<AppProvider>();
+
     return Scaffold(
       backgroundColor: ReallyColors.lightGray3,
       appBar: AppBar(
@@ -71,12 +75,33 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                 ],
               ),
             ),
+            SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  "Project picked up?",
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Switch(
+                  value: provider.jobPickedUp,
+                  activeColor: ReallyColors.deepBlue,
+                  onChanged: (value) {
+                    context.read<AppProvider>().toggleJobPickedUp(value);
+                  },
+                ),
+              ],
+            ),
             SizedBox(height: 40),
             ActionButton(
-                title: "Continue",
-                onPressed: () {
-                  openNewScreen(context, UploadImageScreen());
-                })
+              title: "Continue",
+              onPressed: () {
+                openNewScreen(context, UploadImageScreen());
+              },
+            )
           ],
         ),
       ),

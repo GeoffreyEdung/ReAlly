@@ -4,6 +4,7 @@ import 'package:really/components/constants/user_type.dart';
 class AppProvider extends ChangeNotifier {
   UserType userType = UserType.none;
   String userName = "";
+  String bookingMode = "";
 
   Map<String, dynamic> bookingInfo = {};
   String freelancerType = "";
@@ -15,9 +16,36 @@ class AppProvider extends ChangeNotifier {
   String serviceTitle = "";
   String serviceDescription = "";
   double servicePrice = 0;
+  String propertyAddress = "";
+  String propertyType = "";
+  String propertySquareFootage = "";
+  String propertyDescription = "";
+  bool jobPickedUp = false;
+  bool signInstalled = false;
+  String bookingId = "";
+
+  void setBookingId(String id) {
+    bookingId = id;
+    notifyListeners();
+  }
+
+  void toggleJobPickedUp(bool value) {
+    jobPickedUp = value;
+    notifyListeners();
+  }
+
+  void toggleSignInstalled(bool value) {
+    signInstalled = value;
+    notifyListeners();
+  }
 
   void setUserType(UserType type) {
     userType = type;
+    notifyListeners();
+  }
+
+  void setBookingMode(String mode) {
+    bookingMode = mode; // "property", "general", "sign"
     notifyListeners();
   }
 
@@ -36,5 +64,10 @@ class AppProvider extends ChangeNotifier {
     serviceTitle = "";
     serviceDescription = "";
     servicePrice = 0;
+    propertyId = "";
+    propertyAddress = "";
+    propertyType = "";
+    propertySquareFootage = "";
+    propertyDescription = "";
   }
 }

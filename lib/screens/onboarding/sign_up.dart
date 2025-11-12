@@ -184,7 +184,7 @@ class SignupScreen extends StatelessWidget {
         openBrokerBottomTabsScreen(context);
       } else if (userType == UserType.ally) {
         openAllyBottomTabsScreen(context);
-      } else if (userType == UserType.ally) {
+      } else if (userType == UserType.signWrangler) {
         openSignWranglerBottomTabsScreen(context);
       }
     } catch (e) {

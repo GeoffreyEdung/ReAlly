@@ -4,8 +4,6 @@ import 'package:really/components/primary/function_button.dart';
 import 'package:really/components/secondary/for-broker/item_card.dart';
 import 'package:really/components/secondary/for-broker/select-ally-job.dart';
 import 'package:really/components/secondary/for-broker/select_sign_job.dart';
-import 'package:really/screens/broker/others/home/add_property.dart';
-import 'package:really/screens/broker/others/home/choose_service.dart';
 import 'package:really/screens/broker/others/home/notification.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';

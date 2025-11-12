@@ -2,8 +2,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:provider/provider.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/input_field2.dart';
+import 'package:really/screens/broker/others/home/select_ally.dart';
+import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/text_validator.dart';
@@ -131,7 +134,7 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
     );
   }
 
-  void addProperty() async {
+  void addProperty() {
     if (isInValid(addressController) ||
         selectedPropertyType == null ||
         isInValid(squareFootageController) ||
@@ -140,17 +143,16 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
       return;
     }
 
-    EasyLoading.show();
+    final provider = context.read<AppProvider>();
 
-    await firestore.collection("properties").add({
-      "userId": FirebaseAuth.instance.currentUser!.uid,
-      "address": addressController.text,
-      "propertyType": selectedPropertyType,
-      "squareFootage": squareFootageController.text,
-      "description": descriptionController.text,
-    });
+    provider.propertyAddress = addressController.text.trim();
+    provider.propertyType = selectedPropertyType!;
+    provider.propertySquareFootage = squareFootageController.text.trim();
+    provider.propertyDescription = descriptionController.text.trim();
 
-    EasyLoading.showSuccess("Your property has been posted");
-    openBrokerBottomTabsScreen(context);
+    openNewScreen(
+      context,
+      SelectAllyScreen(freelancerType: "ally"),
+    );
   }
 }

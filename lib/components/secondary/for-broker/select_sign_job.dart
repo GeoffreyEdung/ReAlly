@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:really/components/primary/role_options.dart';
-import 'package:really/components/constants/user_type.dart';
 import 'package:really/screens/broker/others/home/schedule_service.dart';
+import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 
 class SelectSignJobDialog extends StatelessWidget {
@@ -20,12 +21,14 @@ class SelectSignJobDialog extends StatelessWidget {
             RoleOptionsBox(
               boxText: "Add sign",
               onTap: () {
+                context.read<AppProvider>().setBookingMode("add");
                 openNewScreen(context, ScheduleServiceScreen());
               },
             ),
             RoleOptionsBox(
               boxText: "Remove sign",
               onTap: () {
+                context.read<AppProvider>().setBookingMode("remove");
                 openNewScreen(context, ScheduleServiceScreen());
               },
             ),

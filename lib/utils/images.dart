@@ -18,7 +18,6 @@ class Images {
   static const String lockBox = 'assets/images/lock_box.png';
   static const String profileImage = 'assets/images/profile_image.png';
   static const String demoUserImage = 'assets/images/demo_user.png';
-  static const String qrCode = 'assets/images/qr_code.png';
   static const String photographer1 = 'assets/images/photographer_1.png';
   static const String photographer2 = 'assets/images/photographer_2.png';
   static const String photographer3 = 'assets/images/photographer_3.png';

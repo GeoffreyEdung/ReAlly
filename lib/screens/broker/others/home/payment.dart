@@ -30,66 +30,67 @@ class _PaymentScreenState extends State<PaymentScreen> {
       ),
       body: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            BookingSummaryCard(
-              title: provider.serviceTitle,
-              address: provider.serviceAddress,
-              dateTime:
-                  "${provider.serviceDate?.year}/${provider.serviceDate?.month}/${provider.serviceDate?.day} at ${provider.serviceTime?.hour}:${provider.serviceTime?.minute}",
-              type: provider.freelancerType,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          BookingSummaryCard(
+            title: provider.serviceTitle,
+            address: provider.serviceAddress,
+            dateTime:
+                "${provider.serviceDate?.year}/${provider.serviceDate?.month}/${provider.serviceDate?.day} at ${provider.serviceTime?.hour}:${provider.serviceTime?.minute}",
+            type: provider.freelancerType,
+          ),
+          SizedBox(height: 30),
+          const Text(
+            'Price',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            height: 55,
+            decoration: BoxDecoration(
+              border: Border.all(color: ReallyColors.deepBlue2),
+              borderRadius: BorderRadius.circular(8),
             ),
-            SizedBox(height: 30),
-            const Text(
-              'Price',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 10),
-            Container(
-              height: 55,
-              decoration: BoxDecoration(
-                border: Border.all(color: ReallyColors.deepBlue2),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: const Text(
-                      '\$',
-                      style: TextStyle(
-                        color: ReallyColors.deepBlue,
-                        fontSize: 18,
-                      ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: const Text(
+                    '\$',
+                    style: TextStyle(
+                      color: ReallyColors.deepBlue,
+                      fontSize: 18,
                     ),
                   ),
-                  const VerticalDivider(
-                      width: 1, thickness: 1, color: ReallyColors.deepBlue2),
-                  Expanded(
-                    child: TextField(
-                      controller: priceController,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        contentPadding: EdgeInsets.symmetric(horizontal: 12),
-                        border: InputBorder.none,
-                        hintText: 'Enter price',
-                      ),
+                ),
+                const VerticalDivider(
+                    width: 1, thickness: 1, color: ReallyColors.deepBlue2),
+                Expanded(
+                  child: TextField(
+                    controller: priceController,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      contentPadding: EdgeInsets.symmetric(horizontal: 12),
+                      border: InputBorder.none,
+                      hintText: 'Enter price',
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            const SizedBox(height: 50),
-            ActionButton(
-                title: "Continue",
-                onPressed: () {
-                  context.read<AppProvider>().servicePrice =
-                      double.parse(priceController.text);
-                  openNewScreen(context, PaymentSummaryScreen());
-                })
-          ],
-        ),
+          ),
+          const SizedBox(height: 50),
+          ActionButton(
+            title: "Continue",
+            onPressed: () {
+              if (priceController.text.isEmpty) return;
+
+              provider.servicePrice =
+                  double.tryParse(priceController.text) ?? 0;
+
+              openNewScreen(context, PaymentSummaryScreen());
+            },
+          )
+        ]),
       ),
     );
   }

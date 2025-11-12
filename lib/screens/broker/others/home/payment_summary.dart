@@ -99,7 +99,27 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
     EasyLoading.show();
 
     final provider = context.read<AppProvider>();
+    final user = FirebaseAuth.instance.currentUser;
+
     try {
+      String propertyId = "";
+
+      // 1. CREATE PROPERTY ONLY IF BOOKING MODE IS PROPERTY
+      if (provider.bookingMode == "property") {
+        final propertyRef = await firestore.collection("properties").add({
+          "agentId": user?.uid,
+          "address": provider.propertyAddress,
+          "type": provider.propertyType,
+          "squareFootage": provider.propertySquareFootage,
+          "description": provider.propertyDescription,
+          "createdAt": FieldValue.serverTimestamp(),
+        });
+
+        propertyId = propertyRef.id;
+        provider.propertyId = propertyId;
+      }
+
+      // 2. COMBINE DATE + TIME
       final DateTime fullDateTime = DateTime(
         provider.serviceDate!.year,
         provider.serviceDate!.month,
@@ -108,30 +128,37 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
         provider.serviceTime?.minute ?? 0,
       );
 
-      await firestore.collection("bookings").doc().set({
-        "agentId": FirebaseAuth.instance.currentUser?.uid,
+      // 3. CREATE BOOKING (ALWAYS)
+      final bookingRef = await firestore.collection("bookings").add({
+        "agentId": user?.uid,
         "freelancerType": provider.freelancerType,
         "freelancerId": provider.freelancerId,
-        "propertyId": provider.propertyId,
+        "propertyId": provider.propertyId, // empty string if no property flow
         "status": "Awaiting Approval",
         "serviceDateTime": fullDateTime,
         "serviceAddress": provider.serviceAddress,
         "serviceTitle": provider.serviceTitle,
         "serviceDescription": provider.serviceDescription,
         "servicePrice": provider.servicePrice,
+        "createdAt": FieldValue.serverTimestamp(),
       });
 
+      provider.setBookingId(bookingRef.id);
+
       EasyLoading.dismiss();
+
       showSuccessDialog(
         context: context,
         successMessage:
-            "Your service request has been sent. we'll notify you when they accept",
+            "Your service request has been sent. We'll notify you when they accept.",
         onTap: () {
           openBrokerBottomTabsScreen(context);
+          provider.clearBookingInfo(); // cleanup
         },
       );
     } catch (e) {
-      EasyLoading.showError("Unable to save booking. Please try again later");
+      EasyLoading.dismiss();
+      EasyLoading.showError("Unable to save booking. Try again.");
     }
   }
 }

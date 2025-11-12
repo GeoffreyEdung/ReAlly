@@ -36,6 +36,25 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
   }
 
   @override
+  void initState() {
+    super.initState();
+
+    final provider = context.read<AppProvider>();
+
+    // Pre-fill the fields with whatever the user entered earlier
+    addressController.text = provider.serviceAddress != ""
+        ? provider.serviceAddress
+        : provider.propertyAddress; // fallback to property address
+
+    instructionsController.text = provider.serviceDescription != ""
+        ? provider.serviceDescription
+        : provider.propertyDescription; // fallback to property description
+    if (provider.bookingMode == "add") {
+      needSignInstalled = true;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:really/components/primary/role_options.dart';
-import 'package:really/components/constants/user_type.dart';
 import 'package:really/screens/broker/others/home/add_property.dart';
-import 'package:really/screens/broker/others/home/schedule_service.dart';
 import 'package:really/screens/broker/others/home/select_ally.dart';
+import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 
 class SelectAllyJobDialog extends StatelessWidget {
@@ -22,16 +22,18 @@ class SelectAllyJobDialog extends StatelessWidget {
             RoleOptionsBox(
               boxText: "General marketing",
               onTap: () {
+                context.read<AppProvider>().setBookingMode("general");
                 openNewScreen(
                     context,
                     SelectAllyScreen(
-                      freelancerType: 'Ally',
+                      freelancerType: 'ally',
                     ));
               },
             ),
             RoleOptionsBox(
               boxText: "Add property",
               onTap: () {
+                context.read<AppProvider>().setBookingMode("property");
                 openNewScreen(context, AddPropertyScreen());
               },
             ),
