@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:really/components/primary/function_button.dart';
 import 'package:really/components/secondary/for-freelancer/item_card.dart';
-import 'package:really/utils/functions.dart';
 import 'package:really/utils/images.dart';
 import 'package:really/utils/really_colors.dart';
 

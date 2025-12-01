@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:really/components/primary/profile_image.dart';
-import 'package:really/screens/broker/others/home/schedule_service.dart';
 import 'package:really/utils/really_colors.dart';
 
 class ProfilePreviewScreen extends StatelessWidget {

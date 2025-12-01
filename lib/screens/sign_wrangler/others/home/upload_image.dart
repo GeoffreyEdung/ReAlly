@@ -34,12 +34,9 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
       final pickedFiles = await _picker.pickMultiImage(imageQuality: 70);
       if (!mounted) return;
 
-      if (pickedFiles != null) {
-        setState(() {
-          _selectedImages =
-              pickedFiles.map((xfile) => File(xfile.path)).toList();
-        });
-      }
+      setState(() {
+        _selectedImages = pickedFiles.map((xfile) => File(xfile.path)).toList();
+      });
     } finally {
       _isPicking = false;
     }
