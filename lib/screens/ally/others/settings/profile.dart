@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/input_field.dart';
 import 'package:really/components/primary/profile_image.dart';
+import 'package:really/components/constants/service_categories.dart';
 import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/text_validator.dart';
 import 'package:firebase_storage/firebase_storage.dart';
@@ -29,28 +30,11 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
   final TextEditingController fullNameController = TextEditingController();
   final TextEditingController aboutController = TextEditingController();
   final TextEditingController priceController = TextEditingController();
+  final TextEditingController customCategoryController =
+      TextEditingController();
 
-  final List<String> serviceTags = [
-    'Photographer',
-    'Installer',
-    'Droning',
-    'Photo Editing',
-    'Sign Removal',
-    'Virtual Tour',
-    'Yard Sign Setup',
-    'Banner Placement',
-    'Interior Shoot',
-    'Exterior Shoot',
-    'Twilight Shoot',
-    'Open House Coverage',
-    'Social Content Capture',
-    'Video Walkthrough',
-    '360 Capture',
-    'Floor Plan Capture',
-    'Lockbox Install',
-    'Key Exchange',
-  ];
   final List<String> selectedTags = [];
+  final List<String> customCategories = [];
 
   List<String> portfolioURLs = [];
   List<File> newPortfolioFiles = [];
@@ -73,6 +57,8 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
       aboutController.text = userInfo["about"] ?? "";
       priceController.text = userInfo["servicePrice"] ?? "";
       selectedTags.addAll(List<String>.from(userInfo["serviceTags"] ?? []));
+      customCategories
+          .addAll(List<String>.from(userInfo["customCategories"] ?? []));
       portfolioURLs = List<String>.from(userInfo["portfolio"] ?? []);
       photoURL = userInfo["photoURL"];
     }
@@ -116,32 +102,114 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
             ),
             Align(
               alignment: Alignment.centerLeft,
-              child: const Text("Service tag",
+              child: const Text("Service Categories",
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
             ),
             const SizedBox(height: 10),
             Wrap(
-              spacing: 20,
-              children: serviceTags.map((tag) {
-                final isSelected = selectedTags.contains(tag);
-                return ChoiceChip(
-                  backgroundColor: ReallyColors.softBlueGrey2,
-                  label: Text(tag),
-                  selected: isSelected,
-                  onSelected: (selected) {
-                    setState(() {
-                      if (selected) {
-                        selectedTags.add(tag);
-                      } else {
-                        selectedTags.remove(tag);
-                      }
-                    });
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                // Standard categories
+                ...ServiceCategories.standardCategories.map((tag) {
+                  final isSelected = selectedTags.contains(tag);
+                  return ChoiceChip(
+                    backgroundColor: ReallyColors.softBlueGrey2,
+                    label: Text(tag),
+                    selected: isSelected,
+                    onSelected: (selected) {
+                      setState(() {
+                        if (selected) {
+                          selectedTags.add(tag);
+                        } else {
+                          selectedTags.remove(tag);
+                        }
+                      });
+                    },
+                    selectedColor: ReallyColors.softBlueGrey,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(30)),
+                  );
+                }),
+                // Custom categories
+                ...customCategories.map((tag) {
+                  final isSelected = selectedTags.contains(tag);
+                  return ChoiceChip(
+                    backgroundColor: ReallyColors.softBlueGrey2,
+                    label: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(tag),
+                        const SizedBox(width: 4),
+                        GestureDetector(
+                          onTap: () {
+                            setState(() {
+                              customCategories.remove(tag);
+                              selectedTags.remove(tag);
+                            });
+                          },
+                          child: const Icon(Icons.close, size: 16),
+                        ),
+                      ],
+                    ),
+                    selected: isSelected,
+                    onSelected: (selected) {
+                      setState(() {
+                        if (selected) {
+                          selectedTags.add(tag);
+                        } else {
+                          selectedTags.remove(tag);
+                        }
+                      });
+                    },
+                    selectedColor: ReallyColors.softBlueGrey,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(30)),
+                  );
+                }),
+              ],
+            ),
+            const SizedBox(height: 15),
+            // Add Custom Category
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: customCategoryController,
+                    decoration: const InputDecoration(
+                      hintText: 'Add custom category',
+                      contentPadding:
+                          EdgeInsets.symmetric(horizontal: 10, vertical: 15),
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                ElevatedButton(
+                  onPressed: () {
+                    if (customCategoryController.text.trim().isNotEmpty) {
+                      setState(() {
+                        final newCategory =
+                            customCategoryController.text.trim();
+                        if (!customCategories.contains(newCategory) &&
+                            !ServiceCategories.standardCategories
+                                .contains(newCategory)) {
+                          customCategories.add(newCategory);
+                          selectedTags.add(newCategory);
+                        }
+                        customCategoryController.clear();
+                      });
+                    }
                   },
-                  selectedColor: ReallyColors.softBlueGrey,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(30)),
-                );
-              }).toList(),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: ReallyColors.deepBlue,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 20, vertical: 15),
+                  ),
+                  child:
+                      const Text('Add', style: TextStyle(color: Colors.white)),
+                ),
+              ],
             ),
             const SizedBox(height: 20),
 
@@ -291,6 +359,7 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
         "about": aboutController.text.trim(),
         "servicePrice": priceController.text.trim(),
         "serviceTags": selectedTags,
+        "customCategories": customCategories,
         "portfolio": portfolioURLs,
         "photoURL": photoURL,
       });

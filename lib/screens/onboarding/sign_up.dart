@@ -8,6 +8,8 @@ import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/auth_options.dart';
 import 'package:really/components/primary/input_field.dart';
 import 'package:really/components/constants/user_type.dart';
+import 'package:really/components/constants/compliance_agreements.dart';
+import 'package:really/screens/onboarding/compliance_screen.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/images.dart';
@@ -177,16 +179,35 @@ class SignupScreen extends StatelessWidget {
         "status": "Active",
         "email": emailController.text,
         "userType": userType.name,
+        "complianceAccepted": false,
       });
       EasyLoading.dismiss();
 
+      // Navigate to appropriate compliance screen based on user type
+      if (!context.mounted) return;
+
+      String agreementText;
+      bool requiresDocuments = false;
+
       if (userType == UserType.broker) {
-        openBrokerBottomTabsScreen(context);
+        agreementText = ComplianceAgreements.brokerAgreement;
       } else if (userType == UserType.ally) {
-        openAllyBottomTabsScreen(context);
+        agreementText = ComplianceAgreements.allyAgreement;
       } else if (userType == UserType.signWrangler) {
-        openSignWranglerBottomTabsScreen(context);
+        agreementText = ComplianceAgreements.signWranglerAgreement;
+        requiresDocuments = true;
+      } else {
+        agreementText = '';
       }
+
+      openNewScreen(
+        context,
+        ComplianceScreen(
+          agreementText: agreementText,
+          userType: userType,
+          requiresDocuments: requiresDocuments,
+        ),
+      );
     } catch (e) {
       EasyLoading.showError("Unable to create user");
     }

@@ -88,7 +88,7 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                 ),
                 Switch(
                   value: provider.jobPickedUp,
-                  activeColor: ReallyColors.deepBlue,
+                  activeThumbColor: ReallyColors.deepBlue,
                   onChanged: (value) {
                     context.read<AppProvider>().toggleJobPickedUp(value);
                   },

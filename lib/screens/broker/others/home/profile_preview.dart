@@ -1,17 +1,103 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/profile_image.dart';
 import 'package:really/utils/really_colors.dart';
 
-class ProfilePreviewScreen extends StatelessWidget {
-  final String allyId; // broker passes the freelancer ID
+class ProfilePreviewScreen extends StatefulWidget {
+  final String freelancerId;
+  final Map<String, dynamic>? freelancerData;
 
-  const ProfilePreviewScreen({super.key, required this.allyId});
+  const ProfilePreviewScreen({
+    super.key,
+    required this.freelancerId,
+    this.freelancerData,
+  });
+
+  @override
+  State<ProfilePreviewScreen> createState() => _ProfilePreviewScreenState();
+}
+
+class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  bool _isSaved = false;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkIfSaved();
+  }
+
+  Future<void> _checkIfSaved() async {
+    try {
+      final brokerId = _auth.currentUser!.uid;
+      final doc = await _firestore
+          .collection('my_allies')
+          .doc(brokerId)
+          .collection('allies')
+          .doc(widget.freelancerId)
+          .get();
+
+      setState(() {
+        _isSaved = doc.exists;
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _toggleSaveAlly(Map<String, dynamic> allyData) async {
+    try {
+      final brokerId = _auth.currentUser!.uid;
+      final allyRef = _firestore
+          .collection('my_allies')
+          .doc(brokerId)
+          .collection('allies')
+          .doc(widget.freelancerId);
+
+      if (_isSaved) {
+        // Remove from My Allies
+        await allyRef.delete();
+        EasyLoading.showSuccess('Removed from My Allies');
+        setState(() {
+          _isSaved = false;
+        });
+      } else {
+        // Save to My Allies
+        await allyRef.set({
+          'savedAt': FieldValue.serverTimestamp(),
+          'allyName': allyData['fullName'] ?? '',
+          'allyPhotoURL': allyData['photoURL'],
+          'categories': allyData['serviceTags'] ?? [],
+        });
+        EasyLoading.showSuccess(
+            'Saved to My Allies! You\'ll get 10% fee on bookings');
+        setState(() {
+          _isSaved = true;
+        });
+      }
+    } catch (e) {
+      EasyLoading.showError('Failed to update My Allies');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return FutureBuilder(
-      future: FirebaseFirestore.instance.collection("users").doc(allyId).get(),
+      future: widget.freelancerData != null
+          ? Future.value(widget.freelancerData)
+          : _firestore
+              .collection("users")
+              .doc(widget.freelancerId)
+              .get()
+              .then((doc) => doc.data()),
       builder: (context, snapshot) {
         if (!snapshot.hasData) {
           return const Scaffold(
@@ -19,7 +105,7 @@ class ProfilePreviewScreen extends StatelessWidget {
           );
         }
 
-        final data = snapshot.data!.data()!;
+        final data = snapshot.data!;
         final fullName = data["fullName"] ?? "";
         final about = data["about"] ?? "";
         final price = data["servicePrice"] ?? "";
@@ -34,6 +120,21 @@ class ProfilePreviewScreen extends StatelessWidget {
             backgroundColor: Colors.white,
             elevation: 0,
             foregroundColor: Colors.black,
+            actions: [
+              if (_isSaved)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Chip(
+                    label: const Text(
+                      'My Ally',
+                      style: TextStyle(color: Colors.white, fontSize: 12),
+                    ),
+                    backgroundColor: Colors.green,
+                    avatar:
+                        const Icon(Icons.star, color: Colors.white, size: 16),
+                  ),
+                ),
+            ],
           ),
           body: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
@@ -48,6 +149,7 @@ class ProfilePreviewScreen extends StatelessWidget {
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 10,
+                  runSpacing: 10,
                   children: tags
                       .map((tag) => Container(
                             padding: const EdgeInsets.symmetric(
@@ -74,6 +176,34 @@ class ProfilePreviewScreen extends StatelessWidget {
                             color: Colors.black)),
                   ],
                 ),
+                const SizedBox(height: 10),
+                // Fee indicator
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  decoration: BoxDecoration(
+                    color:
+                        _isSaved ? Colors.green.shade50 : Colors.orange.shade50,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: _isSaved
+                          ? Colors.green.shade200
+                          : Colors.orange.shade200,
+                    ),
+                  ),
+                  child: Text(
+                    _isSaved
+                        ? 'Platform Fee: 10%'
+                        : 'Platform Fee: 20% (Save to get 10%)',
+                    style: TextStyle(
+                      color: _isSaved
+                          ? Colors.green.shade700
+                          : Colors.orange.shade700,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 35),
                 Align(
                   alignment: Alignment.centerLeft,
@@ -88,6 +218,14 @@ class ProfilePreviewScreen extends StatelessWidget {
                       fontSize: 14, color: Colors.black87, height: 1.5),
                 ),
                 const SizedBox(height: 40),
+                // Save/Remove button
+                if (!_isLoading)
+                  ActionButton(
+                    title:
+                        _isSaved ? 'Remove from My Allies' : 'Save as My Ally',
+                    onPressed: () => _toggleSaveAlly(data),
+                    buttonColor: _isSaved ? Colors.red : ReallyColors.deepBlue,
+                  ),
               ],
             ),
           ),

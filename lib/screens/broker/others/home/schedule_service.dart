@@ -156,7 +156,7 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
                           ),
                         ),
                         Switch(
-                          activeColor: ReallyColors.deepBlue,
+                          activeThumbColor: ReallyColors.deepBlue,
                           value: needSignInstalled,
                           onChanged: (value) {
                             setState(() {

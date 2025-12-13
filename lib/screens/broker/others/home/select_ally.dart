@@ -177,7 +177,7 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                           ),
                           onPressed: () {
                             openNewScreen(context,
-                                ProfilePreviewScreen(allyId: ally["id"]));
+                                ProfilePreviewScreen(freelancerId: ally["id"]));
                           },
                           child: const Text(
                             "View",
