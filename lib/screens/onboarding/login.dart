@@ -21,10 +21,8 @@ class LoginScreen extends StatelessWidget {
   FirebaseAuth auth = FirebaseAuth.instance;
   FirebaseFirestore firestore = FirebaseFirestore.instance;
 
-  final TextEditingController emailController =
-      TextEditingController(text: "mn@gmail.com");
-  final TextEditingController passwordController =
-      TextEditingController(text: "12345678");
+  final TextEditingController emailController = TextEditingController();
+  final TextEditingController passwordController = TextEditingController();
 
   @override
   Widget build(BuildContext context) {
@@ -141,9 +139,7 @@ class LoginScreen extends StatelessWidget {
                         AuthOptionsBox(
                           image: Images.google,
                           boxText: 'Google',
-                          onTap: () {
-                            // placeholder
-                          },
+                          onTap: () {},
                         ),
                       ],
                     ),

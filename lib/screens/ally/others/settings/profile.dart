@@ -41,7 +41,6 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
 
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
     fetchUserInfo();
   }

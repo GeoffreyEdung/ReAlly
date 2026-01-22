@@ -7,9 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/auth_options.dart';
 import 'package:really/components/primary/input_field.dart';
-import 'package:really/components/constants/user_type.dart';
-import 'package:really/components/constants/compliance_agreements.dart';
-import 'package:really/screens/onboarding/compliance_screen.dart';
+import 'package:really/screens/onboarding/email_verification_screen.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/images.dart';
@@ -106,9 +104,7 @@ class SignupScreen extends StatelessWidget {
                                   fontSize: 12,
                                 ),
                                 recognizer: TapGestureRecognizer()
-                                  ..onTap = () {
-                                    // Placeholder for privacy policy navigation
-                                  },
+                                  ..onTap = () {},
                               ),
                             ],
                           ),
@@ -138,9 +134,7 @@ class SignupScreen extends StatelessWidget {
                       AuthOptionsBox(
                         image: Images.google,
                         boxText: 'Google',
-                        onTap: () {
-                          // Placeholder for Google login
-                        },
+                        onTap: () {},
                       ),
                       const Spacer(),
                     ],
@@ -170,9 +164,14 @@ class SignupScreen extends StatelessWidget {
     EasyLoading.show();
 
     try {
+      // Create user account
       await auth.createUserWithEmailAndPassword(
           email: emailController.text, password: passwordController.text);
 
+      // Send email verification
+      await auth.currentUser?.sendEmailVerification();
+
+      // Save user data to Firestore
       var userType = context.read<AppProvider>().userType;
       await firestore.collection("users").doc(auth.currentUser!.uid).set({
         "fullName": fullNameController.text,
@@ -180,33 +179,17 @@ class SignupScreen extends StatelessWidget {
         "email": emailController.text,
         "userType": userType.name,
         "complianceAccepted": false,
+        "emailVerified": false,
       });
+
       EasyLoading.dismiss();
 
-      // Navigate to appropriate compliance screen based on user type
+      // Navigate to email verification screen
       if (!context.mounted) return;
-
-      String agreementText;
-      bool requiresDocuments = false;
-
-      if (userType == UserType.broker) {
-        agreementText = ComplianceAgreements.brokerAgreement;
-      } else if (userType == UserType.ally) {
-        agreementText = ComplianceAgreements.allyAgreement;
-      } else if (userType == UserType.signWrangler) {
-        agreementText = ComplianceAgreements.signWranglerAgreement;
-        requiresDocuments = true;
-      } else {
-        agreementText = '';
-      }
 
       openNewScreen(
         context,
-        ComplianceScreen(
-          agreementText: agreementText,
-          userType: userType,
-          requiresDocuments: requiresDocuments,
-        ),
+        const EmailVerificationScreen(),
       );
     } catch (e) {
       EasyLoading.showError("Unable to create user");

@@ -84,7 +84,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               FunctionButton(
                 icon: Images.plus,
-                label: "Start Here an book an Ally",
+                label: "Start here and book an Ally",
                 onPressed: () {
                   showDialog(
                     context: context,

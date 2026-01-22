@@ -9,13 +9,23 @@ import 'package:really/components/constants/user_type.dart';
 import 'package:really/screens/broker/bottom%20tabs/broker_buttom_tabs.dart';
 import 'package:really/screens/ally/bottom%20tabs/ally_buttom_tabs.dart';
 import 'package:really/screens/onboarding/login.dart';
+import 'package:really/screens/onboarding/email_verification_screen.dart';
 import 'package:really/screens/onboarding/splash_screen.dart';
+import 'package:really/screens/onboarding/compliance_screen.dart';
+import 'package:really/components/constants/compliance_agreements.dart';
 import 'package:really/screens/sign_wrangler/bottom%20tabs/sign_wrangler_buttom_tabs.dart';
 import 'package:really/utils/app_provider.dart';
+import 'package:really/services/notification_service.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
+
+  // Initialize FCM
+  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+  await NotificationService().initialize();
+
   runApp(
     ChangeNotifierProvider(
       create: (_) => AppProvider(),
@@ -54,7 +64,15 @@ class ReallyApp extends StatelessWidget {
           if (!authSnap.hasData) {
             return SplashScreen();
           }
-          return _HomeRouter(uid: authSnap.data!.uid);
+
+          final user = authSnap.data!;
+
+          // Check email verification
+          if (!user.emailVerified) {
+            return const EmailVerificationScreen();
+          }
+
+          return _HomeRouter(uid: user.uid);
         },
       ),
     );
@@ -78,11 +96,17 @@ class _HomeRouter extends StatelessWidget {
 
         final data = docSnap.data?.data() ?? {};
         final userType = fromString(data['userType']);
+        final complianceAccepted = data['complianceAccepted'] ?? false;
 
-        // Optional: update provider AFTER the frame to avoid build-phase notifies
+        // Update provider AFTER the frame to avoid build-phase notifies
         WidgetsBinding.instance.addPostFrameCallback((_) {
           context.read<AppProvider>().setUserType(userType);
         });
+
+        // Check compliance acceptance
+        if (!complianceAccepted) {
+          return _buildComplianceScreen(userType);
+        }
 
         switch (userType) {
           case UserType.broker:
@@ -92,10 +116,31 @@ class _HomeRouter extends StatelessWidget {
           case UserType.signWrangler:
             return const SignWranglerBottomTabsScreen();
           default:
-            // Fallback if userType missing/unknown
-            return LoginScreen(); // or a RoleSelect/Setup screen you prefer
+            return LoginScreen();
         }
       },
+    );
+  }
+
+  Widget _buildComplianceScreen(UserType userType) {
+    String agreementText;
+    bool requiresDocuments = false;
+
+    if (userType == UserType.broker) {
+      agreementText = ComplianceAgreements.brokerAgreement;
+    } else if (userType == UserType.ally) {
+      agreementText = ComplianceAgreements.allyAgreement;
+    } else if (userType == UserType.signWrangler) {
+      agreementText = ComplianceAgreements.signWranglerAgreement;
+      requiresDocuments = true;
+    } else {
+      agreementText = '';
+    }
+
+    return ComplianceScreen(
+      agreementText: agreementText,
+      userType: userType,
+      requiresDocuments: requiresDocuments,
     );
   }
 }

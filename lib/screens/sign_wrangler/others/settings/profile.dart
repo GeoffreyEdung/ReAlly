@@ -35,7 +35,6 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
 
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
     fetchUserInfo();
   }

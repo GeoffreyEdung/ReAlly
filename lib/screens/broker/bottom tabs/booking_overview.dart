@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:table_calendar/table_calendar.dart';
 import 'package:really/components/secondary/for-broker/bookings_card.dart';
 import 'package:really/utils/really_colors.dart';
 
@@ -14,9 +16,32 @@ class BookingOverviewScreen extends StatefulWidget {
 class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
   final FirebaseFirestore firestore = FirebaseFirestore.instance;
 
+  // Calendar state
+  CalendarFormat _calendarFormat = CalendarFormat.month;
+  DateTime _focusedDay = DateTime.now();
+  DateTime? _selectedDay;
+
+  // View toggle
+  bool _isCalendarView = false;
+
   @override
   void initState() {
     super.initState();
+    _selectedDay = _focusedDay;
+  }
+
+  // Get bookings for a specific day
+  List<QueryDocumentSnapshot> _getBookingsForDay(
+      DateTime day, List<QueryDocumentSnapshot> allBookings) {
+    return allBookings.where((booking) {
+      final data = booking.data() as Map<String, dynamic>;
+      if (data['serviceDateTime'] == null) return false;
+
+      final Timestamp ts = data['serviceDateTime'];
+      final DateTime bookingDate = ts.toDate();
+
+      return isSameDay(bookingDate, day);
+    }).toList();
   }
 
   @override
@@ -28,57 +53,254 @@ class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                "Booking Overview",
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              // Header
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "Booking Overview",
+                        style: TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.bold),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        "Review all your bookings",
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: ReallyColors.semiTransparent2,
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  // Toggle Button
+                  Container(
+                    decoration: BoxDecoration(
+                      color: ReallyColors.lightGray3,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      children: [
+                        _buildToggleButton(
+                          icon: Icons.list,
+                          isSelected: !_isCalendarView,
+                          onTap: () => setState(() => _isCalendarView = false),
+                        ),
+                        _buildToggleButton(
+                          icon: Icons.calendar_month,
+                          isSelected: _isCalendarView,
+                          onTap: () => setState(() => _isCalendarView = true),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 10),
-              const Text(
-                "Review all your upcoming and past bookings in one place.",
-                style: TextStyle(
-                  fontSize: 14,
-                  color: ReallyColors.semiTransparent2,
-                ),
-              ),
-              const SizedBox(height: 50),
+              const SizedBox(height: 30),
+
+              // Content
               Expanded(
                 child: StreamBuilder<QuerySnapshot>(
-                    stream: firestore.collection("bookings").snapshots(),
-                    builder: (context, snapshot) {
-                      if (snapshot.connectionState == ConnectionState.waiting) {
-                        return Center(child: CircularProgressIndicator());
-                      }
+                  stream: firestore.collection("bookings").snapshots(),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
 
-                      if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-                        return Center(child: Text("No bookings found"));
-                      }
+                    if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                      return const Center(child: Text("No bookings found"));
+                    }
 
-                      final bookings = snapshot.data!.docs;
+                    final allBookings = snapshot.data!.docs;
 
-                      return ListView.builder(
-                        itemCount: bookings.length,
-                        itemBuilder: (context, index) {
-                          final booking =
-                              bookings[index].data() as Map<String, dynamic>;
-
-                          final Timestamp ts = booking["serviceDateTime"];
-                          final DateTime date = ts.toDate();
-
-                          return BookingsCard(
-                            address: booking["serviceAddress"],
-                            type: booking["freelancerType"],
-                            status: booking["status"],
-                            date: DateFormat("E, MMM d 'at' h a")
-                                .format(date)
-                                .toLowerCase(),
-                          );
-                        },
-                      );
-                    }),
+                    if (_isCalendarView) {
+                      return _buildCalendarView(allBookings);
+                    } else {
+                      return _buildListView(allBookings);
+                    }
+                  },
+                ),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildToggleButton({
+    required IconData icon,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: isSelected ? ReallyColors.deepBlue : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Icon(
+          icon,
+          color: isSelected ? Colors.white : ReallyColors.semiTransparent2,
+          size: 20,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCalendarView(List<QueryDocumentSnapshot> allBookings) {
+    final selectedDayBookings = _selectedDay != null
+        ? _getBookingsForDay(_selectedDay!, allBookings)
+        : <QueryDocumentSnapshot>[];
+
+    return Column(
+      children: [
+        // Calendar
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 10,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: TableCalendar(
+            firstDay: DateTime.utc(2020, 1, 1),
+            lastDay: DateTime.utc(2030, 12, 31),
+            focusedDay: _focusedDay,
+            calendarFormat: _calendarFormat,
+            selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
+            onDaySelected: (selectedDay, focusedDay) {
+              setState(() {
+                _selectedDay = selectedDay;
+                _focusedDay = focusedDay;
+              });
+            },
+            onFormatChanged: (format) {
+              setState(() {
+                _calendarFormat = format;
+              });
+            },
+            onPageChanged: (focusedDay) {
+              _focusedDay = focusedDay;
+            },
+            eventLoader: (day) {
+              return _getBookingsForDay(day, allBookings);
+            },
+            calendarStyle: CalendarStyle(
+              todayDecoration: BoxDecoration(
+                color: ReallyColors.deepBlue.withOpacity(0.3),
+                shape: BoxShape.circle,
+              ),
+              selectedDecoration: const BoxDecoration(
+                color: ReallyColors.deepBlue,
+                shape: BoxShape.circle,
+              ),
+              markerDecoration: const BoxDecoration(
+                color: ReallyColors.deepBlue,
+                shape: BoxShape.circle,
+              ),
+            ),
+            headerStyle: const HeaderStyle(
+              formatButtonVisible: false,
+              titleCentered: true,
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
+
+        // Selected Day's Bookings
+        Expanded(
+          child: selectedDayBookings.isEmpty
+              ? Center(
+                  child: Text(
+                    "No bookings on ${DateFormat('MMM d, yyyy').format(_selectedDay!)}",
+                    style:
+                        const TextStyle(color: ReallyColors.semiTransparent2),
+                  ),
+                )
+              : ListView.builder(
+                  itemCount: selectedDayBookings.length,
+                  itemBuilder: (context, index) {
+                    return _buildBookingCard(selectedDayBookings[index]);
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildListView(List<QueryDocumentSnapshot> allBookings) {
+    return ListView.builder(
+      itemCount: allBookings.length,
+      itemBuilder: (context, index) {
+        return _buildBookingCard(allBookings[index]);
+      },
+    );
+  }
+
+  Widget _buildBookingCard(QueryDocumentSnapshot bookingDoc) {
+    final booking = bookingDoc.data() as Map<String, dynamic>;
+    final Timestamp ts = booking["serviceDateTime"];
+    final DateTime date = ts.toDate();
+
+    return GestureDetector(
+      onTap: () {
+        if (booking["status"] == "Completed" &&
+            booking["freelancerId"] != null) {
+          _showSaveAllyDialog(context, booking["freelancerId"]);
+        }
+      },
+      child: BookingsCard(
+        address: booking["serviceAddress"],
+        type: booking["freelancerType"],
+        status: booking["status"],
+        date: DateFormat("E, MMM d 'at' h a").format(date).toLowerCase(),
+      ),
+    );
+  }
+
+  void _showSaveAllyDialog(BuildContext context, String freelancerId) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text("Save as My Ally?"),
+        content: const Text(
+            "Would you like to save this Ally to your team? You'll pay lower fees (10% vs 20%) on future bookings with them."),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text("No"),
+          ),
+          TextButton(
+            onPressed: () async {
+              final uid = FirebaseAuth.instance.currentUser?.uid;
+              if (uid != null) {
+                await FirebaseFirestore.instance
+                    .collection("users")
+                    .doc(uid)
+                    .collection("saved_allies")
+                    .doc(freelancerId)
+                    .set({"savedAt": FieldValue.serverTimestamp()});
+              }
+              if (context.mounted) {
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context)
+                    .showSnackBar(const SnackBar(content: Text("Ally Saved!")));
+              }
+            },
+            child: const Text("Yes, Save Ally"),
+          ),
+        ],
       ),
     );
   }

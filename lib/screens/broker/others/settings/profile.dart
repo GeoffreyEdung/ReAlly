@@ -26,9 +26,7 @@ class _AgentsProfileScreenState extends State<AgentsProfileScreen> {
   late TextEditingController emailController = TextEditingController();
 
   File? _image;
-  String? photoURL; // Placeholder for ProfileImage widget
-  // String _finalPhoneNumber = '';
-  // String _currentCountryCode = 'NG';
+  String? photoURL;
 
   @override
   void initState() {
@@ -78,12 +76,6 @@ class _AgentsProfileScreenState extends State<AgentsProfileScreen> {
                 InputField(
                   controller: fullNameController,
                   fieldName: 'Full Name',
-                  // validator: (value) {
-                  //   if (value == null || value.trim().isEmpty) {
-                  //     return "Name is required";
-                  //   }
-                  //   return null;
-                  // },
                 ),
                 InputField(
                   readOnly: true,
@@ -91,51 +83,6 @@ class _AgentsProfileScreenState extends State<AgentsProfileScreen> {
                   fieldName: 'Email',
                   validator: (_) => null,
                 ),
-                // const Text(
-                //   "Phone number",
-                //   style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
-                // ),
-                // const SizedBox(height: 5),
-                // IntlPhoneField(
-                //   initialCountryCode: _currentCountryCode,
-                //   decoration: InputDecoration(
-                //     hintStyle: const TextStyle(
-                //       fontSize: 14,
-                //       color: ReallyColors.softBlueGrey,
-                //     ),
-                //     filled: true,
-                //     fillColor: ReallyColors.lightGray4,
-                //     contentPadding: const EdgeInsets.symmetric(
-                //         horizontal: 10, vertical: 10),
-                //     border: OutlineInputBorder(
-                //       borderRadius: BorderRadius.circular(16),
-                //       borderSide: BorderSide.none,
-                //     ),
-                //     enabledBorder: OutlineInputBorder(
-                //       borderRadius: BorderRadius.circular(16),
-                //       borderSide: const BorderSide(
-                //         color: ReallyColors.deepBlue,
-                //         width: 0.5,
-                //       ),
-                //     ),
-                //     focusedBorder: const OutlineInputBorder(
-                //       borderRadius: BorderRadius.all(Radius.circular(16)),
-                //       borderSide: BorderSide(
-                //         color: ReallyColors.deepBlue,
-                //         width: 1,
-                //       ),
-                //     ),
-                //   ),
-                //   inputFormatters: [
-                //     FilteringTextInputFormatter.digitsOnly,
-                //   ],
-                //   onChanged: (phone) {
-                //     setState(() {
-                //       _finalPhoneNumber = phone.completeNumber;
-                //       _currentCountryCode = phone.countryISOCode;
-                //     });
-                //   },
-                // ),
                 const SizedBox(height: 30),
                 Center(
                   child: ActionButton(
@@ -188,9 +135,7 @@ class _AgentsProfileScreenState extends State<AgentsProfileScreen> {
   void saveProfile() async {
     EasyLoading.show();
 
-    if (isInValid(fullNameController) || isInValid(emailController)
-        // || _finalPhoneNumber == ""
-        ) {
+    if (isInValid(fullNameController) || isInValid(emailController)) {
       EasyLoading.showError("Please complete all fields");
       return;
     }
@@ -200,7 +145,6 @@ class _AgentsProfileScreenState extends State<AgentsProfileScreen> {
         .update({
       "fullName": fullNameController.text,
       "email": emailController.text,
-      // "phoneNumber": _finalPhoneNumber,
     });
     EasyLoading.showSuccess("Your information has been updated");
   }

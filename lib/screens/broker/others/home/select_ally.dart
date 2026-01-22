@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:provider/provider.dart';
@@ -10,7 +11,7 @@ import 'package:really/utils/images.dart';
 import 'package:really/utils/really_colors.dart';
 
 class SelectAllyScreen extends StatefulWidget {
-  String freelancerType;
+  final String freelancerType;
 
   SelectAllyScreen({required this.freelancerType, super.key});
 
@@ -20,8 +21,8 @@ class SelectAllyScreen extends StatefulWidget {
 
 class _SelectAllyScreenState extends State<SelectAllyScreen> {
   FirebaseFirestore firestore = FirebaseFirestore.instance;
-
   List<Map<String, dynamic>> allys = [];
+  Set<String> savedAllyIds = {};
 
   @override
   void initState() {
@@ -31,27 +32,56 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
 
   void fetchAlly() async {
     EasyLoading.show();
+    final user = FirebaseAuth.instance.currentUser;
+
+    // 1. Fetch Saved Allies
+    if (user != null) {
+      final savedQuery = await firestore
+          .collection("users")
+          .doc(user.uid)
+          .collection("saved_allies")
+          .get();
+      savedAllyIds = savedQuery.docs.map((e) => e.id).toSet();
+    }
+
+    // 2. Fetch All Allies of Type
     final query = await firestore
         .collection("users")
         .where("userType", isEqualTo: widget.freelancerType)
         .get();
 
+    List<Map<String, dynamic>> loadedAllys = [];
     for (var element in query.docs) {
+      if (element.id == user?.uid) continue; // Don't show self
+
       var parsedUserInfo = element.data();
-      allys.add(
+      bool isSaved = savedAllyIds.contains(element.id);
+
+      loadedAllys.add(
         {
           "id": element.id,
-          "name": parsedUserInfo["fullName"] ?? "",
+          "name": parsedUserInfo["fullName"] ?? "Unknown",
           "status": parsedUserInfo["status"] ?? "Active",
-          "price": parsedUserInfo["servicePrice"] ?? "0",
-          "image": Images.photographer3,
+          "price": parsedUserInfo["servicePrice"] ?? 0, // Ensure int/double
+          "image": Images
+              .photographer3, // Placeholder or parsedUserInfo['profileImage']
           "about": parsedUserInfo["about"] ?? "",
+          "isSaved": isSaved,
         },
       );
     }
+
+    // Sort: Saved Allies First
+    loadedAllys.sort((a, b) {
+      if (a['isSaved'] && !b['isSaved']) return -1;
+      if (!a['isSaved'] && b['isSaved']) return 1;
+      return 0;
+    });
+
+    allys = loadedAllys;
     EasyLoading.dismiss();
 
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
   @override
@@ -62,7 +92,7 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
         backgroundColor: Colors.transparent,
       ),
       body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -73,19 +103,31 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            const SizedBox(height: 30),
+            const SizedBox(height: 10),
+            Text(
+              "Choose a partner for your job. Saved allies have lower fees.",
+              style: TextStyle(color: Colors.grey[600], fontSize: 13),
+            ),
+            const SizedBox(height: 20),
             Flexible(
               child: ListView.separated(
                 itemCount: allys.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 20),
                 itemBuilder: (context, index) {
                   final ally = allys[index];
+                  final bool isSaved = ally['isSaved'] as bool;
+                  final double price = (ally['price'] is int)
+                      ? (ally['price'] as int).toDouble()
+                      : (ally['price'] as double? ?? 0.0);
+
                   return Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 15, vertical: 15),
+                    padding: const EdgeInsets.all(15),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(12),
+                      border: isSaved
+                          ? Border.all(color: ReallyColors.deepBlue, width: 1.5)
+                          : null,
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,6 +140,10 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                                   widget.freelancerType;
                               context.read<AppProvider>().freelancerId =
                                   ally["id"];
+                              context.read<AppProvider>().servicePrice =
+                                  price; // Set base price
+                              // Todo: Set 'isMyAlly' in provider if needed for calculation later
+
                               openNewScreen(
                                   context, const ScheduleServiceScreen());
                             },
@@ -108,53 +154,80 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                                   borderRadius: BorderRadius.circular(50),
                                   child: Image.asset(
                                     ally["image"]!,
-                                    width: 70,
-                                    height: 70,
+                                    width: 60,
+                                    height: 60,
                                     fit: BoxFit.cover,
                                   ),
                                 ),
                                 const SizedBox(width: 15),
-
-                                // THIS COLUMN *EXPANDS* TO AVOID OVERFLOW
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        ally["name"]!,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 14,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              ally["name"]!,
+                                              style: const TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 15),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          if (isSaved)
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 6,
+                                                      vertical: 2),
+                                              margin: const EdgeInsets.only(
+                                                  left: 4),
+                                              decoration: BoxDecoration(
+                                                color: ReallyColors.deepBlue
+                                                    .withOpacity(0.1),
+                                                borderRadius:
+                                                    BorderRadius.circular(4),
+                                              ),
+                                              child: const Text("My Ally",
+                                                  style: TextStyle(
+                                                      color:
+                                                          ReallyColors.deepBlue,
+                                                      fontSize: 10,
+                                                      fontWeight:
+                                                          FontWeight.bold)),
+                                            )
+                                        ],
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        "Status: ${ally["status"]}",
+                                        "Fee: 10% (My Ally) vs 20% (Standard)", // Explanatory text
                                         style: TextStyle(
-                                          fontSize: 12,
-                                          color: ReallyColors.semiTransparent2,
-                                        ),
+                                            fontSize: 11,
+                                            color: isSaved
+                                                ? ReallyColors.deepBlue
+                                                : Colors.grey,
+                                            fontWeight: isSaved
+                                                ? FontWeight.bold
+                                                : FontWeight.normal),
                                       ),
+                                      const SizedBox(height: 4),
                                       Text(
-                                        "Fee: ${ally["price"]}",
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: ReallyColors.semiTransparent2,
-                                        ),
+                                        "Price: \$${price.toStringAsFixed(0)}",
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.w500),
                                       ),
-
-                                      // ✅ About now wraps cleanly
+                                      const SizedBox(height: 4),
                                       Text(
-                                        "About: ${ally["about"]}",
-                                        maxLines: 3,
+                                        ally["about"],
+                                        maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
-                                          fontSize: 12,
-                                          color: ReallyColors.semiTransparent2,
-                                        ),
+                                            fontSize: 12,
+                                            color:
+                                                ReallyColors.semiTransparent2),
                                       ),
                                     ],
                                   ),
@@ -163,27 +236,36 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                             ),
                           ),
                         ),
-
                         const SizedBox(width: 10),
-
-                        // VIEW PROFILE BUTTON (KEEP SMALL)
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: ReallyColors.deepBlue,
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 4),
-                            textStyle: const TextStyle(
-                                fontSize: 12, fontWeight: FontWeight.bold),
-                          ),
-                          onPressed: () {
-                            openNewScreen(context,
-                                ProfilePreviewScreen(freelancerId: ally["id"]));
-                          },
-                          child: const Text(
-                            "View",
-                            style: TextStyle(color: ReallyColors.lightGray),
-                          ),
-                        ),
+                        Column(
+                          children: [
+                            ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: isSaved
+                                    ? Colors.white
+                                    : ReallyColors.deepBlue,
+                                foregroundColor: isSaved
+                                    ? ReallyColors.deepBlue
+                                    : Colors.white,
+                                side: isSaved
+                                    ? const BorderSide(
+                                        color: ReallyColors.deepBlue)
+                                    : null,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 0),
+                                minimumSize: const Size(60, 30),
+                              ),
+                              onPressed: () {
+                                openNewScreen(
+                                    context,
+                                    ProfilePreviewScreen(
+                                        freelancerId: ally["id"]));
+                              },
+                              child: const Text("View",
+                                  style: TextStyle(fontSize: 12)),
+                            ),
+                          ],
+                        )
                       ],
                     ),
                   );

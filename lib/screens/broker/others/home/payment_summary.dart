@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:really/services/payment_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
@@ -96,18 +97,43 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
   }
 
   void bookService() async {
-    EasyLoading.show();
-
     final provider = context.read<AppProvider>();
     final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null || user.email == null) {
+      EasyLoading.showError("You must be logged in");
+      return;
+    }
+
+    // 1. Initialize Payment
+    bool initSuccess = await StripePaymentService().initPaymentSheet(
+      email: user.email!,
+      amount: provider.servicePrice,
+      bookingId:
+          "temp_${DateTime.now().millisecondsSinceEpoch}", // temporary ID
+    );
+
+    if (!initSuccess) {
+      return;
+    }
+
+    // 2. Present Payment Sheet
+    final paymentResult = await StripePaymentService().presentPaymentSheet();
+
+    if (!paymentResult.success) {
+      EasyLoading.showError(paymentResult.message ?? "Payment Failed");
+      return;
+    }
+
+    EasyLoading.show(status: "Finalizing Booking...");
 
     try {
       String propertyId = "";
 
-      // 1. CREATE PROPERTY ONLY IF BOOKING MODE IS PROPERTY
+      // 3. CREATE PROPERTY ONLY IF BOOKING MODE IS PROPERTY
       if (provider.bookingMode == "property") {
         final propertyRef = await firestore.collection("properties").add({
-          "agentId": user?.uid,
+          "agentId": user.uid,
           "address": provider.propertyAddress,
           "type": provider.propertyType,
           "squareFootage": provider.propertySquareFootage,
@@ -119,7 +145,7 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
         provider.propertyId = propertyId;
       }
 
-      // 2. COMBINE DATE + TIME
+      // 4. COMBINE DATE + TIME
       final DateTime fullDateTime = DateTime(
         provider.serviceDate!.year,
         provider.serviceDate!.month,
@@ -128,13 +154,16 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
         provider.serviceTime?.minute ?? 0,
       );
 
-      // 3. CREATE BOOKING (ALWAYS)
+      // 5. CREATE BOOKING (ALWAYS)
       final bookingRef = await firestore.collection("bookings").add({
-        "agentId": user?.uid,
+        "agentId": user.uid,
         "freelancerType": provider.freelancerType,
         "freelancerId": provider.freelancerId,
         "propertyId": provider.propertyId, // empty string if no property flow
-        "status": "Awaiting Approval",
+        "status":
+            "Awaiting Approval", // Or "Confirmed" since paid? user said "Awaiting Approval" in old code, but usually paid = confirmed. Keeping logic simple for now.
+        "paymentStatus": "Paid", // Add this to track payment
+        "stripePaymentIntent": paymentResult.paymentIntentId,
         "serviceDateTime": fullDateTime,
         "serviceAddress": provider.serviceAddress,
         "serviceTitle": provider.serviceTitle,
@@ -150,7 +179,7 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
       showSuccessDialog(
         context: context,
         successMessage:
-            "Your service request has been sent. We'll notify you when they accept.",
+            "Payment Successful! Your service request has been sent.",
         onTap: () {
           openBrokerBottomTabsScreen(context);
           provider.clearBookingInfo(); // cleanup
@@ -158,7 +187,7 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
       );
     } catch (e) {
       EasyLoading.dismiss();
-      EasyLoading.showError("Unable to save booking. Try again.");
+      EasyLoading.showError("Unable to save booking. Please contact support.");
     }
   }
 }

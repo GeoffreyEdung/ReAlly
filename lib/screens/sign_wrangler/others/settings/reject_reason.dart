@@ -9,8 +9,6 @@ class RejectReasonScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TextEditingController reasonController = TextEditingController();
-
     return Scaffold(
       backgroundColor: ReallyColors.lightGray3,
       appBar: AppBar(

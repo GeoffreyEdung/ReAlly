@@ -3,6 +3,7 @@ import 'package:really/components/primary/settings_card.dart';
 import 'package:really/screens/broker/others/settings/payment_info.dart';
 import 'package:really/screens/broker/others/settings/profile.dart';
 import 'package:really/screens/broker/others/settings/support.dart';
+import 'package:really/screens/broker/others/settings/inventory.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/images.dart';
 
@@ -34,6 +35,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 icon: Images.profile,
                 onPressed: () {
                   openNewScreen(context, const AgentsProfileScreen());
+                },
+              ),
+              SettingsCard(
+                cardText: "My Inventory",
+                icon: Images.bookings,
+                onPressed: () {
+                  openNewScreen(context, const InventoryScreen());
                 },
               ),
               SettingsCard(
