@@ -18,8 +18,8 @@ import 'package:really/utils/text_validator.dart';
 class LoginScreen extends StatelessWidget {
   LoginScreen({super.key});
 
-  FirebaseAuth auth = FirebaseAuth.instance;
-  FirebaseFirestore firestore = FirebaseFirestore.instance;
+  final FirebaseAuth auth = FirebaseAuth.instance;
+  final FirebaseFirestore firestore = FirebaseFirestore.instance;
 
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
@@ -171,6 +171,8 @@ class LoginScreen extends StatelessWidget {
       var userType = fromString(userInfo?['userType']);
       var userName = userInfo?["fullName"];
       EasyLoading.dismiss();
+
+      if (!context.mounted) return;
 
       context.read<AppProvider>().setUserType(userType);
       context.read<AppProvider>().setUserName(userName);

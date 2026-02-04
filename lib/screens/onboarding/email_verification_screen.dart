@@ -175,6 +175,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                 onPressed: () async {
                   await _auth.currentUser?.reload();
                   final isVerified = _auth.currentUser?.emailVerified ?? false;
+                  if (!context.mounted) return;
                   if (isVerified) {
                     EasyLoading.showSuccess('Email verified!');
                     Navigator.of(context).pushReplacementNamed('/');

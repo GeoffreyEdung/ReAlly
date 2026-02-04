@@ -17,8 +17,8 @@ import 'package:really/utils/text_validator.dart';
 class SignupScreen extends StatelessWidget {
   SignupScreen({super.key});
 
-  FirebaseAuth auth = FirebaseAuth.instance;
-  FirebaseFirestore firestore = FirebaseFirestore.instance;
+  final FirebaseAuth auth = FirebaseAuth.instance;
+  final FirebaseFirestore firestore = FirebaseFirestore.instance;
 
   final TextEditingController fullNameController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
@@ -170,6 +170,8 @@ class SignupScreen extends StatelessWidget {
 
       // Send email verification
       await auth.currentUser?.sendEmailVerification();
+
+      if (!context.mounted) return;
 
       // Save user data to Firestore
       var userType = context.read<AppProvider>().userType;

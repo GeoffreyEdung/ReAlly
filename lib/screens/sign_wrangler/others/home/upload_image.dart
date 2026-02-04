@@ -73,6 +73,8 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
 
       EasyLoading.dismiss();
 
+      if (!context.mounted) return;
+
       showSuccessDialog(
         context: context,
         successMessage:

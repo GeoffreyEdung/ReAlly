@@ -82,12 +82,14 @@ Future<void> showSignOutDialog(
   );
 
   if (confirmed == true) {
+    if (!context.mounted) return;
     signOutUser(context);
   }
 }
 
 void signOutUser(BuildContext context) async {
   await FirebaseAuth.instance.signOut();
+  if (!context.mounted) return;
   openNewwScreen(context, SplashScreen());
 }
 

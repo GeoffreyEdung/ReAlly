@@ -38,7 +38,10 @@ class _AllyBottomTabsScreenState extends State<AllyBottomTabsScreen> {
         assetPath,
         height: height,
         width: width,
-        color: currentIndex == index ? ReallyColors.deepBlue2 : Colors.black,
+        colorFilter: ColorFilter.mode(
+          currentIndex == index ? ReallyColors.deepBlue2 : Colors.black,
+          BlendMode.srcIn,
+        ),
       ),
       label: '',
     );

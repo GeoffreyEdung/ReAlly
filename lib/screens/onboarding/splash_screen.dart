@@ -60,6 +60,8 @@ class _SplashScreenState extends State<SplashScreen> {
     );
     if (chosenType == null) return;
 
+    if (!context.mounted) return;
+
     context.read<AppProvider>().setUserType(chosenType);
     openNewScreen(context, SignupScreen());
   }

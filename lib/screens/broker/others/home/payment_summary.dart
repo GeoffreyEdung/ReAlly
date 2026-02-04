@@ -176,6 +176,8 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
 
       EasyLoading.dismiss();
 
+      if (!context.mounted) return;
+
       showSuccessDialog(
         context: context,
         successMessage:
