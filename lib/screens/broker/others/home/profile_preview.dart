@@ -25,11 +25,19 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   bool _isSaved = false;
   bool _isLoading = true;
+  late Future<Map<String, dynamic>?> _profileFuture;
 
   @override
   void initState() {
     super.initState();
     _checkIfSaved();
+    _profileFuture = widget.freelancerData != null
+        ? Future.value(widget.freelancerData)
+        : _firestore
+            .collection("users")
+            .doc(widget.freelancerId)
+            .get()
+            .then((doc) => doc.data());
   }
 
   Future<void> _checkIfSaved() async {
@@ -90,14 +98,8 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder(
-      future: widget.freelancerData != null
-          ? Future.value(widget.freelancerData)
-          : _firestore
-              .collection("users")
-              .doc(widget.freelancerId)
-              .get()
-              .then((doc) => doc.data()),
+    return FutureBuilder<Map<String, dynamic>?>(
+      future: _profileFuture,
       builder: (context, snapshot) {
         if (!snapshot.hasData) {
           return const Scaffold(
