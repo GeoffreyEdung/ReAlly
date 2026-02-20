@@ -1,4 +1,5 @@
 class ComplianceAgreements {
+  static const String currentVersion = "1.0.0";
   // Sign Wrangler Agreement
   static const String signWranglerAgreement = '''
 By checking the box, I confirm that:

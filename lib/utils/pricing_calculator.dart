@@ -6,6 +6,11 @@ class PricingCalculator {
   // Sign service charge
   static const double signServiceCharge = 49.00;
 
+  // Photographer and Wrangler splits (Milestone 8)
+  static const double photographerSignBonus = 15.00;
+  static const double wranglerBasePayout = 10.00;
+  static const double wranglerFullPayout = 20.00;
+
   /// Calculate platform fee based on whether Ally is saved as "My Ally"
   static double calculatePlatformFee(double basePrice, bool isMyAlly) {
     final feePercentage =
@@ -28,10 +33,19 @@ class PricingCalculator {
     double payout = basePrice - platformFee;
 
     if (includeSignService) {
+      // Bonus provided to photographer for managing the sign install
+      payout += photographerSignBonus;
+      // Deduct the sign service charge from Ally payout
       payout -= signServiceCharge;
     }
 
     return payout;
+  }
+
+  /// Calculate Wrangler payout based on specific task (pickup/install)
+  static double calculateWranglerPayout({required bool isInstall}) {
+    // $20 for installation, $10 for base/pickup tasks
+    return isInstall ? wranglerFullPayout : wranglerBasePayout;
   }
 
   /// Get fee percentage display text

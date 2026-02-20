@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:really/utils/really_colors.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 class SettingsCard extends StatelessWidget {
   final String cardText;
-  final String icon;
-  final Color textColor;
+  final dynamic icon;
+  final Color? textColor;
+  final Widget? trailing;
   final VoidCallback onPressed;
 
   const SettingsCard({
@@ -12,7 +13,8 @@ class SettingsCard extends StatelessWidget {
     required this.cardText,
     required this.icon,
     required this.onPressed,
-    this.textColor = Colors.black,
+    this.textColor,
+    this.trailing,
   });
 
   @override
@@ -25,12 +27,30 @@ class SettingsCard extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 25),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
             decoration: BoxDecoration(
-              color: ReallyColors.lightGray3,
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
               children: [
-                Image.asset(icon, width: 25, height: 25,),
+                if (icon is IconData)
+                  Icon(
+                    icon as IconData,
+                    size: 25,
+                    color: Theme.of(context).iconTheme.color,
+                  )
+                else if (icon is String && (icon as String).endsWith('.svg'))
+                  SvgPicture.asset(icon as String,
+                      width: 25,
+                      height: 25,
+                      colorFilter: ColorFilter.mode(
+                        Theme.of(context).iconTheme.color!,
+                        BlendMode.srcIn,
+                      ))
+                else if (icon is String)
+                  Image.asset(icon as String,
+                      width: 25,
+                      height: 25,
+                      color: Theme.of(context).iconTheme.color),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -38,10 +58,12 @@ class SettingsCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
-                      color: textColor,
+                      color:
+                          textColor ?? Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                 ),
+                if (trailing != null) trailing!,
               ],
             ),
           ),

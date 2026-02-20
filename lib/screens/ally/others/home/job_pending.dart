@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/success.dart';
@@ -5,7 +6,8 @@ import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
 
 class JobPendingScreen extends StatefulWidget {
-  const JobPendingScreen({super.key});
+  final String bookingId;
+  const JobPendingScreen({super.key, required this.bookingId});
 
   @override
   State<JobPendingScreen> createState() => _JobPendingScreenState();
@@ -15,7 +17,7 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ReallyColors.lightGray3,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         title: const Text(
@@ -23,96 +25,137 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
           style: TextStyle(fontSize: 18),
         ),
       ),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
-        child: Column(
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
-              margin: EdgeInsets.only(top: 20),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
-                  Text(
-                    'Address',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+      body: StreamBuilder<DocumentSnapshot>(
+        stream: FirebaseFirestore.instance
+            .collection('bookings')
+            .doc(widget.bookingId)
+            .snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          if (!snapshot.hasData || !snapshot.data!.exists) {
+            return const Center(child: Text("Job details not found"));
+          }
+
+          final data = snapshot.data!.data() as Map<String, dynamic>;
+
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
+            child: Column(
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
+                  margin: const EdgeInsets.only(top: 20),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: BorderRadius.circular(16),
                   ),
-                  SizedBox(height: 5),
-                  Text(
-                    '123 main st',
-                    style: TextStyle(color: ReallyColors.semiTransparent2),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Address',
+                        style: TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        data['serviceAddress'] ?? 'No Address',
+                        style: const TextStyle(
+                            color: ReallyColors.semiTransparent2),
+                      ),
+                      const SizedBox(height: 40),
+                      const Text(
+                        'Date and time',
+                        style: TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        data['serviceTime'] ?? 'No Time Specified',
+                        style: const TextStyle(
+                            color: ReallyColors.semiTransparent2),
+                      ),
+                      const SizedBox(height: 40),
+                      const Text(
+                        'Notes',
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 16),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        data['serviceInstructions'] ?? 'No notes provided',
+                        style: const TextStyle(
+                            color: ReallyColors.semiTransparent2),
+                      ),
+                      const SizedBox(height: 40),
+                      const Text(
+                        'Offer',
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 16),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '\$${(data['servicePrice'] ?? 0).toStringAsFixed(0)}',
+                        style: const TextStyle(
+                            color: ReallyColors.semiTransparent2),
+                      ),
+                    ],
                   ),
-                  SizedBox(height: 40),
-                  Text(
-                    'Date and time',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                  SizedBox(height: 5),
-                  Text(
-                    'April 22, 2025 at 11:00 Am',
-                    style: TextStyle(color: ReallyColors.semiTransparent2),
-                  ),
-                  SizedBox(height: 40),
-                  Text(
-                    'Notes',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                  ),
-                  SizedBox(height: 5),
-                  Text(
-                    'Capture the back and front, go inside and capture all the rooms',
-                    style: TextStyle(color: ReallyColors.semiTransparent2),
-                  ),
-                  SizedBox(height: 40),
-                  Text(
-                    'Offer',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    '\$200',
-                    style: TextStyle(color: ReallyColors.semiTransparent2),
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 50),
+                const Text(
+                  "A 10% fee will be charged if you accept this offer",
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                ),
+                const SizedBox(height: 10),
+                ActionButton(
+                    title: "Accept",
+                    onPressed: () async {
+                      await FirebaseFirestore.instance
+                          .collection('bookings')
+                          .doc(widget.bookingId)
+                          .update({'status': 'In Progress'});
+
+                      if (context.mounted) {
+                        showSuccessDialog(
+                            context: context,
+                            successMessage:
+                                "You have successfully accepted this offer",
+                            onTap: () {
+                              openAllyBottomTabsScreen(context);
+                            });
+                      }
+                    }),
+                const SizedBox(height: 10),
+                ActionButton(
+                    title: "Reject",
+                    buttonColor: Colors.transparent,
+                    buttonTextColor: ReallyColors.deepBlue,
+                    onPressed: () async {
+                      await FirebaseFirestore.instance
+                          .collection('bookings')
+                          .doc(widget.bookingId)
+                          .update({'status': 'Rejected'});
+
+                      if (context.mounted) {
+                        showSuccessDialog(
+                            context: context,
+                            successMessage:
+                                "You have successfully rejected this offer",
+                            onTap: () {
+                              openAllyBottomTabsScreen(context);
+                            });
+                      }
+                    })
+              ],
             ),
-            SizedBox(height: 50),
-            Text(
-              "A 10% fee will be charged if you accept this offer",
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-            ),
-            SizedBox(height: 10),
-            ActionButton(
-                title: "Accept",
-                onPressed: () {
-                  showSuccessDialog(
-                      context: context,
-                      successMessage:
-                          "You have successfully accepted this offer",
-                      onTap: () {
-                        openAllyBottomTabsScreen(context);
-                      });
-                }),
-            SizedBox(height: 10),
-            ActionButton(
-                title: "Reject",
-                buttonColor: Colors.transparent,
-                buttonTextColor: ReallyColors.deepBlue,
-                onPressed: () {
-                  showSuccessDialog(
-                      context: context,
-                      successMessage:
-                          "You have successfully rejected this offer",
-                      onTap: () {
-                        openAllyBottomTabsScreen(context);
-                      });
-                })
-          ],
-        ),
+          );
+        },
       ),
     );
   }

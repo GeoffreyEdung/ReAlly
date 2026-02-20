@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:really/components/primary/settings_card.dart';
+import 'package:really/utils/app_provider.dart';
 import 'package:really/screens/broker/others/settings/payment_info.dart';
 import 'package:really/screens/broker/others/settings/profile.dart';
 import 'package:really/screens/broker/others/settings/support.dart';
 import 'package:really/screens/broker/others/settings/inventory.dart';
 import 'package:really/utils/functions.dart';
-import 'package:really/utils/images.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -23,7 +24,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
                 "Settings",
@@ -32,35 +33,63 @@ class _SettingsScreenState extends State<SettingsScreen> {
               SizedBox(height: 60),
               SettingsCard(
                 cardText: "Profile settings",
-                icon: Images.profile,
+                icon: Icons.person_outline,
                 onPressed: () {
                   openNewScreen(context, const AgentsProfileScreen());
                 },
               ),
               SettingsCard(
                 cardText: "My Inventory",
-                icon: Images.bookings,
+                icon: Icons.inventory_2_outlined,
                 onPressed: () {
                   openNewScreen(context, const InventoryScreen());
                 },
               ),
               SettingsCard(
                 cardText: "Payment Info",
-                icon: Images.paymentInfo,
+                icon: Icons.payment_outlined,
                 onPressed: () {
                   openNewScreen(context, const PaymentInfoScreen());
                 },
               ),
               SettingsCard(
                 cardText: "Support",
-                icon: Images.support,
+                icon: Icons.help_outline,
                 onPressed: () {
                   openNewScreen(context, const ContactSupportScreen());
                 },
               ),
               SettingsCard(
+                cardText: "Dark Mode",
+                icon: Icons.dark_mode_outlined,
+                onPressed: () {},
+                trailing: DropdownButton<ThemeMode>(
+                  value: context.watch<AppProvider>().themeMode,
+                  underline: const SizedBox(),
+                  items: const [
+                    DropdownMenuItem(
+                      value: ThemeMode.system,
+                      child: Text("System", style: TextStyle(fontSize: 14)),
+                    ),
+                    DropdownMenuItem(
+                      value: ThemeMode.light,
+                      child: Text("Light", style: TextStyle(fontSize: 14)),
+                    ),
+                    DropdownMenuItem(
+                      value: ThemeMode.dark,
+                      child: Text("Dark", style: TextStyle(fontSize: 14)),
+                    ),
+                  ],
+                  onChanged: (mode) {
+                    if (mode != null) {
+                      context.read<AppProvider>().setThemeMode(mode);
+                    }
+                  },
+                ),
+              ),
+              SettingsCard(
                 cardText: "Sign out",
-                icon: Images.signOut,
+                icon: Icons.logout,
                 onPressed: () {
                   showSignOutDialog(context);
                 },

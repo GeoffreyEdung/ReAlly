@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:really/screens/sign_wrangler/bottom%20tabs/billings.dart';
 import 'package:really/screens/sign_wrangler/bottom%20tabs/home.dart';
+import 'package:really/screens/common/inbox_screen.dart';
 import 'package:really/screens/sign_wrangler/bottom%20tabs/settings.dart';
-import 'package:really/utils/images.dart';
 import 'package:really/utils/really_colors.dart';
 
 class SignWranglerBottomTabsScreen extends StatefulWidget {
@@ -24,28 +24,39 @@ class _SignWranglerBottomTabsScreenState
     currentIndex = widget.tabIndex;
     screens = [
       HomeScreen(),
+      const InboxScreen(),
       BillingsScreen(),
       SettingsScreen(),
     ];
   }
 
   BottomNavigationBarItem buildNavItem({
-    required String assetPath,
+    String? assetPath,
+    IconData? iconData,
+    required String label,
     required int index,
-    required double height,
-    required double width,
   }) {
     return BottomNavigationBarItem(
-      icon: SvgPicture.asset(
-        assetPath,
-        height: height,
-        width: width,
-        colorFilter: ColorFilter.mode(
-          currentIndex == index ? ReallyColors.deepBlue2 : Colors.black,
-          BlendMode.srcIn,
-        ),
-      ),
-      label: '',
+      icon: assetPath != null
+          ? SvgPicture.asset(
+              assetPath,
+              height: 30,
+              width: 30,
+              colorFilter: ColorFilter.mode(
+                currentIndex == index
+                    ? ReallyColors.deepBlue2
+                    : Theme.of(context).iconTheme.color!,
+                BlendMode.srcIn,
+              ),
+            )
+          : Icon(
+              iconData,
+              size: 30,
+              color: currentIndex == index
+                  ? ReallyColors.deepBlue2
+                  : Theme.of(context).iconTheme.color!,
+            ),
+      label: label,
     );
   }
 
@@ -56,38 +67,53 @@ class _SignWranglerBottomTabsScreenState
         index: currentIndex,
         children: screens,
       ),
-      bottomNavigationBar: BottomNavigationBar(
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: ReallyColors.lightGray2,
-        selectedItemColor: ReallyColors.deepBlue,
-        unselectedItemColor: Colors.black,
-        iconSize: 30,
-        showSelectedLabels: false,
-        showUnselectedLabels: false,
-        currentIndex: currentIndex,
-        onTap: (index) {
-          setState(() => currentIndex = index);
-        },
-        items: [
-          buildNavItem(
-            assetPath: Images.home,
-            index: 0,
-            height: 50,
-            width: 50,
+      bottomNavigationBar: Container(
+        height: 100,
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.05),
+              width: 0.5,
+            ),
           ),
-          buildNavItem(
-            assetPath: Images.billings,
-            index: 1,
-            height: 50,
-            width: 50,
-          ),
-          buildNavItem(
-            assetPath: Images.settings,
-            index: 2,
-            height: 50,
-            width: 50,
-          ),
-        ],
+        ),
+        child: BottomNavigationBar(
+          type: BottomNavigationBarType.fixed,
+          currentIndex: currentIndex,
+          selectedItemColor: ReallyColors.deepBlue2,
+          unselectedItemColor: Theme.of(context).iconTheme.color!,
+          selectedLabelStyle:
+              const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+          unselectedLabelStyle: const TextStyle(fontSize: 10),
+          onTap: (index) {
+            setState(() => currentIndex = index);
+          },
+          items: [
+            buildNavItem(
+              iconData: Icons.home_outlined,
+              label: 'Home',
+              index: 0,
+            ),
+            buildNavItem(
+              iconData: Icons.message_outlined,
+              label: 'Messages',
+              index: 1,
+            ),
+            buildNavItem(
+              iconData: Icons.payments_outlined,
+              label: 'Billings',
+              index: 2,
+            ),
+            buildNavItem(
+              iconData: Icons.settings_outlined,
+              label: 'Settings',
+              index: 3,
+            ),
+          ],
+        ),
       ),
     );
   }

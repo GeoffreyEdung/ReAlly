@@ -73,7 +73,7 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
 
       EasyLoading.dismiss();
 
-      if (!context.mounted) return;
+      if (!mounted) return;
 
       showSuccessDialog(
         context: context,
@@ -93,7 +93,7 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
     final provider = context.watch<AppProvider>();
 
     return Scaffold(
-      backgroundColor: ReallyColors.lightGray3,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       appBar: AppBar(
         title: const Text("Upload image", style: TextStyle(fontSize: 18)),
         backgroundColor: Colors.transparent,
@@ -107,7 +107,7 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
               child: Container(
                 height: 200,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.surface,
                   border: Border.all(color: ReallyColors.softBlueGrey),
                   borderRadius: BorderRadius.circular(10),
                 ),

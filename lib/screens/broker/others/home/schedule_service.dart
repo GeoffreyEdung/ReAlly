@@ -124,7 +124,7 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 20, vertical: 15),
                         decoration: BoxDecoration(
-                            color: ReallyColors.lightGray3,
+                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
                               color: ReallyColors.softBlueGrey,

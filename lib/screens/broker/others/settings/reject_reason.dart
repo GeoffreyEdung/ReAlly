@@ -12,7 +12,7 @@ class RejectReasonScreen extends StatelessWidget {
     final TextEditingController reasonController = TextEditingController();
 
     return Scaffold(
-      backgroundColor: ReallyColors.lightGray3,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       appBar: AppBar(
         title: const Text(
           'Review',
@@ -35,7 +35,7 @@ class RejectReasonScreen extends StatelessWidget {
             const SizedBox(height: 15),
             Container(
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(4),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 12),

@@ -1,8 +1,6 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:really/components/secondary/for-admin/user_activities_item_card.dart';
-import 'package:really/screens/ally/others/home/job_in_progress.dart';
-import 'package:really/screens/ally/others/home/job_pending.dart';
-import 'package:really/utils/functions.dart';
 import 'package:really/utils/images.dart';
 import 'package:really/utils/really_colors.dart';
 
@@ -52,7 +50,7 @@ class _UserActivitiesScreenState extends State<UserActivitiesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ReallyColors.lightGray3,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       appBar: AppBar(
         title: const Text("User activities", style: TextStyle(fontSize: 18)),
       ),
@@ -96,70 +94,53 @@ class _UserActivitiesScreenState extends State<UserActivitiesScreen> {
 
               // Content
               Expanded(
-                child: Builder(
-                  builder: (_) {
-                    final photographers = widget.photographers;
-
-                    switch (selectedIndex) {
-                      case 0:
-                        return ListView.builder(
-                          itemCount: photographers.length,
-                          itemBuilder: (context, index) {
-                            final photographer = photographers[index];
-                            return UserActivitiesItemCard(
-                              name: photographer["name"]!,
-                              jobsCompleted: photographer["jobsCompleted"]!,
-                              totalEarned: photographer["totalEarned"]!,
-                              ongoingJob: photographer["ongoingJob"]!,
-                              imagePath: photographer["image"]!,
-                              onTap: () => openNewScreen(
-                                  context, const JobPendingScreen()),
-                              statusColor: ReallyColors.semiTransparent2,
-                            );
-                          },
-                        );
-                      case 1:
-                        return ListView.builder(
-                          itemCount: photographers.length,
-                          itemBuilder: (context, index) {
-                            final photographer = photographers[index];
-                            return UserActivitiesItemCard(
-                              name: photographer["name"]!,
-                              jobsCompleted: photographer["jobsCompleted"]!,
-                              totalEarned: photographer["totalEarned"]!,
-                              ongoingJob: photographer["ongoingJob"]!,
-                              imagePath: photographer["image"]!,
-                              onTap: () => openNewScreen(
-                                  context, const JobInProgressScreen()),
-                              statusColor: ReallyColors.semiTransparent2,
-                            );
-                          },
-                        );
-                      case 2:
-                        return ListView.builder(
-                          itemCount: photographers.length,
-                          itemBuilder: (context, index) {
-                            final photographer = photographers[index];
-                            return UserActivitiesItemCard(
-                              name: photographer["name"]!,
-                              jobsCompleted: photographer["jobsCompleted"]!,
-                              totalEarned: photographer["totalEarned"]!,
-                              ongoingJob: photographer["ongoingJob"]!,
-                              imagePath: photographer["image"]!,
-                              onTap: () => openNewScreen(
-                                  context, const JobInProgressScreen()),
-                              statusColor: ReallyColors.semiTransparent2,
-                            );
-                          },
-                        );
-                      default:
-                        return const Center(
-                          child: Text(
-                            "No jobs available",
-                            style: TextStyle(fontSize: 16, color: Colors.grey),
-                          ),
-                        );
+                child: StreamBuilder<QuerySnapshot>(
+                  stream: FirebaseFirestore.instance
+                      .collection('users')
+                      .where('userType',
+                          isEqualTo: tabs[selectedIndex] == 'Photographer'
+                              ? 'Photographer'
+                              : tabs[selectedIndex] == 'Installer'
+                                  ? 'Sign Wrangler'
+                                  : 'Ally')
+                      .snapshots(),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(child: CircularProgressIndicator());
                     }
+
+                    final docs = snapshot.data?.docs ?? [];
+
+                    if (docs.isEmpty) {
+                      return const Center(
+                        child: Text(
+                          "No users found",
+                          style: TextStyle(fontSize: 16, color: Colors.grey),
+                        ),
+                      );
+                    }
+
+                    return ListView.builder(
+                      itemCount: docs.length,
+                      itemBuilder: (context, index) {
+                        final data = docs[index].data() as Map<String, dynamic>;
+                        return UserActivitiesItemCard(
+                          name: data['fullName'] ?? "Unknown",
+                          jobsCompleted:
+                              (data['jobsCompleted'] ?? 0).toString(),
+                          totalEarned:
+                              "\$${(data['totalEarned'] ?? 0).toStringAsFixed(0)}",
+                          ongoingJob:
+                              (data['hasOngoingJob'] ?? false) ? "Yes" : "No",
+                          imagePath:
+                              Images.photographer1, // Default placeholder
+                          onTap: () {
+                            // Navigation logic can be refined later if needed
+                          },
+                          statusColor: ReallyColors.semiTransparent2,
+                        );
+                      },
+                    );
                   },
                 ),
               ),

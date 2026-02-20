@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:really/utils/images.dart';
-import 'package:really/utils/really_colors.dart';
 
 class BookingsCard extends StatelessWidget {
   final String? imagePath;
@@ -8,6 +7,7 @@ class BookingsCard extends StatelessWidget {
   final String? type;
   final String? status;
   final String? date;
+  final VoidCallback? onMessagePressed;
 
   const BookingsCard({
     super.key,
@@ -16,6 +16,7 @@ class BookingsCard extends StatelessWidget {
     this.type,
     this.status,
     this.date,
+    this.onMessagePressed,
   });
 
   Color _getStatusColor() {
@@ -56,14 +57,17 @@ class BookingsCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 15),
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: ReallyColors.lightGray4),
-        borderRadius: BorderRadius.circular(12),
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color:
+              Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05),
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
@@ -95,23 +99,33 @@ class BookingsCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    Icon(Icons.work_outline, size: 14, color: Colors.grey[600]),
+                    Icon(Icons.work_outline,
+                        size: 14,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant),
                     const SizedBox(width: 4),
                     Text(
                       type ?? "Service",
-                      style: TextStyle(fontSize: 12, color: Colors.grey[700]),
+                      style: TextStyle(
+                          fontSize: 12,
+                          color:
+                              Theme.of(context).colorScheme.onSurfaceVariant),
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    Icon(Icons.access_time, size: 14, color: Colors.grey[600]),
+                    Icon(Icons.access_time,
+                        size: 14,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant),
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
                         date ?? "",
-                        style: TextStyle(fontSize: 12, color: Colors.grey[700]),
+                        style: TextStyle(
+                            fontSize: 12,
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -124,10 +138,10 @@ class BookingsCard extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: _getStatusColor().withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(12),
+                    color: _getStatusColor().withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: _getStatusColor().withOpacity(0.3),
+                      color: _getStatusColor().withValues(alpha: 0.3),
                       width: 1,
                     ),
                   ),
@@ -154,6 +168,16 @@ class BookingsCard extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(width: 15),
+          if (onMessagePressed != null)
+            IconButton(
+              icon: Icon(
+                Icons.message_outlined,
+                color: Theme.of(context).colorScheme.primary,
+                size: 20,
+              ),
+              onPressed: onMessagePressed,
+            ),
         ],
       ),
     );

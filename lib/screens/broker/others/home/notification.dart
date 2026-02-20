@@ -9,7 +9,7 @@ class NotificationScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ReallyColors.lightGray3,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       appBar: AppBar(
         title: const Text(
           "Notification",
@@ -22,32 +22,37 @@ class NotificationScreen extends StatelessWidget {
           child: Column(
             children: [
               notificationCard(
+                context,
                 title: "Accepted",
                 message: "Congrats! Your offer has been accepted.",
               ),
-              notificationCard(
+              notificationCard(context,
                   title: "Review",
-                  message: "Check and approve the results",
-                  onTap: () {
-                    openNewScreen(context, ReviewScreen());
-                  }),
+                  message: "Check and approve the results", onTap: () {
+                openNewScreen(context, ReviewScreen());
+              }),
               notificationCard(
+                context,
                 title: "Accepted",
                 message: "Congrats! Your offer has been accepted.",
               ),
               notificationCard(
+                context,
                 title: "Rejected",
                 message: "Oops, you offer was rejected",
               ),
               notificationCard(
+                context,
                 title: "Accepted",
                 message: "Congrats! Your offer has been accepted.",
               ),
               notificationCard(
+                context,
                 title: "Accepted",
                 message: "Congrats! Your offer has been accepted.",
               ),
               notificationCard(
+                context,
                 title: "Accepted",
                 message: "Congrats! Your offer has been accepted.",
               ),
@@ -58,7 +63,8 @@ class NotificationScreen extends StatelessWidget {
     );
   }
 
-  Widget notificationCard({
+  Widget notificationCard(
+    BuildContext context, {
     required String title,
     required String message,
     VoidCallback? onTap,
@@ -71,7 +77,7 @@ class NotificationScreen extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.surface,
               borderRadius: BorderRadius.circular(6),
             ),
             child: Column(

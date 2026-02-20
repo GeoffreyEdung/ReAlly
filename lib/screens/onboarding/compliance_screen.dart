@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:really/components/constants/compliance_agreements.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
@@ -204,6 +205,7 @@ class _ComplianceScreenState extends State<ComplianceScreen> {
       Map<String, dynamic> updateData = {
         'complianceAccepted': true,
         'complianceAcceptedAt': FieldValue.serverTimestamp(),
+        'complianceVersion': ComplianceAgreements.currentVersion,
       };
 
       // Upload documents if required

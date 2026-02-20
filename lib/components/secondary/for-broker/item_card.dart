@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:really/utils/images.dart';
-import 'package:really/utils/really_colors.dart';
+// import 'package:really/utils/really_colors.dart';
 
 class AgentItemCard extends StatelessWidget {
   final String? imagePath;
@@ -24,13 +24,24 @@ class AgentItemCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 15),
       padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 10),
       decoration: BoxDecoration(
-        border: Border.all(color: ReallyColors.lightGray2),
-        borderRadius: BorderRadius.circular(6),
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color:
+              Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(12),
             child: Image.asset(
               Images.lockBox,
               width: 80,

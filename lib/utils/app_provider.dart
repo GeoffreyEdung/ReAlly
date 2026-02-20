@@ -5,6 +5,8 @@ class AppProvider extends ChangeNotifier {
   UserType userType = UserType.none;
   String userName = "";
   String bookingMode = "";
+  ThemeMode themeMode = ThemeMode.light;
+  String? userZipCode;
 
   Map<String, dynamic> bookingInfo = {};
   String freelancerType = "";
@@ -40,6 +42,7 @@ class AppProvider extends ChangeNotifier {
   }
 
   void setUserType(UserType type) {
+    if (userType == type) return;
     userType = type;
     notifyListeners();
   }
@@ -51,6 +54,16 @@ class AppProvider extends ChangeNotifier {
 
   void setUserName(String name) {
     userName = name;
+    notifyListeners();
+  }
+
+  void setThemeMode(ThemeMode mode) {
+    themeMode = mode;
+    notifyListeners();
+  }
+
+  void setUserZipCode(String? zip) {
+    userZipCode = zip;
     notifyListeners();
   }
 

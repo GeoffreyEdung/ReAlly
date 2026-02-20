@@ -49,7 +49,7 @@ class InputField2 extends StatelessWidget {
                 vertical: 10,
               ),
               filled: true,
-              fillColor: ReallyColors.lightGray3,
+              fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide.none,

@@ -7,7 +7,6 @@ import 'package:really/screens/broker/others/home/schedule_service.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/images.dart';
-import 'package:really/utils/really_colors.dart';
 
 class SelectProperty extends StatefulWidget {
   const SelectProperty({super.key});
@@ -56,7 +55,7 @@ class _SelectPropertyScreenState extends State<SelectProperty> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ReallyColors.lightGray3,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
       ),

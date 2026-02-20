@@ -69,12 +69,11 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        title: const Text("Profile settings",
-            style: TextStyle(fontSize: 18, color: Colors.black)),
-        leading: const BackButton(color: Colors.black),
+        title: const Text("Profile settings", style: TextStyle(fontSize: 18)),
+        leading: const BackButton(),
         elevation: 0,
       ),
       body: SingleChildScrollView(

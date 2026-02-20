@@ -8,6 +8,7 @@ class FreelancerItemCard extends StatelessWidget {
   final String? type;
   final String? status;
   final String? date;
+  final String? price;
   final VoidCallback? onTap;
 
   const FreelancerItemCard({
@@ -17,6 +18,7 @@ class FreelancerItemCard extends StatelessWidget {
     this.type,
     this.status,
     this.date,
+    this.price,
     this.onTap,
   });
 
@@ -28,13 +30,24 @@ class FreelancerItemCard extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 15),
         padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 20),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(6),
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color:
+                Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.03),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
         child: Row(
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(12),
               child: Image.asset(
                 imagePath ?? Images.lockBox,
                 width: 85,
@@ -52,9 +65,31 @@ class FreelancerItemCard extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 5),
-                  Text("Type: ${type ?? 'photography'}", style: TextStyle(color: ReallyColors.semiTransparent2),),
-                  Text("Status: ${status ?? 'pending'}", style: TextStyle(color: ReallyColors.semiTransparent2),),
-                  Text("Pickup: ${date ?? 'Tue, Feb 5'}", style: TextStyle(color: ReallyColors.semiTransparent2),),
+                  Text(
+                    "Type: ${type ?? 'photography'}",
+                    style: TextStyle(color: ReallyColors.semiTransparent2),
+                  ),
+                  Text(
+                    "Status: ${status ?? 'pending'}",
+                    style: TextStyle(color: ReallyColors.semiTransparent2),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        "Pickup: ${date ?? 'Tue, Feb 5'}",
+                        style: TextStyle(color: ReallyColors.semiTransparent2),
+                      ),
+                      if (price != null)
+                        Text(
+                          price!,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: ReallyColors.deepBlue2,
+                          ),
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ),

@@ -2,7 +2,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import 'package:really/components/constants/user_type.dart';
@@ -12,6 +11,7 @@ import 'package:really/screens/onboarding/login.dart';
 import 'package:really/screens/onboarding/email_verification_screen.dart';
 import 'package:really/screens/onboarding/splash_screen.dart';
 import 'package:really/screens/onboarding/compliance_screen.dart';
+import 'package:really/utils/app_theme.dart';
 import 'package:really/components/constants/compliance_agreements.dart';
 import 'package:really/screens/sign_wrangler/bottom%20tabs/sign_wrangler_buttom_tabs.dart';
 import 'package:really/utils/app_provider.dart';
@@ -43,16 +43,9 @@ class ReallyApp extends StatelessWidget {
       title: 'ReAlly',
       builder: EasyLoading.init(),
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        textTheme: GoogleFonts.poppinsTextTheme(Theme.of(context).textTheme),
-        scaffoldBackgroundColor: Colors.white,
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.transparent,
-          shadowColor: Colors.transparent,
-          elevation: 0,
-        ),
-        useMaterial3: true,
-      ),
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: context.watch<AppProvider>().themeMode,
       home: StreamBuilder<User?>(
         stream: FirebaseAuth.instance.authStateChanges(),
         builder: (context, authSnap) {
@@ -79,14 +72,28 @@ class ReallyApp extends StatelessWidget {
   }
 }
 
-class _HomeRouter extends StatelessWidget {
+class _HomeRouter extends StatefulWidget {
   const _HomeRouter({required this.uid});
   final String uid;
 
   @override
+  State<_HomeRouter> createState() => _HomeRouterState();
+}
+
+class _HomeRouterState extends State<_HomeRouter> {
+  late Future<DocumentSnapshot<Map<String, dynamic>>> _userFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _userFuture =
+        FirebaseFirestore.instance.collection('users').doc(widget.uid).get();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      future: FirebaseFirestore.instance.collection('users').doc(uid).get(),
+      future: _userFuture,
       builder: (context, docSnap) {
         if (docSnap.connectionState == ConnectionState.waiting) {
           return const Scaffold(
@@ -100,7 +107,9 @@ class _HomeRouter extends StatelessWidget {
 
         // Update provider AFTER the frame to avoid build-phase notifies
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          context.read<AppProvider>().setUserType(userType);
+          if (mounted) {
+            context.read<AppProvider>().setUserType(userType);
+          }
         });
 
         // Check compliance acceptance

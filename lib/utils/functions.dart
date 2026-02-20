@@ -70,7 +70,7 @@ Future<void> showSignOutDialog(
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text("No", style: TextStyle(color: Colors.black87)),
+            child: const Text("No"),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),

@@ -12,7 +12,6 @@ import 'package:really/screens/onboarding/sign_up.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/images.dart';
-import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/text_validator.dart';
 
 class LoginScreen extends StatelessWidget {
@@ -48,11 +47,11 @@ class LoginScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    const Text(
+                    Text(
                       "Login in to view and search your images",
                       style: TextStyle(
                         fontSize: 14,
-                        color: ReallyColors.semiTransparent2,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 25),
@@ -75,10 +74,10 @@ class LoginScreen extends StatelessWidget {
                           onTap: () {
                             openNewScreen(context, ResetPasswordScreen());
                           },
-                          child: const Text(
+                          child: Text(
                             "Forgot password?",
                             style: TextStyle(
-                              color: ReallyColors.deepBlue,
+                              color: Theme.of(context).colorScheme.primary,
                               fontSize: 13,
                               fontWeight: FontWeight.bold,
                             ),
@@ -107,10 +106,10 @@ class LoginScreen extends StatelessWidget {
                           onTap: () {
                             openNewScreen(context, SignupScreen());
                           },
-                          child: const Text(
+                          child: Text(
                             "Create account",
                             style: TextStyle(
-                              color: ReallyColors.deepBlue,
+                              color: Theme.of(context).colorScheme.primary,
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
                             ),

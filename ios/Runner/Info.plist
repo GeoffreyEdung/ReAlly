@@ -45,5 +45,11 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>ReAlly needs camera access to scan inventory QR codes and upload verification photos of sign installations.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>ReAlly needs access to your gallery to allow Allies to upload portfolio examples and Brokers to verify property images.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>ReAlly uses your location to connect you with local Sponsors and Allies in your specific zip code.</string>
 </dict>
 </plist>

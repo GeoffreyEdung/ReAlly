@@ -16,19 +16,20 @@ class SuccessDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 100),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: Colors.green,
               ),
               padding: const EdgeInsets.all(12),
-              child: const Icon(Icons.check, color: Colors.white, size: 32),
+              child: Icon(Icons.check,
+                  color: Theme.of(context).colorScheme.surface, size: 32),
             ),
             const SizedBox(height: 25),
             Text(

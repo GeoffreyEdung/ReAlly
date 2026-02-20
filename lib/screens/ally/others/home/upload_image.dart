@@ -15,7 +15,7 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ReallyColors.lightGray3,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         title: const Text(
@@ -33,7 +33,7 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
               padding: const EdgeInsets.all(20),
               margin: EdgeInsets.only(top: 20),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Column(

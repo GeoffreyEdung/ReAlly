@@ -1,9 +1,7 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:really/components/secondary/for-admin/bookings_item_card.dart';
 // <- this is BookingsItemCard
-import 'package:really/screens/ally/others/home/job_in_progress.dart';
-import 'package:really/screens/ally/others/home/job_pending.dart';
-import 'package:really/utils/functions.dart';
 import 'package:really/utils/images.dart';
 import 'package:really/utils/really_colors.dart';
 
@@ -53,7 +51,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ReallyColors.lightGray3,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       appBar: AppBar(
         title: const Text("Bookings", style: TextStyle(fontSize: 18)),
       ),
@@ -97,53 +95,52 @@ class _BookingsScreenState extends State<BookingsScreen> {
 
               // Content
               Expanded(
-                child: Builder(
-                  builder: (_) {
-                    final photographers = widget.photographers;
-
-                    switch (selectedIndex) {
-                      case 0: // Photographer Jobs
-                        return ListView.builder(
-                          itemCount: photographers.length,
-                          itemBuilder: (context, index) {
-                            final photographer = photographers[index];
-                            return BookingsItemCard(
-                              name: photographer["name"]!,
-                              status: "pending",
-                              fee: photographer["fee"]!,
-                              tags: photographer["tags"]!,
-                              imagePath: photographer["image"]!,
-                              onTap: () => openNewScreen(
-                                  context, const JobPendingScreen()),
-                              statusColor: Colors.red,
-                            );
-                          },
-                        );
-                      case 1: // Installer Jobs
-                        return ListView.builder(
-                          itemCount: photographers.length,
-                          itemBuilder: (context, index) {
-                            final photographer = photographers[index];
-                            return BookingsItemCard(
-                              name: photographer["name"]!,
-                              status: "Successful",
-                              fee: photographer["fee"]!,
-                              tags: photographer["tags"]!,
-                              imagePath: photographer["image"]!,
-                              onTap: () => openNewScreen(
-                                  context, const JobInProgressScreen()),
-                              statusColor: Colors.green,
-                            );
-                          },
-                        );
-                      default:
-                        return const Center(
-                          child: Text(
-                            "No jobs available",
-                            style: TextStyle(fontSize: 16, color: Colors.grey),
-                          ),
-                        );
+                child: StreamBuilder<QuerySnapshot>(
+                  stream: FirebaseFirestore.instance
+                      .collection('bookings')
+                      .where('freelancerType',
+                          isEqualTo: tabs[selectedIndex] == 'Photographer'
+                              ? 'Photographer'
+                              : 'Sign Wrangler')
+                      .snapshots(),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(child: CircularProgressIndicator());
                     }
+
+                    final docs = snapshot.data?.docs ?? [];
+
+                    if (docs.isEmpty) {
+                      return const Center(
+                        child: Text(
+                          "No bookings found",
+                          style: TextStyle(fontSize: 16, color: Colors.grey),
+                        ),
+                      );
+                    }
+
+                    return ListView.builder(
+                      itemCount: docs.length,
+                      itemBuilder: (context, index) {
+                        final data = docs[index].data() as Map<String, dynamic>;
+                        return BookingsItemCard(
+                          name: data['serviceTitle'] ?? "Untitled Job",
+                          status: data['status'] ?? "Pending",
+                          fee:
+                              "\$${(data['servicePrice'] ?? 0).toStringAsFixed(0)}",
+                          tags: data['serviceAddress'] ?? "No Address",
+                          imagePath: Images.photographer1,
+                          onTap: () {
+                            // Navigation logic can be refined
+                          },
+                          statusColor: (data['status'] == 'Completed')
+                              ? Colors.green
+                              : (data['status'] == 'In Progress')
+                                  ? Colors.blue
+                                  : Colors.red,
+                        );
+                      },
+                    );
                   },
                 ),
               ),

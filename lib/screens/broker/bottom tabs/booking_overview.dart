@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:really/components/secondary/for-broker/bookings_card.dart';
+import 'package:really/screens/common/chat_screen.dart';
+import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
 
 class BookingOverviewScreen extends StatefulWidget {
@@ -57,16 +59,16 @@ class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Column(
+                  Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      const Text(
                         "Booking Overview",
                         style: TextStyle(
                             fontSize: 18, fontWeight: FontWeight.bold),
                       ),
-                      SizedBox(height: 4),
-                      Text(
+                      const SizedBox(height: 4),
+                      const Text(
                         "Review all your bookings",
                         style: TextStyle(
                           fontSize: 14,
@@ -79,8 +81,8 @@ class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
                   // Toggle Button
                   Container(
                     decoration: BoxDecoration(
-                      color: ReallyColors.lightGray3,
-                      borderRadius: BorderRadius.circular(8),
+                      color: ReallyColors.primaryOrange.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(
                       children: [
@@ -163,13 +165,19 @@ class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
         // Calendar
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.05),
+            ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.05),
-                blurRadius: 10,
-                offset: const Offset(0, 2),
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 15,
+                offset: const Offset(0, 5),
               ),
             ],
           ),
@@ -198,14 +206,14 @@ class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
             },
             calendarStyle: CalendarStyle(
               todayDecoration: BoxDecoration(
-                color: ReallyColors.deepBlue.withOpacity(0.3),
+                color: ReallyColors.deepBlue.withValues(alpha: 0.3),
                 shape: BoxShape.circle,
               ),
-              selectedDecoration: const BoxDecoration(
+              selectedDecoration: BoxDecoration(
                 color: ReallyColors.deepBlue,
                 shape: BoxShape.circle,
               ),
-              markerDecoration: const BoxDecoration(
+              markerDecoration: BoxDecoration(
                 color: ReallyColors.deepBlue,
                 shape: BoxShape.circle,
               ),
@@ -224,8 +232,8 @@ class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
               ? Center(
                   child: Text(
                     "No bookings on ${DateFormat('MMM d, yyyy').format(_selectedDay!)}",
-                    style:
-                        const TextStyle(color: ReallyColors.semiTransparent2),
+                    style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant),
                   ),
                 )
               : ListView.builder(
@@ -265,6 +273,15 @@ class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
         type: booking["freelancerType"],
         status: booking["status"],
         date: DateFormat("E, MMM d 'at' h a").format(date).toLowerCase(),
+        onMessagePressed: () {
+          openNewScreen(
+            context,
+            ChatScreen(
+              jobId: bookingDoc.id,
+              otherPartyName: booking["freelancerName"] ?? "Ally",
+            ),
+          );
+        },
       ),
     );
   }

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:really/utils/really_colors.dart';
 
 class PaymentInfoScreen extends StatelessWidget {
   const PaymentInfoScreen({super.key});
@@ -21,7 +20,7 @@ class PaymentInfoScreen extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 margin: EdgeInsets.only(bottom: 20),
                 decoration: BoxDecoration(
-                  color: ReallyColors.lightGray3,
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Row(

@@ -43,9 +43,9 @@ class InputField extends StatelessWidget {
             controller: controller,
             cursorColor: ReallyColors.deepBlue2,
             decoration: InputDecoration(
-              hintStyle: const TextStyle(
+              hintStyle: TextStyle(
                 fontSize: 14,
-                color: ReallyColors.semiTransparent2,
+                color: Theme.of(context).hintColor,
               ),
               hintText: hintText,
               contentPadding: const EdgeInsets.symmetric(
@@ -53,22 +53,22 @@ class InputField extends StatelessWidget {
                 vertical: 10,
               ),
               filled: true,
-              fillColor: ReallyColors.lightGray4,
+              fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(16),
                 borderSide: BorderSide.none,
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: ReallyColors.deepBlue,
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(
+                  color: Theme.of(context).dividerColor,
                   width: 0.5,
                 ),
               ),
-              focusedBorder: const OutlineInputBorder(
-                borderRadius: BorderRadius.all(Radius.circular(16)),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: const BorderRadius.all(Radius.circular(16)),
                 borderSide: BorderSide(
-                  color: ReallyColors.deepBlue,
+                  color: Theme.of(context).colorScheme.primary,
                   width: 1,
                 ),
               ),

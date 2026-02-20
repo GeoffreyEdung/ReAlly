@@ -126,7 +126,7 @@ class _AgentsProfileScreenState extends State<AgentsProfileScreen> {
         _image = File(picked.path);
       });
     } catch (e) {
-      if (!context.mounted) return;
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Failed to pick image")),
       );

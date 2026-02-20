@@ -13,7 +13,7 @@ import 'package:really/utils/really_colors.dart';
 class SelectAllyScreen extends StatefulWidget {
   final String freelancerType;
 
-  SelectAllyScreen({required this.freelancerType, super.key});
+  const SelectAllyScreen({required this.freelancerType, super.key});
 
   @override
   State<SelectAllyScreen> createState() => _SelectAllyScreenState();
@@ -87,7 +87,7 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ReallyColors.lightGray3,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
       ),
@@ -106,7 +106,9 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
             const SizedBox(height: 10),
             Text(
               "Choose a partner for your job. Saved allies have lower fees.",
-              style: TextStyle(color: Colors.grey[600], fontSize: 13),
+              style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 13),
             ),
             const SizedBox(height: 20),
             Flexible(
@@ -123,7 +125,7 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                   return Container(
                     padding: const EdgeInsets.all(15),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: Theme.of(context).colorScheme.surface,
                       borderRadius: BorderRadius.circular(12),
                       border: isSaved
                           ? Border.all(color: ReallyColors.deepBlue, width: 1.5)
@@ -187,7 +189,7 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                                                   left: 4),
                                               decoration: BoxDecoration(
                                                 color: ReallyColors.deepBlue
-                                                    .withOpacity(0.1),
+                                                    .withValues(alpha: 0.1),
                                                 borderRadius:
                                                     BorderRadius.circular(4),
                                               ),
@@ -208,7 +210,9 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                                             fontSize: 11,
                                             color: isSaved
                                                 ? ReallyColors.deepBlue
-                                                : Colors.grey,
+                                                : Theme.of(context)
+                                                    .colorScheme
+                                                    .onSurfaceVariant,
                                             fontWeight: isSaved
                                                 ? FontWeight.bold
                                                 : FontWeight.normal),
@@ -226,8 +230,9 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
                                             fontSize: 12,
-                                            color:
-                                                ReallyColors.semiTransparent2),
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant),
                                       ),
                                     ],
                                   ),

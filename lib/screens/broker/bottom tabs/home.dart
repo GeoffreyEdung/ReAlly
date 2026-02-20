@@ -1,14 +1,17 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:really/components/primary/function_button.dart';
-import 'package:really/components/secondary/for-broker/item_card.dart';
-import 'package:really/components/secondary/for-broker/select-ally-job.dart';
+// Removed item_card.dart import
+import 'package:really/components/secondary/for-broker/select_ally_job.dart';
 import 'package:really/components/secondary/for-broker/select_sign_job.dart';
 import 'package:really/screens/broker/others/home/notification.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/images.dart';
 import 'package:really/utils/really_colors.dart';
+import 'package:really/components/secondary/for-broker/sponsor_banner.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -20,9 +23,9 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
+    return Container(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
           child: Column(
@@ -36,15 +39,18 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Text(
                         "Welcome 👋",
-                        style: TextStyle(fontSize: 12),
-                      ),
-                      SizedBox(height: 4),
-                      Text(
-                        context.read<AppProvider>().userName,
                         style: TextStyle(
                           fontSize: 14,
-                          color: ReallyColors.lightPurple,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        context.read<AppProvider>().userName,
+                        style: const TextStyle(
+                          fontSize: 20,
                           fontWeight: FontWeight.bold,
+                          letterSpacing: -0.5,
                         ),
                       ),
                     ],
@@ -53,23 +59,51 @@ class _HomeScreenState extends State<HomeScreen> {
                     onTap: () {
                       openNewScreen(context, NotificationScreen());
                     },
-                    child: const CircleAvatar(
-                      backgroundColor: ReallyColors.lightGray3,
+                    child: CircleAvatar(
+                      backgroundColor:
+                          Theme.of(context).colorScheme.surfaceContainerHighest,
                       radius: 20,
-                      child: Icon(Icons.notifications_none,
+                      child: const Icon(Icons.notifications_none,
                           color: ReallyColors.semiTransparent2),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 50),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _buildStatBox("Ongoing jobs", "3"),
-                  SizedBox(width: 10),
-                  _buildStatBox("Total Spending", "\$2,222"),
-                ],
+              StreamBuilder<QuerySnapshot>(
+                stream: FirebaseFirestore.instance
+                    .collection('bookings')
+                    .where('agentId',
+                        isEqualTo: FirebaseAuth.instance.currentUser?.uid)
+                    .snapshots(),
+                builder: (context, snapshot) {
+                  int ongoingCount = 0;
+                  double totalSpending = 0;
+
+                  if (snapshot.hasData) {
+                    for (var doc in snapshot.data!.docs) {
+                      final data = doc.data() as Map<String, dynamic>;
+                      final status = data['status'];
+                      if (status == 'Awaiting Approval' ||
+                          status == 'In Progress') {
+                        ongoingCount++;
+                      }
+                      if (data['paymentStatus'] == 'Paid') {
+                        totalSpending += (data['servicePrice'] ?? 0).toDouble();
+                      }
+                    }
+                  }
+
+                  return Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _buildStatBox("Ongoing jobs", ongoingCount.toString()),
+                      const SizedBox(width: 10),
+                      _buildStatBox("Total Spending",
+                          "\$${totalSpending.toStringAsFixed(0)}"),
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 60),
               FunctionButton(
@@ -92,24 +126,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   );
                 },
               ),
-              const SizedBox(height: 20),
-              Text(
-                "Recently viewed",
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                height: 400,
-                child: ListView.builder(
-                  itemCount: 4,
-                  itemBuilder: (context, index) {
-                    return AgentItemCard();
-                  },
-                ),
-              ),
+              const SponsorBanner(),
             ],
           ),
         ),
@@ -123,19 +140,32 @@ class _HomeScreenState extends State<HomeScreen> {
         height: 110,
         width: MediaQuery.of(context).size.width / 3,
         margin: const EdgeInsets.symmetric(horizontal: 4),
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: ReallyColors.softBlueGrey2,
-          borderRadius: BorderRadius.circular(4),
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color:
+                Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.03),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               label,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 14,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 8),
@@ -144,6 +174,7 @@ class _HomeScreenState extends State<HomeScreen> {
               style: const TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
+                letterSpacing: -0.5,
               ),
             ),
           ],

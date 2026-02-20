@@ -1,7 +1,8 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:really/components/primary/function_button.dart';
-import 'package:really/components/secondary/for-broker/item_card.dart';
+// import 'package:really/components/secondary/for-broker/item_card.dart';
 import 'package:really/screens/admin/bookings.dart';
 import 'package:really/screens/admin/inventory.dart';
 import 'package:really/screens/admin/jobs_list.dart';
@@ -10,7 +11,7 @@ import 'package:really/screens/admin/user_activities.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/images.dart';
-import 'package:really/utils/really_colors.dart';
+// import 'package:really/utils/really_colors.dart';
 
 class AdminHomeScreen extends StatefulWidget {
   const AdminHomeScreen({super.key});
@@ -23,7 +24,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
@@ -38,15 +39,18 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                     children: [
                       Text(
                         "Welcome 👋",
-                        style: TextStyle(fontSize: 12),
-                      ),
-                      SizedBox(height: 4),
-                      Text(
-                        context.read<AppProvider>().userName,
                         style: TextStyle(
                           fontSize: 14,
-                          color: ReallyColors.softBlueGrey,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        context.read<AppProvider>().userName,
+                        style: const TextStyle(
+                          fontSize: 20,
                           fontWeight: FontWeight.bold,
+                          letterSpacing: -0.5,
                         ),
                       ),
                     ],
@@ -54,7 +58,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                   InkWell(
                     onTap: () => showSignOutDialog(context),
                     child: CircleAvatar(
-                      backgroundColor: ReallyColors.lightGray3,
+                      backgroundColor:
+                          Theme.of(context).colorScheme.surfaceContainerHighest,
                       radius: 20,
                       child: Image.asset(Images.signOut),
                     ),
@@ -62,15 +67,46 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                 ],
               ),
               const SizedBox(height: 50),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _buildStatBox("Jobs", "3", () {
-                    openNewScreen(context, JobsListScreen());
-                  }),
-                  _buildStatBox("Users", "7"),
-                  _buildStatBox("Revenue", "\$2,222"),
-                ],
+              StreamBuilder<QuerySnapshot>(
+                stream: FirebaseFirestore.instance
+                    .collection('bookings')
+                    .snapshots(),
+                builder: (context, jobSnapshot) {
+                  return StreamBuilder<QuerySnapshot>(
+                    stream: FirebaseFirestore.instance
+                        .collection('users')
+                        .snapshots(),
+                    builder: (context, userSnapshot) {
+                      int jobCount = jobSnapshot.data?.docs.length ?? 0;
+                      int userCount = userSnapshot.data?.docs.length ?? 0;
+                      double totalRevenue = 0;
+
+                      if (jobSnapshot.hasData) {
+                        for (var doc in jobSnapshot.data!.docs) {
+                          final data = doc.data() as Map<String, dynamic>;
+                          final price = data['servicePrice'];
+                          if (price != null) {
+                            totalRevenue += (price is int)
+                                ? price.toDouble()
+                                : (price as double? ?? 0.0);
+                          }
+                        }
+                      }
+
+                      return Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          _buildStatBox("Jobs", jobCount.toString(), () {
+                            openNewScreen(context, const JobsListScreen());
+                          }),
+                          _buildStatBox("Users", userCount.toString()),
+                          _buildStatBox("Revenue",
+                              "\$${totalRevenue.toStringAsFixed(0)}"),
+                        ],
+                      );
+                    },
+                  );
+                },
               ),
               const SizedBox(height: 50),
               Text(
@@ -102,24 +138,17 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                   openNewScreen(context, InventoryScreen());
                 },
               ),
-              const SizedBox(height: 20),
-              Text(
-                "Recently viewed",
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
+              FunctionButton(
+                label: "1099 Tax Reporting",
+                onPressed: () {
+                  // Todo: Implement Milestone 8 Export logic
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                        content: Text("Milestone 8: 1099 Export shell ready.")),
+                  );
+                },
               ),
               const SizedBox(height: 20),
-              SizedBox(
-                height: 400,
-                child: ListView.builder(
-                  itemCount: 4,
-                  itemBuilder: (context, index) {
-                    return AgentItemCard();
-                  },
-                ),
-              ),
             ],
           ),
         ),
@@ -137,8 +166,21 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           margin: const EdgeInsets.symmetric(horizontal: 4),
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: ReallyColors.softBlueGrey2,
-            borderRadius: BorderRadius.circular(4),
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.05),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -146,8 +188,10 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               Text(
                 label,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 14,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 8),
@@ -156,6 +200,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                 style: const TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
+                  letterSpacing: -0.5,
                 ),
               ),
             ],

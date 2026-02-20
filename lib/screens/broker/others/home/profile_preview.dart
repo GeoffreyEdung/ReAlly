@@ -113,25 +113,27 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
         final photoURL = data["photoURL"];
 
         return Scaffold(
-          backgroundColor: Colors.white,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           appBar: AppBar(
             title:
                 const Text("Profile Preview", style: TextStyle(fontSize: 18)),
-            backgroundColor: Colors.white,
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
             elevation: 0,
-            foregroundColor: Colors.black,
+            foregroundColor: Theme.of(context).colorScheme.onSurface,
             actions: [
               if (_isSaved)
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: Chip(
-                    label: const Text(
+                    label: Text(
                       'My Ally',
-                      style: TextStyle(color: Colors.white, fontSize: 12),
+                      style: TextStyle(
+                          color: Theme.of(context).colorScheme.surface,
+                          fontSize: 12),
                     ),
                     backgroundColor: Colors.green,
-                    avatar:
-                        const Icon(Icons.star, color: Colors.white, size: 16),
+                    avatar: Icon(Icons.star,
+                        color: Theme.of(context).colorScheme.surface, size: 16),
                   ),
                 ),
             ],
@@ -166,14 +168,14 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text("Service Price: ",
+                    Text("Service Price: ",
                         style: TextStyle(
                             fontSize: 14, fontWeight: FontWeight.w500)),
                     Text("\$$price",
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            color: Colors.black)),
+                            color: Theme.of(context).colorScheme.onSurface)),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -214,8 +216,10 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                 const SizedBox(height: 10),
                 Text(
                   about,
-                  style: const TextStyle(
-                      fontSize: 14, color: Colors.black87, height: 1.5),
+                  style: TextStyle(
+                      fontSize: 14,
+                      color: Theme.of(context).colorScheme.onSurface,
+                      height: 1.5),
                 ),
                 const SizedBox(height: 40),
                 // Save/Remove button

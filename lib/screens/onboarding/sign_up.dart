@@ -11,7 +11,6 @@ import 'package:really/screens/onboarding/email_verification_screen.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/images.dart';
-import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/text_validator.dart';
 
 class SignupScreen extends StatelessWidget {
@@ -43,10 +42,11 @@ class SignupScreen extends StatelessWidget {
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
                   ),
                   const SizedBox(height: 10),
-                  const Text(
+                  Text(
                     "Create an account with us",
                     style: TextStyle(
-                        fontSize: 14, color: ReallyColors.semiTransparent2),
+                        fontSize: 14,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant),
                   ),
                   const SizedBox(height: 25),
                   InputField(
@@ -88,19 +88,21 @@ class SignupScreen extends StatelessWidget {
                           textAlign: TextAlign.center,
                           text: TextSpan(
                             children: [
-                              const TextSpan(
+                              TextSpan(
                                 text:
                                     "Creating an account on really means you have agreed to\nour ",
                                 style: TextStyle(
-                                  color: ReallyColors.semiTransparent2,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                   fontSize: 12,
                                 ),
                               ),
                               TextSpan(
                                 text: "Privacy Policy.",
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  color: ReallyColors.deepBlue,
+                                  color: Theme.of(context).colorScheme.primary,
                                   fontSize: 12,
                                 ),
                                 recognizer: TapGestureRecognizer()

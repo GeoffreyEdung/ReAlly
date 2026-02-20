@@ -64,7 +64,7 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
               ],
             ),
             const SizedBox(height: 12),
-            const Divider(height: 1, color: Colors.black12),
+            const Divider(height: 1),
             const SizedBox(height: 12),
 
             Row(
@@ -157,6 +157,7 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
       // 5. CREATE BOOKING (ALWAYS)
       final bookingRef = await firestore.collection("bookings").add({
         "agentId": user.uid,
+        "agentName": provider.userName,
         "freelancerType": provider.freelancerType,
         "freelancerId": provider.freelancerId,
         "propertyId": provider.propertyId, // empty string if no property flow
@@ -176,7 +177,7 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
 
       EasyLoading.dismiss();
 
-      if (!context.mounted) return;
+      if (!mounted) return;
 
       showSuccessDialog(
         context: context,

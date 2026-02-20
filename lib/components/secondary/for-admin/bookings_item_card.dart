@@ -31,8 +31,8 @@ class BookingsItemCard extends StatelessWidget {
         margin: EdgeInsets.only(bottom: 20),
         padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(6),
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(16),
         ),
         child: Row(
           children: [
