@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:provider/provider.dart';
 import 'package:really/components/primary/action_button.dart';
@@ -14,14 +15,21 @@ import 'package:really/utils/functions.dart';
 import 'package:really/utils/images.dart';
 import 'package:really/utils/text_validator.dart';
 
-class LoginScreen extends StatelessWidget {
-  LoginScreen({super.key});
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key});
 
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
   final FirebaseAuth auth = FirebaseAuth.instance;
   final FirebaseFirestore firestore = FirebaseFirestore.instance;
 
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
+
+  bool _obscurePassword = true;
 
   @override
   Widget build(BuildContext context) {
@@ -59,12 +67,24 @@ class LoginScreen extends StatelessWidget {
                       controller: emailController,
                       hintText: "Type your email address",
                       fieldName: 'Email',
+                      keyboardType: TextInputType.emailAddress,
                     ),
                     InputField(
                       controller: passwordController,
                       hintText: "Enter your password",
                       fieldName: 'Password',
-                      obscureText: true,
+                      obscureText: _obscurePassword,
+                      suffixIcon: Icon(
+                        _obscurePassword
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined,
+                        size: 20,
+                      ),
+                      onSuffixIconPressed: () {
+                        setState(() {
+                          _obscurePassword = !_obscurePassword;
+                        });
+                      },
                     ),
                     const SizedBox(height: 10),
                     Row(
@@ -138,7 +158,10 @@ class LoginScreen extends StatelessWidget {
                         AuthOptionsBox(
                           image: Images.google,
                           boxText: 'Google',
-                          onTap: () {},
+                          onTap: () {
+                            // TODO: Implement Google Login Logic
+                            _loginWithGoogle(context);
+                          },
                         ),
                       ],
                     ),
@@ -153,25 +176,47 @@ class LoginScreen extends StatelessWidget {
     );
   }
 
-  void login(BuildContext context) async {
-    EasyLoading.show();
-    if (isInValid(emailController) || isInValid(passwordController)) {
-      EasyLoading.showError("Please complete all fields");
-      return;
-    }
-
+  void _loginWithGoogle(BuildContext context) async {
     try {
-      await auth.signInWithEmailAndPassword(
-          email: emailController.text, password: passwordController.text);
+      EasyLoading.show();
+      final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
+      if (googleUser == null) {
+        EasyLoading.dismiss();
+        return;
+      }
 
-      var userInfo =
-          (await firestore.collection("users").doc(auth.currentUser!.uid).get())
-              .data();
-      var userType = fromString(userInfo?['userType']);
-      var userName = userInfo?["fullName"];
+      final GoogleSignInAuthentication googleAuth =
+          await googleUser.authentication;
+      final AuthCredential credential = GoogleAuthProvider.credential(
+        accessToken: googleAuth.accessToken,
+        idToken: googleAuth.idToken,
+      );
+
+      final UserCredential userCredential =
+          await auth.signInWithCredential(credential);
+
+      // Check if user exists in Firestore and get their type
+      final userDoc = await firestore
+          .collection("users")
+          .doc(userCredential.user!.uid)
+          .get();
+
+      if (!userDoc.exists) {
+        // If user doesn't exist, we might need them to pick a role first,
+        // but for login, we usually expect them to exist.
+        // If not, we'll suggest signing up or redirect to role selection.
+        await auth.signOut();
+        await GoogleSignIn().signOut();
+        EasyLoading.showError("Account not found. Please sign up first.");
+        return;
+      }
+
+      final data = userDoc.data()!;
+      final userType = fromString(data['userType']);
+      final userName = data["fullName"];
+
       EasyLoading.dismiss();
-
-      if (!context.mounted) return;
+      if (!mounted) return;
 
       context.read<AppProvider>().setUserType(userType);
       context.read<AppProvider>().setUserName(userName);
@@ -184,7 +229,58 @@ class LoginScreen extends StatelessWidget {
         openSignWranglerBottomTabsScreen(context);
       }
     } catch (e) {
-      EasyLoading.showError("Unable to login");
+      EasyLoading.showError("Google login failed");
+      debugPrint("Google login error: $e");
+    }
+  }
+
+  void login(BuildContext context) async {
+    EasyLoading.show();
+    if (isInValid(emailController) || isInValid(passwordController)) {
+      EasyLoading.showError("Please complete all fields");
+      return;
+    }
+
+    try {
+      await auth.signInWithEmailAndPassword(
+          email: emailController.text.trim(),
+          password: passwordController.text.trim());
+
+      var userInfo =
+          (await firestore.collection("users").doc(auth.currentUser!.uid).get())
+              .data();
+      var userType = fromString(userInfo?['userType']);
+      var userName = userInfo?["fullName"];
+      EasyLoading.dismiss();
+
+      if (!mounted) return;
+
+      context.read<AppProvider>().setUserType(userType);
+      context.read<AppProvider>().setUserName(userName);
+
+      if (userType == UserType.broker) {
+        openBrokerBottomTabsScreen(context);
+      } else if (userType == UserType.ally) {
+        openAllyBottomTabsScreen(context);
+      } else if (userType == UserType.signWrangler) {
+        openSignWranglerBottomTabsScreen(context);
+      }
+    } on FirebaseAuthException catch (e) {
+      String errorMessage = "Unable to login";
+      if (e.code == 'user-not-found') {
+        errorMessage = "No user found for that email.";
+      } else if (e.code == 'wrong-password') {
+        errorMessage = "Wrong password provided.";
+      } else if (e.code == 'invalid-email') {
+        errorMessage = "The email address is badly formatted.";
+      } else if (e.code == 'user-disabled') {
+        errorMessage = "This user has been disabled.";
+      } else if (e.code == 'too-many-requests') {
+        errorMessage = "Too many attempts. Please try again later.";
+      }
+      EasyLoading.showError(errorMessage);
+    } catch (e) {
+      EasyLoading.showError("An unexpected error occurred");
     }
   }
 }

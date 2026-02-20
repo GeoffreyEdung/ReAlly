@@ -21,7 +21,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ReallyColors.deepBlue2,
+      backgroundColor: ReallyColors.slateDark,
       body: LayoutBuilder(
         builder: (context, constraints) {
           return Container(

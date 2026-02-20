@@ -10,13 +10,18 @@ class NotificationService {
 
   /// Initialize FCM and request permissions
   Future<void> initialize() async {
-    // Request permission for iOS
-    NotificationSettings settings = await _messaging.requestPermission(
-      alert: true,
-      badge: true,
-      sound: true,
-      provisional: false,
-    );
+    // Check current permission status
+    NotificationSettings settings = await _messaging.getNotificationSettings();
+
+    if (settings.authorizationStatus == AuthorizationStatus.notDetermined) {
+      // Request permission
+      settings = await _messaging.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+        provisional: false,
+      );
+    }
 
     if (settings.authorizationStatus == AuthorizationStatus.authorized) {
       debugPrint('User granted permission');
@@ -27,9 +32,14 @@ class NotificationService {
       debugPrint('User declined or has not accepted permission');
     }
 
-    // Get FCM token
-    String? token = await _messaging.getToken();
-    debugPrint('FCM Token: $token');
+    // Get FCM token with safety check
+    try {
+      String? token = await _messaging.getToken();
+      debugPrint('FCM Token: $token');
+    } catch (e) {
+      debugPrint(
+          'FCM Token retrieval failed (likely emulator/no Google Play): $e');
+    }
 
     // Handle foreground messages
     FirebaseMessaging.onMessage.listen(_handleForegroundMessage);

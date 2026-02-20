@@ -12,6 +12,9 @@ class InputField extends StatelessWidget {
   final String? Function(String?)? validator;
   final TextInputType? keyboardType;
 
+  final Widget? suffixIcon;
+  final VoidCallback? onSuffixIconPressed;
+
   const InputField({
     super.key,
     required this.controller,
@@ -23,6 +26,8 @@ class InputField extends StatelessWidget {
     this.readOnly = false,
     this.validator,
     this.keyboardType,
+    this.suffixIcon,
+    this.onSuffixIconPressed,
   });
 
   @override
@@ -72,6 +77,12 @@ class InputField extends StatelessWidget {
                   width: 1,
                 ),
               ),
+              suffixIcon: suffixIcon != null
+                  ? IconButton(
+                      icon: suffixIcon!,
+                      onPressed: onSuffixIconPressed,
+                    )
+                  : null,
             ),
           ),
         ),
