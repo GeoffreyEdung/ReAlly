@@ -9,37 +9,6 @@ class UserActivitiesScreen extends StatefulWidget {
 
   @override
   State<UserActivitiesScreen> createState() => _UserActivitiesScreenState();
-
-  final List<Map<String, String>> photographers = [
-    {
-      "name": "John Kully",
-      "jobsCompleted": "4",
-      "totalEarned": "\$200",
-      "ongoingJob": "Yes",
-      "image": Images.photographer1,
-    },
-    {
-      "name": "James Smith",
-      "jobsCompleted": "4",
-      "totalEarned": "\$200",
-      "ongoingJob": "Yes",
-      "image": Images.photographer2,
-    },
-    {
-      "name": "Kassi Smith",
-      "jobsCompleted": "4",
-      "totalEarned": "\$200",
-      "ongoingJob": "Yes",
-      "image": Images.photographer3,
-    },
-    {
-      "name": "James Smith",
-      "jobsCompleted": "4",
-      "totalEarned": "\$200",
-      "ongoingJob": "Yes",
-      "image": Images.photographer4,
-    },
-  ];
 }
 
 class _UserActivitiesScreenState extends State<UserActivitiesScreen> {

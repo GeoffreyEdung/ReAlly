@@ -6,22 +6,19 @@ class ContactSupportScreen extends StatelessWidget {
   const ContactSupportScreen({super.key});
 
   Future<void> _launchEmail() async {
-  final Uri emailUri = Uri(
-    scheme: 'mailto',
-    path: 'Johnsondoe@gmail.com',
-    queryParameters: {'subject': 'Support Request'},
-  );
-
-  if (await canLaunchUrl(emailUri)) {
-    await launchUrl(
-      emailUri,
-      mode: LaunchMode.externalApplication,
+    final Uri emailUri = Uri(
+      scheme: 'mailto',
+      path: 'Johnsondoe@gmail.com',
+      queryParameters: {'subject': 'Support Request'},
     );
-  } else {
-    debugPrint('Could not launch email client');
-  }
-}
 
+    if (await canLaunchUrl(emailUri)) {
+      await launchUrl(
+        emailUri,
+        mode: LaunchMode.externalApplication,
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,10 +41,15 @@ class ContactSupportScreen extends StatelessWidget {
                 const Text(
                   "The customer support team will respond in 2-3\nbusiness days.",
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: ReallyColors.semiTransparent2),
+                  style: TextStyle(
+                      fontSize: 12, color: ReallyColors.semiTransparent2),
                 ),
                 const SizedBox(height: 60),
-                const Text("Send an email here", style: TextStyle(fontSize: 12, color: ReallyColors.semiTransparent2),),
+                const Text(
+                  "Send an email here",
+                  style: TextStyle(
+                      fontSize: 12, color: ReallyColors.semiTransparent2),
+                ),
                 const SizedBox(height: 10),
                 GestureDetector(
                   onTap: _launchEmail,

@@ -10,37 +10,6 @@ class BookingsScreen extends StatefulWidget {
 
   @override
   State<BookingsScreen> createState() => _BookingsScreenState();
-
-  final List<Map<String, String>> photographers = [
-    {
-      "name": "John Kully",
-      "status": "Active",
-      "fee": "\$200",
-      "tags": "Standard photos, Drone, Twilight",
-      "image": Images.photographer1,
-    },
-    {
-      "name": "James Smith",
-      "status": "Inactive",
-      "fee": "\$200",
-      "tags": "Standard photos, Drone, Twilight",
-      "image": Images.photographer2,
-    },
-    {
-      "name": "Kassi Smith",
-      "status": "Ongoing",
-      "fee": "\$200",
-      "tags": "Standard photos, Drone, Twilight",
-      "image": Images.photographer3,
-    },
-    {
-      "name": "James Smith",
-      "status": "Photography",
-      "fee": "\$200",
-      "tags": "Standard photos, Drone, Twilight",
-      "image": Images.photographer4,
-    },
-  ];
 }
 
 class _BookingsScreenState extends State<BookingsScreen> {

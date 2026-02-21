@@ -160,7 +160,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           image: Images.google,
                           boxText: 'Google',
                           onTap: () {
-                            // TODO: Implement Google Login Logic
                             _loginWithGoogle(context);
                           },
                         ),

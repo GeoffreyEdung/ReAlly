@@ -46,6 +46,7 @@ class InputField extends StatelessWidget {
           child: TextFormField(
             maxLines: maxLines,
             controller: controller,
+            obscureText: obscureText,
             cursorColor: ReallyColors.deepBlue2,
             decoration: InputDecoration(
               hintStyle: TextStyle(
