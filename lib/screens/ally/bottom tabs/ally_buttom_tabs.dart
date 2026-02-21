@@ -3,7 +3,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:really/screens/ally/bottom%20tabs/billings.dart';
 import 'package:really/screens/ally/bottom%20tabs/home.dart';
 import 'package:really/screens/ally/bottom%20tabs/settings.dart';
-import 'package:really/screens/common/inbox_screen.dart';
 import 'package:really/utils/really_colors.dart';
 
 class AllyBottomTabsScreen extends StatefulWidget {
@@ -22,7 +21,6 @@ class _AllyBottomTabsScreenState extends State<AllyBottomTabsScreen> {
     currentIndex = widget.tabIndex;
     screens = [
       HomeScreen(),
-      const InboxScreen(),
       BillingsScreen(),
       SettingsScreen(),
     ];
@@ -96,19 +94,14 @@ class _AllyBottomTabsScreenState extends State<AllyBottomTabsScreen> {
               index: 0,
             ),
             buildNavItem(
-              iconData: Icons.message_outlined,
-              label: 'Messages',
-              index: 1,
-            ),
-            buildNavItem(
               iconData: Icons.payments_outlined,
               label: 'Billings',
-              index: 2,
+              index: 1,
             ),
             buildNavItem(
               iconData: Icons.settings_outlined,
               label: 'Settings',
-              index: 3,
+              index: 2,
             ),
           ],
         ),

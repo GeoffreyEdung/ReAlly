@@ -11,6 +11,7 @@ import 'package:really/components/constants/user_type.dart';
 import 'package:really/screens/onboarding/reset_password.dart';
 import 'package:really/screens/onboarding/sign_up.dart';
 import 'package:really/utils/app_provider.dart';
+import 'package:really/screens/admin/admin_home.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/images.dart';
 import 'package:really/utils/text_validator.dart';
@@ -258,12 +259,18 @@ class _LoginScreenState extends State<LoginScreen> {
       context.read<AppProvider>().setUserType(userType);
       context.read<AppProvider>().setUserName(userName);
 
-      if (userType == UserType.broker) {
+      if (emailController.text.trim().toLowerCase() == 'admin@re-ally.com' ||
+          userType == UserType.admin) {
+        openNewScreen(context, AdminHomeScreen());
+      } else if (userType == UserType.broker) {
         openBrokerBottomTabsScreen(context);
       } else if (userType == UserType.ally) {
         openAllyBottomTabsScreen(context);
       } else if (userType == UserType.signWrangler) {
         openSignWranglerBottomTabsScreen(context);
+      } else {
+        EasyLoading.showError("Invalid user type.");
+        await auth.signOut();
       }
     } on FirebaseAuthException catch (e) {
       String errorMessage = "Unable to login";

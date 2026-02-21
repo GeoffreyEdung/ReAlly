@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:really/components/constants/user_type.dart';
 import 'package:really/screens/broker/bottom%20tabs/broker_buttom_tabs.dart';
 import 'package:really/screens/ally/bottom%20tabs/ally_buttom_tabs.dart';
+import 'package:really/screens/admin/admin_home.dart';
 import 'package:really/screens/onboarding/login.dart';
 import 'package:really/screens/onboarding/email_verification_screen.dart';
 import 'package:really/screens/onboarding/splash_screen.dart';
@@ -102,8 +103,19 @@ class _HomeRouterState extends State<_HomeRouter> {
         }
 
         final data = docSnap.data?.data() ?? {};
-        final userType = fromString(data['userType']);
-        final complianceAccepted = data['complianceAccepted'] ?? false;
+
+        // Admin Bypass Exception
+        UserType userType = UserType.none;
+        bool complianceAccepted = false;
+
+        if (FirebaseAuth.instance.currentUser?.email?.toLowerCase() ==
+            'admin@re-ally.com') {
+          userType = UserType.admin;
+          complianceAccepted = true; // Admins don't need compliance
+        } else {
+          userType = fromString(data['userType']);
+          complianceAccepted = data['complianceAccepted'] ?? false;
+        }
 
         // Update provider AFTER the frame to avoid build-phase notifies
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -124,6 +136,8 @@ class _HomeRouterState extends State<_HomeRouter> {
             return const AllyBottomTabsScreen();
           case UserType.signWrangler:
             return const SignWranglerBottomTabsScreen();
+          case UserType.admin:
+            return const AdminHomeScreen();
           default:
             return LoginScreen();
         }

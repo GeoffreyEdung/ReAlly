@@ -2,7 +2,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/success.dart';
-import 'package:really/screens/common/chat_screen.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
 
@@ -26,17 +25,6 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
           style: TextStyle(fontSize: 18),
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.message_outlined,
-                color: ReallyColors.primaryOrange),
-            onPressed: () {
-              openNewScreen(
-                  context,
-                  ChatScreen(
-                      jobId: widget.bookingId,
-                      otherPartyName: "Agent (Owner)"));
-            },
-          ),
           const SizedBox(width: 8),
         ],
       ),

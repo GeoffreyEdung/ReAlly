@@ -4,7 +4,6 @@ import 'package:really/screens/broker/bottom%20tabs/billings.dart';
 import 'package:really/screens/broker/bottom%20tabs/booking_overview.dart';
 import 'package:really/screens/broker/bottom%20tabs/home.dart';
 import 'package:really/screens/broker/bottom%20tabs/settings.dart';
-import 'package:really/screens/common/inbox_screen.dart';
 import 'package:really/utils/really_colors.dart';
 
 class BrokerBottomTabsScreen extends StatefulWidget {
@@ -27,7 +26,6 @@ class _AgentsBottomTabsScreenState extends State<BrokerBottomTabsScreen> {
     screens = [
       HomeScreen(),
       BookingOverviewScreen(),
-      const InboxScreen(),
       BillingsScreen(),
       SettingsScreen(),
     ];
@@ -106,19 +104,14 @@ class _AgentsBottomTabsScreenState extends State<BrokerBottomTabsScreen> {
               index: 1,
             ),
             buildNavItem(
-              iconData: Icons.message_outlined,
-              label: 'Messages',
-              index: 2,
-            ),
-            buildNavItem(
               iconData: Icons.payments_outlined,
               label: 'Billings',
-              index: 3,
+              index: 2,
             ),
             buildNavItem(
               iconData: Icons.settings_outlined,
               label: 'Settings',
-              index: 4,
+              index: 3,
             ),
           ],
         ),

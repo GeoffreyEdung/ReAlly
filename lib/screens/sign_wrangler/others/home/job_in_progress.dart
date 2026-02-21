@@ -2,7 +2,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:really/components/primary/action_button.dart';
-import 'package:really/screens/common/chat_screen.dart';
 import 'package:really/screens/sign_wrangler/others/home/upload_image.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
@@ -30,17 +29,6 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
           style: TextStyle(fontSize: 18),
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.message_outlined,
-                color: ReallyColors.primaryOrange),
-            onPressed: () {
-              openNewScreen(
-                  context,
-                  ChatScreen(
-                      jobId: widget.bookingId,
-                      otherPartyName: "Agent (Owner)"));
-            },
-          ),
           const SizedBox(width: 8),
         ],
       ),

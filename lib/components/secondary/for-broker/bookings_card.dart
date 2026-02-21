@@ -7,7 +7,6 @@ class BookingsCard extends StatelessWidget {
   final String? type;
   final String? status;
   final String? date;
-  final VoidCallback? onMessagePressed;
 
   const BookingsCard({
     super.key,
@@ -16,7 +15,6 @@ class BookingsCard extends StatelessWidget {
     this.type,
     this.status,
     this.date,
-    this.onMessagePressed,
   });
 
   Color _getStatusColor() {
@@ -169,15 +167,6 @@ class BookingsCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 15),
-          if (onMessagePressed != null)
-            IconButton(
-              icon: Icon(
-                Icons.message_outlined,
-                color: Theme.of(context).colorScheme.primary,
-                size: 20,
-              ),
-              onPressed: onMessagePressed,
-            ),
         ],
       ),
     );

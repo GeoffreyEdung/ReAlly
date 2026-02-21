@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:really/components/secondary/for-broker/bookings_card.dart';
-import 'package:really/screens/common/chat_screen.dart';
-import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
 
 class BookingOverviewScreen extends StatefulWidget {
@@ -273,15 +271,6 @@ class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
         type: booking["freelancerType"],
         status: booking["status"],
         date: DateFormat("E, MMM d 'at' h a").format(date).toLowerCase(),
-        onMessagePressed: () {
-          openNewScreen(
-            context,
-            ChatScreen(
-              jobId: bookingDoc.id,
-              otherPartyName: booking["freelancerName"] ?? "Ally",
-            ),
-          );
-        },
       ),
     );
   }

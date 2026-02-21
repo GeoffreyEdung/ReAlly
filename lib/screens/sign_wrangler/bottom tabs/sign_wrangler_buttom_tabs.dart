@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:really/screens/sign_wrangler/bottom%20tabs/billings.dart';
 import 'package:really/screens/sign_wrangler/bottom%20tabs/home.dart';
-import 'package:really/screens/common/inbox_screen.dart';
 import 'package:really/screens/sign_wrangler/bottom%20tabs/settings.dart';
 import 'package:really/utils/really_colors.dart';
 
@@ -24,7 +23,6 @@ class _SignWranglerBottomTabsScreenState
     currentIndex = widget.tabIndex;
     screens = [
       HomeScreen(),
-      const InboxScreen(),
       BillingsScreen(),
       SettingsScreen(),
     ];
@@ -98,19 +96,14 @@ class _SignWranglerBottomTabsScreenState
               index: 0,
             ),
             buildNavItem(
-              iconData: Icons.message_outlined,
-              label: 'Messages',
-              index: 1,
-            ),
-            buildNavItem(
               iconData: Icons.payments_outlined,
               label: 'Billings',
-              index: 2,
+              index: 1,
             ),
             buildNavItem(
               iconData: Icons.settings_outlined,
               label: 'Settings',
-              index: 3,
+              index: 2,
             ),
           ],
         ),

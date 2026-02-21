@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:really/components/primary/success.dart';
-import 'package:really/screens/common/chat_screen.dart';
 import 'package:really/screens/sign_wrangler/others/home/image_preview.dart';
 import 'package:really/screens/sign_wrangler/others/settings/reject_reason.dart';
 import 'package:really/utils/functions.dart';
@@ -28,17 +27,6 @@ class _JobSummaryScreenState extends State<JobSummaryScreen> {
           style: TextStyle(fontSize: 18),
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.message_outlined,
-                color: ReallyColors.primaryOrange),
-            onPressed: () {
-              openNewScreen(
-                  context,
-                  ChatScreen(
-                      jobId: widget.bookingId,
-                      otherPartyName: "Agent (Owner)"));
-            },
-          ),
           const SizedBox(width: 8),
         ],
       ),
