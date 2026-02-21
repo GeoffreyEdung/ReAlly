@@ -40,7 +40,8 @@ class _SplashScreenState extends State<SplashScreen> {
                     }),
                 SizedBox(height: 20),
                 ActionButton(
-                    buttonColor: Colors.transparent,
+                    buttonColor: Colors.white,
+                    buttonTextColor: ReallyColors.slateDark,
                     title: "Login",
                     onPressed: () {
                       openNewScreen(context, LoginScreen());
