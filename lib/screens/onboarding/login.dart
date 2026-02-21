@@ -242,24 +242,41 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     try {
-      await auth.signInWithEmailAndPassword(
-          email: emailController.text.trim(),
-          password: passwordController.text.trim());
+      final email = emailController.text.trim();
+      final password = passwordController.text.trim();
 
-      var userInfo =
-          (await firestore.collection("users").doc(auth.currentUser!.uid).get())
-              .data();
-      var userType = fromString(userInfo?['userType']);
-      var userName = userInfo?["fullName"];
+      await auth.signInWithEmailAndPassword(email: email, password: password);
+
+      UserType userType = UserType.none;
+      String? userName = "";
+
+      if (email.toLowerCase() == 'admin@re-ally.com') {
+        userType = UserType.admin;
+        userName = "Administrator";
+      } else {
+        var userInfo = (await firestore
+                .collection("users")
+                .doc(auth.currentUser!.uid)
+                .get())
+            .data();
+
+        if (userInfo == null) {
+          EasyLoading.showError("User profile not found.");
+          await auth.signOut();
+          return;
+        }
+        userType = fromString(userInfo['userType']);
+        userName = userInfo["fullName"];
+      }
+
       EasyLoading.dismiss();
 
       if (!mounted) return;
 
       context.read<AppProvider>().setUserType(userType);
-      context.read<AppProvider>().setUserName(userName);
+      context.read<AppProvider>().setUserName(userName ?? "");
 
-      if (emailController.text.trim().toLowerCase() == 'admin@re-ally.com' ||
-          userType == UserType.admin) {
+      if (userType == UserType.admin) {
         openNewScreen(context, AdminHomeScreen());
       } else if (userType == UserType.broker) {
         openBrokerBottomTabsScreen(context);
