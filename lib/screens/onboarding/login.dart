@@ -12,6 +12,9 @@ import 'package:really/screens/onboarding/reset_password.dart';
 import 'package:really/screens/onboarding/sign_up.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/screens/admin/admin_home.dart';
+import 'package:really/screens/broker/bottom%20tabs/broker_buttom_tabs.dart';
+import 'package:really/screens/ally/bottom%20tabs/ally_buttom_tabs.dart';
+import 'package:really/screens/sign_wrangler/bottom%20tabs/sign_wrangler_buttom_tabs.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/images.dart';
 import 'package:really/utils/text_validator.dart';
@@ -177,6 +180,8 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _loginWithGoogle(BuildContext context) async {
+    final appProvider = context.read<AppProvider>();
+    final nav = Navigator.of(context);
     try {
       EasyLoading.show();
       final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
@@ -195,16 +200,12 @@ class _LoginScreenState extends State<LoginScreen> {
       final UserCredential userCredential =
           await auth.signInWithCredential(credential);
 
-      // Check if user exists in Firestore and get their type
       final userDoc = await firestore
           .collection("users")
           .doc(userCredential.user!.uid)
           .get();
 
       if (!userDoc.exists) {
-        // If user doesn't exist, we might need them to pick a role first,
-        // but for login, we usually expect them to exist.
-        // If not, we'll suggest signing up or redirect to role selection.
         await auth.signOut();
         await GoogleSignIn().signOut();
         EasyLoading.showError("Account not found. Please sign up first.");
@@ -218,19 +219,28 @@ class _LoginScreenState extends State<LoginScreen> {
       EasyLoading.dismiss();
       if (!mounted) return;
 
-      context.read<AppProvider>().setUserType(userType);
-      context.read<AppProvider>().setUserName(userName);
+      appProvider.setUserType(userType);
+      appProvider.setUserName(userName);
 
       if (userType == UserType.broker) {
-        openBrokerBottomTabsScreen(context);
+        nav.pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const BrokerBottomTabsScreen()),
+          (route) => false,
+        );
       } else if (userType == UserType.ally) {
-        openAllyBottomTabsScreen(context);
+        nav.pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const AllyBottomTabsScreen()),
+          (route) => false,
+        );
       } else if (userType == UserType.signWrangler) {
-        openSignWranglerBottomTabsScreen(context);
+        nav.pushAndRemoveUntil(
+          MaterialPageRoute(
+              builder: (_) => const SignWranglerBottomTabsScreen()),
+          (route) => false,
+        );
       }
     } catch (e) {
       EasyLoading.showError("Google login failed");
-      debugPrint("Google login error: $e");
     }
   }
 
@@ -240,6 +250,9 @@ class _LoginScreenState extends State<LoginScreen> {
       EasyLoading.showError("Please complete all fields");
       return;
     }
+
+    final appProvider = context.read<AppProvider>();
+    final nav = Navigator.of(context);
 
     try {
       final email = emailController.text.trim();
@@ -273,17 +286,30 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (!mounted) return;
 
-      context.read<AppProvider>().setUserType(userType);
-      context.read<AppProvider>().setUserName(userName ?? "");
+      appProvider.setUserType(userType);
+      appProvider.setUserName(userName ?? "");
 
       if (userType == UserType.admin) {
-        openNewScreen(context, AdminHomeScreen());
+        nav.pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => AdminHomeScreen()),
+          (route) => false,
+        );
       } else if (userType == UserType.broker) {
-        openBrokerBottomTabsScreen(context);
+        nav.pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const BrokerBottomTabsScreen()),
+          (route) => false,
+        );
       } else if (userType == UserType.ally) {
-        openAllyBottomTabsScreen(context);
+        nav.pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const AllyBottomTabsScreen()),
+          (route) => false,
+        );
       } else if (userType == UserType.signWrangler) {
-        openSignWranglerBottomTabsScreen(context);
+        nav.pushAndRemoveUntil(
+          MaterialPageRoute(
+              builder: (_) => const SignWranglerBottomTabsScreen()),
+          (route) => false,
+        );
       } else {
         EasyLoading.showError("Invalid user type.");
         await auth.signOut();

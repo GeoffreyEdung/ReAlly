@@ -11,7 +11,6 @@ import 'package:really/components/primary/input_field.dart';
 import 'package:really/components/constants/user_type.dart';
 import 'package:really/screens/onboarding/email_verification_screen.dart';
 import 'package:really/utils/app_provider.dart';
-import 'package:really/utils/functions.dart';
 import 'package:really/utils/images.dart';
 import 'package:really/utils/text_validator.dart';
 
@@ -185,6 +184,7 @@ class _SignupScreenState extends State<SignupScreen> {
   }
 
   void _signUpWithGoogle(BuildContext context) async {
+    final selectedUserType = context.read<AppProvider>().userType;
     try {
       EasyLoading.show();
       final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
@@ -203,23 +203,19 @@ class _SignupScreenState extends State<SignupScreen> {
       final UserCredential userCredential =
           await auth.signInWithCredential(credential);
 
-      // Check if user exists in Firestore
       final userDoc = await firestore
           .collection("users")
           .doc(userCredential.user!.uid)
           .get();
 
-      final userType = context.read<AppProvider>().userType;
-
       if (!userDoc.exists) {
-        // New user, save their data
         await firestore.collection("users").doc(userCredential.user!.uid).set({
           "fullName": userCredential.user!.displayName ?? "User",
           "status": "Active",
           "email": userCredential.user!.email,
-          "userType": userType.name,
+          "userType": selectedUserType.name,
           "complianceAccepted": false,
-          "emailVerified": true, // Google accounts are verified
+          "emailVerified": true,
           "createdAt": FieldValue.serverTimestamp(),
           "photoURL": userCredential.user!.photoURL,
         });
@@ -228,20 +224,14 @@ class _SignupScreenState extends State<SignupScreen> {
       EasyLoading.dismiss();
       if (!mounted) return;
 
-      // Navigate based on user type
-      if (userType == UserType.none) {
-        // If no userType was selected (shouldn't happen with current flow), log out
+      if (selectedUserType == UserType.none) {
         await auth.signOut();
         await GoogleSignIn().signOut();
+        if (!mounted) return;
         EasyLoading.showError("Please select a role before signing up");
-        return;
       }
-
-      // Check compliance... actually let the router handle it
-      // So we just finish here, the authStateChanges will trigger the router
     } catch (e) {
       EasyLoading.showError("Google sign up failed");
-      debugPrint("Google signup error: $e");
     }
   }
 
@@ -257,26 +247,22 @@ class _SignupScreenState extends State<SignupScreen> {
       return;
     }
 
+    final selectedUserType = context.read<AppProvider>().userType;
+    final nav = Navigator.of(context);
     EasyLoading.show();
 
     try {
-      // Create user account
       await auth.createUserWithEmailAndPassword(
           email: emailController.text.trim(),
           password: passwordController.text.trim());
 
-      // Send email verification
       await auth.currentUser?.sendEmailVerification();
 
-      if (!mounted) return;
-
-      // Save user data to Firestore
-      var userType = context.read<AppProvider>().userType;
       await firestore.collection("users").doc(auth.currentUser!.uid).set({
         "fullName": fullNameController.text.trim(),
         "status": "Active",
         "email": emailController.text.trim(),
-        "userType": userType.name,
+        "userType": selectedUserType.name,
         "complianceAccepted": false,
         "emailVerified": false,
         "createdAt": FieldValue.serverTimestamp(),
@@ -284,12 +270,10 @@ class _SignupScreenState extends State<SignupScreen> {
 
       EasyLoading.dismiss();
 
-      // Navigate to email verification screen
       if (!mounted) return;
 
-      openNewScreen(
-        context,
-        const EmailVerificationScreen(),
+      nav.push(
+        MaterialPageRoute(builder: (_) => const EmailVerificationScreen()),
       );
     } on FirebaseAuthException catch (e) {
       String errorMessage = "Unable to create user";

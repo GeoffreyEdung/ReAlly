@@ -248,15 +248,14 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
             onPressed: () async {
               final newPrice = double.tryParse(_priceController.text);
               if (newPrice == null) return;
-
+              final nav = Navigator.of(ctx);
               EasyLoading.show(status: 'Updating fee...');
               try {
                 await _firestore
                     .collection('bookings')
                     .doc(widget.bookingId)
                     .update({'servicePrice': newPrice});
-                if (!mounted) return;
-                Navigator.pop(ctx);
+                nav.pop();
                 EasyLoading.showSuccess('Fee successfully overridden.');
               } catch (e) {
                 EasyLoading.showError('Error updating fee.');
@@ -281,21 +280,19 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
               onPressed: () => Navigator.pop(ctx), child: const Text("Cancel")),
           ElevatedButton(
             onPressed: () async {
+              final nav = Navigator.of(ctx);
               EasyLoading.show(status: 'Processing payout...');
               try {
-                // In production, this would trigger a Cloud Function to call Stripe
-                // For this implementation, we update the status and record the payout
                 await _firestore
                     .collection('bookings')
                     .doc(widget.bookingId)
                     .update({
                   'status': 'Completed',
                   'paymentStatus': 'Paid',
-                  'payoutAmount': price * 0.8, // Example split
+                  'payoutAmount': price * 0.8,
                   'completedAt': FieldValue.serverTimestamp(),
                 });
-                if (!mounted) return;
-                Navigator.pop(ctx);
+                nav.pop();
                 EasyLoading.showSuccess(
                     'Payout sequence initiated via Stripe.');
               } catch (e) {

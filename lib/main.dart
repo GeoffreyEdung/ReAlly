@@ -23,7 +23,6 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
 
-  // Initialize FCM
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   await NotificationService().initialize();
 
@@ -61,7 +60,6 @@ class ReallyApp extends StatelessWidget {
 
           final user = authSnap.data!;
 
-          // Check email verification
           if (!user.emailVerified) {
             return const EmailVerificationScreen();
           }
@@ -104,27 +102,24 @@ class _HomeRouterState extends State<_HomeRouter> {
 
         final data = docSnap.data?.data() ?? {};
 
-        // Admin Bypass Exception
         UserType userType = UserType.none;
         bool complianceAccepted = false;
 
         if (FirebaseAuth.instance.currentUser?.email?.toLowerCase() ==
             'admin@re-ally.com') {
           userType = UserType.admin;
-          complianceAccepted = true; // Admins don't need compliance
+          complianceAccepted = true;
         } else {
           userType = fromString(data['userType']);
           complianceAccepted = data['complianceAccepted'] ?? false;
         }
 
-        // Update provider AFTER the frame to avoid build-phase notifies
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
             context.read<AppProvider>().setUserType(userType);
           }
         });
 
-        // Check compliance acceptance
         if (!complianceAccepted) {
           return _buildComplianceScreen(userType);
         }
