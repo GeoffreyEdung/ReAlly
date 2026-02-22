@@ -5,7 +5,7 @@ import 'package:really/utils/images.dart';
 import 'package:really/utils/really_colors.dart';
 
 class UserActivitiesScreen extends StatefulWidget {
-  UserActivitiesScreen({super.key});
+  const UserActivitiesScreen({super.key});
 
   @override
   State<UserActivitiesScreen> createState() => _UserActivitiesScreenState();

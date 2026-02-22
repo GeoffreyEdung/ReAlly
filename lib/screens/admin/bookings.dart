@@ -6,7 +6,7 @@ import 'package:really/utils/images.dart';
 import 'package:really/utils/really_colors.dart';
 
 class BookingsScreen extends StatefulWidget {
-  BookingsScreen({super.key});
+  const BookingsScreen({super.key});
 
   @override
   State<BookingsScreen> createState() => _BookingsScreenState();
