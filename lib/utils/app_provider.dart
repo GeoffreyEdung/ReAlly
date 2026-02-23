@@ -24,6 +24,7 @@ class AppProvider extends ChangeNotifier {
   String propertyDescription = "";
   bool jobPickedUp = false;
   bool signInstalled = false;
+  bool isMyAlly = false;
   String bookingId = "";
 
   void setBookingId(String id) {
@@ -82,5 +83,6 @@ class AppProvider extends ChangeNotifier {
     propertyType = "";
     propertySquareFootage = "";
     propertyDescription = "";
+    isMyAlly = false;
   }
 }

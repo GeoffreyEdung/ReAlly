@@ -104,7 +104,11 @@ class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
               // Content
               Expanded(
                 child: StreamBuilder<QuerySnapshot>(
-                  stream: firestore.collection("bookings").snapshots(),
+                  stream: firestore
+                      .collection("bookings")
+                      .where("agentId",
+                          isEqualTo: FirebaseAuth.instance.currentUser?.uid)
+                      .snapshots(),
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
                       return const Center(child: CircularProgressIndicator());
@@ -296,7 +300,10 @@ class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
                     .doc(uid)
                     .collection("saved_allies")
                     .doc(freelancerId)
-                    .set({"savedAt": FieldValue.serverTimestamp()});
+                    .set({
+                  "savedAt": FieldValue.serverTimestamp(),
+                  "allyId": freelancerId,
+                });
               }
               if (context.mounted) {
                 Navigator.pop(ctx);

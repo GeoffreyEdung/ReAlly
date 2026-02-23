@@ -1,9 +1,9 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/input_field2.dart';
-import 'package:really/utils/functions.dart';
 import 'package:really/utils/text_validator.dart';
 
 class PaymentInfoScreen extends StatefulWidget {
@@ -89,14 +89,30 @@ class _PaymentInfoScreenState extends State<PaymentInfoScreen> {
 
     EasyLoading.show();
 
-    // await firestore.collection("properties").add({
-    //   "cardHolderName": nameController.text,
-    //   "cardNumber": cardNumberController.text,
-    //   "expiry": expiryController.text,
-    //   "cvv": cvvController.text,
-    // });
+    try {
+      final String? uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid == null) {
+        EasyLoading.showError("User not logged in");
+        return;
+      }
 
-    EasyLoading.showSuccess("Your property has been posted");
-    openBrokerBottomTabsScreen(context);
+      await firestore
+          .collection("users")
+          .doc(uid)
+          .collection("payment_cards")
+          .add({
+        "cardHolderName": nameController.text,
+        "cardNumber": cardNumberController
+            .text, // Note: In production, use Stripe for real PCI compliance
+        "expiry": expiryController.text,
+        "cvv": cvvController.text,
+        "createdAt": FieldValue.serverTimestamp(),
+      });
+
+      EasyLoading.showSuccess("Card added successfully");
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      EasyLoading.showError("Error saving card");
+    }
   }
 }

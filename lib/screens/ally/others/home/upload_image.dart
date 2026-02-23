@@ -1,6 +1,13 @@
+import 'dart:io';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:provider/provider.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/success.dart';
+import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
 
@@ -12,59 +19,127 @@ class UploadImageScreen extends StatefulWidget {
 }
 
 class _UploadImageScreenState extends State<UploadImageScreen> {
+  final FirebaseFirestore firestore = FirebaseFirestore.instance;
+  final FirebaseStorage storage = FirebaseStorage.instance;
+  final ImagePicker _picker = ImagePicker();
+  List<File> _selectedImages = [];
+  bool _isPicking = false;
+  bool _isUploading = false;
+
+  Future<void> pickImages() async {
+    if (_isPicking) return;
+    _isPicking = true;
+
+    try {
+      final pickedFiles = await _picker.pickMultiImage(imageQuality: 70);
+      if (!mounted) return;
+
+      setState(() {
+        _selectedImages = pickedFiles.map((xfile) => File(xfile.path)).toList();
+      });
+    } finally {
+      _isPicking = false;
+    }
+  }
+
+  Future<void> uploadImages(AppProvider provider) async {
+    if (_isUploading) return;
+    _isUploading = true;
+
+    if (_selectedImages.isEmpty) {
+      EasyLoading.showError("Please select images first");
+      _isUploading = false;
+      return;
+    }
+
+    EasyLoading.show(status: "Uploading...");
+    List<String> uploadedUrls = [];
+
+    try {
+      for (var file in _selectedImages) {
+        final ref = storage.ref(
+            "job_uploads/${provider.bookingId}/${DateTime.now().millisecondsSinceEpoch}.jpg");
+        await ref.putFile(file);
+        uploadedUrls.add(await ref.getDownloadURL());
+      }
+
+      await firestore.collection("bookings").doc(provider.bookingId).update({
+        "verificationImages": uploadedUrls,
+        "status": "Under Review",
+        "updatedAt": FieldValue.serverTimestamp(),
+      });
+
+      EasyLoading.dismiss();
+
+      if (!mounted) return;
+
+      showSuccessDialog(
+        context: context,
+        successMessage:
+            "Your submissions are under review and will be approved by the agent",
+        onTap: () => openAllyBottomTabsScreen(context),
+      );
+    } catch (e) {
+      EasyLoading.showError("Upload failed. Try again.");
+    } finally {
+      _isUploading = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<AppProvider>();
+
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       appBar: AppBar(
+        title: const Text("Upload image", style: TextStyle(fontSize: 18)),
         backgroundColor: Colors.transparent,
-        title: const Text(
-          "Upload image",
-          style: TextStyle(fontSize: 18),
-        ),
       ),
       body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
         child: Column(
           children: [
-            Container(
-              width: double.infinity,
-              height: 200,
-              padding: const EdgeInsets.all(20),
-              margin: EdgeInsets.only(top: 20),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surface,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  InkWell(
-                    onTap: () {},
-                    child: Text(
-                      'Click here to upload pictures from your device',
-                      style: TextStyle(
-                          color: ReallyColors.deepBlue,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12),
-                    ),
-                  ),
-                ],
+            GestureDetector(
+              onTap: pickImages,
+              child: Container(
+                height: 200,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
+                  border: Border.all(color: ReallyColors.softBlueGrey),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: _selectedImages.isEmpty
+                    ? const Center(
+                        child: Text(
+                          "Tap to select images",
+                          style: TextStyle(
+                              color: ReallyColors.deepBlue,
+                              fontWeight: FontWeight.bold),
+                        ),
+                      )
+                    : GridView.builder(
+                        padding: const EdgeInsets.all(10),
+                        itemCount: _selectedImages.length,
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 3,
+                          mainAxisSpacing: 8,
+                          crossAxisSpacing: 8,
+                        ),
+                        itemBuilder: (_, i) => ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child:
+                              Image.file(_selectedImages[i], fit: BoxFit.cover),
+                        ),
+                      ),
               ),
             ),
-            SizedBox(height: 40),
+            const SizedBox(height: 40),
             ActionButton(
-                title: "Upload images",
-                onPressed: () {
-                  showSuccessDialog(
-                      context: context,
-                      successMessage:
-                          "Your submissions are under review and will be approved by the agent",
-                      onTap: () {
-                        openAllyBottomTabsScreen(context);
-                      });
-                })
+              title: "Upload images",
+              onPressed: () => uploadImages(provider),
+            ),
           ],
         ),
       ),

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:image_picker/image_picker.dart';
@@ -39,14 +40,11 @@ class _AgentsProfileScreenState extends State<AgentsProfileScreen> {
     var userInfo =
         (await firestore.collection("users").doc(auth.currentUser!.uid).get())
             .data();
-    if (userInfo == null) {
-      EasyLoading.dismiss();
-      return;
-    }
-
     EasyLoading.dismiss();
-    fullNameController.text = userInfo["fullName"];
-    emailController.text = userInfo["email"];
+    fullNameController.text = userInfo!["fullName"] ?? "";
+    emailController.text = userInfo["email"] ?? "";
+    photoURL = userInfo["photoURL"];
+    setState(() {});
   }
 
   @override
@@ -140,13 +138,32 @@ class _AgentsProfileScreenState extends State<AgentsProfileScreen> {
       EasyLoading.showError("Please complete all fields");
       return;
     }
-    await firestore
-        .collection("users")
-        .doc(FirebaseAuth.instance.currentUser!.uid)
-        .update({
-      "fullName": fullNameController.text,
-      "email": emailController.text,
-    });
-    EasyLoading.showSuccess("Your information has been updated");
+    final userId = auth.currentUser!.uid;
+
+    try {
+      if (_image != null) {
+        final profileRef = FirebaseStorage.instance
+            .ref()
+            .child("users")
+            .child(userId)
+            .child("profile.jpg");
+
+        await profileRef.putFile(_image!);
+        photoURL = await profileRef.getDownloadURL();
+      }
+
+      await firestore.collection("users").doc(userId).update({
+        "fullName": fullNameController.text.trim(),
+        "email": emailController.text.trim(),
+        "photoURL": photoURL,
+      });
+
+      EasyLoading.showSuccess("Your information has been updated");
+      setState(() {
+        _image = null;
+      });
+    } catch (e) {
+      EasyLoading.showError("Upload failed. Check storage configuration");
+    }
   }
 }

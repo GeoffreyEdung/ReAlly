@@ -63,8 +63,7 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
           "name": parsedUserInfo["fullName"] ?? "Unknown",
           "status": parsedUserInfo["status"] ?? "Active",
           "price": parsedUserInfo["servicePrice"] ?? 0, // Ensure int/double
-          "image": Images
-              .photographer3, // Placeholder or parsedUserInfo['profileImage']
+          "image": parsedUserInfo["profileImage"] ?? "",
           "about": parsedUserInfo["about"] ?? "",
           "isSaved": isSaved,
         },
@@ -144,7 +143,7 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                                   ally["id"];
                               context.read<AppProvider>().servicePrice =
                                   price; // Set base price
-                              // Todo: Set 'isMyAlly' in provider if needed for calculation later
+                              context.read<AppProvider>().isMyAlly = isSaved;
 
                               openNewScreen(
                                   context, const ScheduleServiceScreen());
@@ -154,12 +153,28 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                               children: [
                                 ClipRRect(
                                   borderRadius: BorderRadius.circular(50),
-                                  child: Image.asset(
-                                    ally["image"]!,
-                                    width: 60,
-                                    height: 60,
-                                    fit: BoxFit.cover,
-                                  ),
+                                  child: ally["image"] != null &&
+                                          ally["image"]!.startsWith('http')
+                                      ? Image.network(
+                                          ally["image"]!,
+                                          width: 60,
+                                          height: 60,
+                                          fit: BoxFit.cover,
+                                          errorBuilder:
+                                              (context, error, stackTrace) =>
+                                                  Image.asset(
+                                            Images.photographer3,
+                                            width: 60,
+                                            height: 60,
+                                            fit: BoxFit.cover,
+                                          ),
+                                        )
+                                      : Image.asset(
+                                          Images.photographer3,
+                                          width: 60,
+                                          height: 60,
+                                          fit: BoxFit.cover,
+                                        ),
                                 ),
                                 const SizedBox(width: 15),
                                 Expanded(

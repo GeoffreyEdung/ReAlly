@@ -81,7 +81,7 @@ class _JobSummaryScreenState extends State<JobSummaryScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          data['serviceInstructions'] ?? 'No notes provided',
+                          data['serviceDescription'] ?? 'No notes provided',
                           style: const TextStyle(
                               color: ReallyColors.semiTransparent2),
                         ),

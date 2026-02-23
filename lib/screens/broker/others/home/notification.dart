@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:really/screens/broker/others/settings/review.dart';
+import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
 
@@ -29,7 +31,10 @@ class NotificationScreen extends StatelessWidget {
               notificationCard(context,
                   title: "Review",
                   message: "Check and approve the results", onTap: () {
-                openNewScreen(context, ReviewScreen());
+                final bookingId = context.read<AppProvider>().bookingId;
+                if (bookingId.isNotEmpty) {
+                  openNewScreen(context, ReviewScreen(bookingId: bookingId));
+                }
               }),
               notificationCard(
                 context,

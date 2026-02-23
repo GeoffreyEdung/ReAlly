@@ -1,4 +1,5 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
 
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
@@ -27,9 +28,16 @@ class NotificationService {
     FirebaseMessaging.onMessageOpenedApp.listen(_handleBackgroundMessage);
   }
 
-  void _handleForegroundMessage(RemoteMessage message) {}
+  void _handleForegroundMessage(RemoteMessage message) {
+    if (message.notification != null) {
+      EasyLoading.showInfo(
+          "${message.notification!.title}: ${message.notification!.body}");
+    }
+  }
 
-  void _handleBackgroundMessage(RemoteMessage message) {}
+  void _handleBackgroundMessage(RemoteMessage message) {
+    // Background messages are usually handled by the OS, but we can log them if needed
+  }
 
   Future<void> subscribeToTopic(String topic) async {
     await _messaging.subscribeToTopic(topic);

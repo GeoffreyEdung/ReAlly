@@ -49,6 +49,7 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
     instructionsController.text = provider.serviceDescription != ""
         ? provider.serviceDescription
         : provider.propertyDescription; // fallback to property description
+    titleController.text = provider.serviceTitle;
     if (provider.bookingMode == "add") {
       needSignInstalled = true;
     }
@@ -124,7 +125,9 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 20, vertical: 15),
                         decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
                               color: ReallyColors.softBlueGrey,

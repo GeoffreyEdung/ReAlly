@@ -92,39 +92,3 @@ void signOutUser(BuildContext context) async {
   if (!context.mounted) return;
   openNewwScreen(context, SplashScreen());
 }
-
-// Future<File?> pickImage(ImageSource source) async {
-//   final ImagePicker imagePicker = ImagePicker();
-//   XFile? file = await imagePicker.pickImage(source: source);
-//   if (file != null) {
-//     return File(file.path);
-//   }
-
-//   EasyLoading.showError("No Image Selected");
-//   return null;
-// }
-
-// Future<List<int>> selectFile() async {
-//   final result = await FilePicker.platform.pickFiles(allowMultiple: false);
-
-//   if (result == null) {
-//     EasyLoading.showError("No file selected");
-//     throw Exception("No file selected");
-//   }
-
-//   final path = result.files.single.path;
-
-//   if (path == null) {
-//     EasyLoading.showError("Failed to get file path");
-//     throw Exception("Failed to get file path");
-//   }
-
-//   final file = File(path);
-
-//   if (!(await file.exists())) {
-//     EasyLoading.showError("File doesn't exist");
-//     throw Exception("File doesn't exist");
-//   }
-
-//   return await file.readAsBytes();
-// }

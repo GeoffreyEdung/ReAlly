@@ -66,8 +66,8 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
       await firestore.collection("bookings").doc(provider.bookingId).update({
         "signInstalled": true,
         "jobPickedUp": provider.jobPickedUp,
-        "uploadedImages": uploadedUrls,
-        "status": "Completed",
+        "verificationImages": uploadedUrls,
+        "status": "Under Review",
         "updatedAt": FieldValue.serverTimestamp(),
       });
 

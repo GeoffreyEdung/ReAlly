@@ -44,9 +44,9 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
     try {
       final brokerId = _auth.currentUser!.uid;
       final doc = await _firestore
-          .collection('my_allies')
+          .collection('users')
           .doc(brokerId)
-          .collection('allies')
+          .collection('saved_allies')
           .doc(widget.freelancerId)
           .get();
 
@@ -65,9 +65,9 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
     try {
       final brokerId = _auth.currentUser!.uid;
       final allyRef = _firestore
-          .collection('my_allies')
+          .collection('users')
           .doc(brokerId)
-          .collection('allies')
+          .collection('saved_allies')
           .doc(widget.freelancerId);
 
       if (_isSaved) {

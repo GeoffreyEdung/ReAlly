@@ -170,6 +170,7 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
         "serviceTitle": provider.serviceTitle,
         "serviceDescription": provider.serviceDescription,
         "servicePrice": provider.servicePrice,
+        "isMyAlly": provider.isMyAlly,
         "createdAt": FieldValue.serverTimestamp(),
       });
 

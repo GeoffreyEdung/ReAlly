@@ -2,7 +2,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:really/components/primary/function_button.dart';
-// import 'package:really/components/secondary/for-broker/item_card.dart';
 import 'package:really/screens/admin/bookings.dart';
 import 'package:really/screens/admin/inventory.dart';
 import 'package:really/screens/admin/jobs_list.dart';
@@ -11,7 +10,6 @@ import 'package:really/screens/admin/user_activities.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/images.dart';
-// import 'package:really/utils/really_colors.dart';
 
 class AdminHomeScreen extends StatefulWidget {
   const AdminHomeScreen({super.key});

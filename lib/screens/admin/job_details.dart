@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/images.dart';
+import 'package:really/utils/pricing_calculator.dart';
 
 class JobDetailsScreen extends StatefulWidget {
   final String bookingId;
@@ -42,6 +43,10 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
         final String agentName = data['agentName'] ?? "Unknown Agent";
         final String description =
             data['serviceDescription'] ?? "No notes available.";
+        final String agentPhoto = data['agentPhotoURL'] ?? "";
+        final String freelancerPhoto = data['freelancerPhotoURL'] ?? "";
+        final List<String> verificationImages =
+            List<String>.from(data['verificationImages'] ?? []);
 
         final List<String> months = [
           "Jan",
@@ -140,8 +145,9 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
                     style:
                         TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                 const SizedBox(height: 8),
-                _buildUserCard(agentName, Images.photographer1,
-                    "Agent ID: ${data['agentId']?.toString().substring(0, 8) ?? 'N/A'}"),
+                _buildUserCard(agentName, agentPhoto,
+                    "Agent ID: ${data['agentId']?.toString().substring(0, 8) ?? 'N/A'}",
+                    placeholder: Images.photographer1),
 
                 const SizedBox(height: 30),
 
@@ -152,9 +158,10 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
                 const SizedBox(height: 8),
                 _buildUserCard(
                     data['freelancerType'] ?? "Not assigned",
-                    Images.photographer2,
+                    freelancerPhoto,
                     "Freelancer ID: ${data['freelancerId']?.toString().substring(0, 8) ?? 'N/A'}",
-                    height: 100),
+                    height: 100,
+                    placeholder: Images.photographer2),
 
                 const SizedBox(height: 40),
 
@@ -177,14 +184,14 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
                 const SizedBox(height: 10),
                 SizedBox(
                   height: 80,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    children: [
-                      _buildImage(Images.house),
-                      _buildImage(Images.house),
-                      _buildImage(Images.house),
-                    ],
-                  ),
+                  child: verificationImages.isEmpty
+                      ? const Center(child: Text("No verification images"))
+                      : ListView.builder(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: verificationImages.length,
+                          itemBuilder: (context, index) =>
+                              _buildImage(verificationImages[index]),
+                        ),
                 ),
 
                 const SizedBox(height: 60),
@@ -201,7 +208,8 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
-                      onPressed: () => _handlePayout(price),
+                      onPressed: () =>
+                          _handlePayout(price, data['isMyAlly'] ?? false),
                       child: const Text(
                         "Finalize & Payout",
                         style: TextStyle(
@@ -268,7 +276,7 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
     );
   }
 
-  void _handlePayout(double price) {
+  void _handlePayout(double price, bool isMyAlly) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -283,13 +291,16 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
               final nav = Navigator.of(ctx);
               EasyLoading.show(status: 'Processing payout...');
               try {
+                final double payoutAmount =
+                    PricingCalculator.calculateAllyPayout(price, isMyAlly);
+
                 await _firestore
                     .collection('bookings')
                     .doc(widget.bookingId)
                     .update({
                   'status': 'Completed',
                   'paymentStatus': 'Paid',
-                  'payoutAmount': price * 0.8,
+                  'payoutAmount': payoutAmount,
                   'completedAt': FieldValue.serverTimestamp(),
                 });
                 nav.pop();
@@ -307,7 +318,7 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
   }
 
   Widget _buildUserCard(String name, String imagePath, String subtitle,
-      {double height = 80}) {
+      {double height = 80, required String placeholder}) {
     return Container(
       height: height,
       width: double.infinity,
@@ -323,9 +334,12 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
             children: [
               CircleAvatar(
                 radius: 25,
-                child: Image.asset(
-                  imagePath,
-                ),
+                backgroundColor: Colors.grey[200],
+                backgroundImage: imagePath.startsWith('http')
+                    ? NetworkImage(imagePath) as ImageProvider
+                    : AssetImage(placeholder) as ImageProvider,
+                onBackgroundImageError: (exception, stackTrace) =>
+                    const Icon(Icons.person),
               ),
               const SizedBox(width: 12),
               Column(
@@ -349,17 +363,18 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
   }
 
   Widget _buildImage(String path) {
-    return InkWell(
-      // onTap: () => openNewScreen(
-      //                     context,
-      //                     ImagePreviewScreen(imagePath: Images.house),
-      child: Container(
-        margin: const EdgeInsets.only(right: 10),
-        width: 80,
-        height: 80,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
-          image: DecorationImage(image: AssetImage(path), fit: BoxFit.cover),
+    return Container(
+      margin: const EdgeInsets.only(right: 10),
+      width: 80,
+      height: 80,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        color: Colors.grey[200],
+        image: DecorationImage(
+          image: path.startsWith('http')
+              ? NetworkImage(path) as ImageProvider
+              : AssetImage(Images.house) as ImageProvider,
+          fit: BoxFit.cover,
         ),
       ),
     );

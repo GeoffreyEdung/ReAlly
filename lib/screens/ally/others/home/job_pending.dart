@@ -88,7 +88,7 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                       ),
                       const SizedBox(height: 5),
                       Text(
-                        data['serviceInstructions'] ?? 'No notes provided',
+                        data['serviceDescription'] ?? 'No notes provided',
                         style: const TextStyle(
                             color: ReallyColors.semiTransparent2),
                       ),

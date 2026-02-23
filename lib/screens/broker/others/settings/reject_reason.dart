@@ -5,7 +5,8 @@ import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
 
 class RejectReasonScreen extends StatelessWidget {
-  const RejectReasonScreen({super.key});
+  final String bookingId;
+  const RejectReasonScreen({super.key, required this.bookingId});
 
   @override
   Widget build(BuildContext context) {

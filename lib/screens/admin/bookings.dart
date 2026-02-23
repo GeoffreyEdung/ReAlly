@@ -4,6 +4,8 @@ import 'package:really/components/secondary/for-admin/bookings_item_card.dart';
 // <- this is BookingsItemCard
 import 'package:really/utils/images.dart';
 import 'package:really/utils/really_colors.dart';
+import 'package:really/utils/functions.dart';
+import 'package:really/screens/admin/job_details.dart';
 
 class BookingsScreen extends StatefulWidget {
   const BookingsScreen({super.key});
@@ -99,9 +101,10 @@ class _BookingsScreenState extends State<BookingsScreen> {
                               "\$${(data['servicePrice'] ?? 0).toStringAsFixed(0)}",
                           tags: data['serviceAddress'] ?? "No Address",
                           imagePath: Images.photographer1,
-                          onTap: () {
-                            // Navigation logic can be refined
-                          },
+                          onTap: () => openNewScreen(
+                            context,
+                            JobDetailsScreen(bookingId: docs[index].id),
+                          ),
                           statusColor: (data['status'] == 'Completed')
                               ? Colors.green
                               : (data['status'] == 'In Progress')
