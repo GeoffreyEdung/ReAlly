@@ -1,6 +1,5 @@
-// photographer_card.dart
-
 import 'package:flutter/material.dart';
+import 'package:really/components/primary/profile_image.dart';
 import 'package:really/utils/really_colors.dart';
 
 class UserActivitiesItemCard extends StatelessWidget {
@@ -8,7 +7,7 @@ class UserActivitiesItemCard extends StatelessWidget {
   final String jobsCompleted;
   final String totalEarned;
   final String ongoingJob;
-  final String imagePath;
+  final String? photoURL;
   final VoidCallback? onTap;
   final Color? statusColor;
 
@@ -18,7 +17,7 @@ class UserActivitiesItemCard extends StatelessWidget {
     required this.jobsCompleted,
     required this.totalEarned,
     required this.ongoingJob,
-    required this.imagePath,
+    this.photoURL,
     this.onTap,
     this.statusColor,
   });
@@ -37,14 +36,9 @@ class UserActivitiesItemCard extends StatelessWidget {
         child: Row(
           children: [
             // Avatar
-            ClipRRect(
-              borderRadius: BorderRadius.circular(50),
-              child: Image.asset(
-                imagePath,
-                width: 100,
-                height: 100,
-                fit: BoxFit.cover,
-              ),
+            ProfileImage(
+              photoURL: photoURL,
+              size: 50, // Half of 100 radius
             ),
             const SizedBox(width: 30),
             Expanded(

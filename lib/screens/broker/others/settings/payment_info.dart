@@ -102,8 +102,7 @@ class _PaymentInfoScreenState extends State<PaymentInfoScreen> {
           .collection("payment_cards")
           .add({
         "cardHolderName": nameController.text,
-        "cardNumber": cardNumberController
-            .text, // Note: In production, use Stripe for real PCI compliance
+        "cardNumber": cardNumberController.text,
         "expiry": expiryController.text,
         "cvv": cvvController.text,
         "createdAt": FieldValue.serverTimestamp(),

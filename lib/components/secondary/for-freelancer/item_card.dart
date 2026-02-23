@@ -61,23 +61,23 @@ class FreelancerItemCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    address ?? "123 Elm St",
+                    address ?? "No Address Provided",
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 5),
                   Text(
-                    "Type: ${type ?? 'photography'}",
+                    "Type: ${type ?? 'Unknown'}",
                     style: TextStyle(color: ReallyColors.semiTransparent2),
                   ),
                   Text(
-                    "Status: ${status ?? 'pending'}",
+                    "Status: ${status ?? 'Pending'}",
                     style: TextStyle(color: ReallyColors.semiTransparent2),
                   ),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        "Pickup: ${date ?? 'Tue, Feb 5'}",
+                        "Date: ${date ?? 'Not set'}",
                         style: TextStyle(color: ReallyColors.semiTransparent2),
                       ),
                       if (price != null)

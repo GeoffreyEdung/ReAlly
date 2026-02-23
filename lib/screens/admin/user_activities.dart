@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:really/components/secondary/for-admin/user_activities_item_card.dart';
-import 'package:really/utils/images.dart';
 import 'package:really/utils/really_colors.dart';
 
 class UserActivitiesScreen extends StatefulWidget {
@@ -101,11 +100,8 @@ class _UserActivitiesScreenState extends State<UserActivitiesScreen> {
                               "\$${(data['totalEarned'] ?? 0).toStringAsFixed(0)}",
                           ongoingJob:
                               (data['hasOngoingJob'] ?? false) ? "Yes" : "No",
-                          imagePath:
-                              Images.photographer1, // Default placeholder
-                          onTap: () {
-                            // Navigation logic can be refined later if needed
-                          },
+                          photoURL: data['photoURL'],
+                          onTap: () {},
                           statusColor: ReallyColors.semiTransparent2,
                         );
                       },
