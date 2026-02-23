@@ -8,12 +8,9 @@ class SponsorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // In a real app, this would fetch from Firestore based on zip code
-    // For now, we mock the location-aware logic
     final userZip =
         context.watch<AppProvider>().userZipCode ?? "No Zip Provided";
 
-    // Logic: Only show if within specific coverage areas (Mocked)
     final bool isSupportedArea =
         userZip.startsWith('9') || userZip.startsWith('3');
 

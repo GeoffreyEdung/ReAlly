@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:really/utils/images.dart';
+import 'package:really/components/primary/profile_image.dart';
 import 'package:really/utils/really_colors.dart';
 
 class FreelancerItemCard extends StatelessWidget {
@@ -46,14 +46,9 @@ class FreelancerItemCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Image.asset(
-                imagePath ?? Images.lockBox,
-                width: 85,
-                height: 90,
-                fit: BoxFit.cover,
-              ),
+            ProfileImage(
+              photoURL: imagePath,
+              size: 45, // approx matching 90 height
             ),
             const SizedBox(width: 20),
             Expanded(

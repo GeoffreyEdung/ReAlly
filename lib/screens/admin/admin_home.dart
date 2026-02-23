@@ -10,6 +10,8 @@ import 'package:really/screens/admin/user_activities.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/images.dart';
+import 'package:really/utils/pricing_calculator.dart';
+import 'package:really/utils/really_colors.dart';
 
 class AdminHomeScreen extends StatefulWidget {
   const AdminHomeScreen({super.key});
@@ -78,28 +80,69 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                       int jobCount = jobSnapshot.data?.docs.length ?? 0;
                       int userCount = userSnapshot.data?.docs.length ?? 0;
                       double totalRevenue = 0;
+                      double platformEarnings = 0;
 
                       if (jobSnapshot.hasData) {
                         for (var doc in jobSnapshot.data!.docs) {
                           final data = doc.data() as Map<String, dynamic>;
-                          final price = data['servicePrice'];
-                          if (price != null) {
-                            totalRevenue += (price is int)
-                                ? price.toDouble()
-                                : (price as double? ?? 0.0);
-                          }
+                          final price = (data['servicePrice'] ?? 0).toDouble();
+                          final isMyAlly = data['isMyAlly'] ?? false;
+
+                          totalRevenue += price;
+                          platformEarnings +=
+                              PricingCalculator.calculatePlatformFee(
+                                  price, isMyAlly);
                         }
                       }
 
-                      return Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      return Column(
                         children: [
-                          _buildStatBox("Jobs", jobCount.toString(), () {
-                            openNewScreen(context, const JobsListScreen());
-                          }),
-                          _buildStatBox("Users", userCount.toString()),
-                          _buildStatBox("Revenue",
-                              "\$${totalRevenue.toStringAsFixed(0)}"),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              _buildStatBox("Jobs", jobCount.toString(), () {
+                                openNewScreen(context, const JobsListScreen());
+                              }),
+                              _buildStatBox("Users", userCount.toString()),
+                              _buildStatBox("Total Volume",
+                                  "\$${totalRevenue.toStringAsFixed(0)}"),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                                vertical: 12, horizontal: 16),
+                            decoration: BoxDecoration(
+                              color:
+                                  ReallyColors.deepBlue.withValues(alpha: 0.05),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                  color: ReallyColors.deepBlue
+                                      .withValues(alpha: 0.1)),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  "Platform Earnings",
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: ReallyColors.deepBlue,
+                                  ),
+                                ),
+                                Text(
+                                  "\$${platformEarnings.toStringAsFixed(2)}",
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: ReallyColors.deepBlue,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ],
                       );
                     },

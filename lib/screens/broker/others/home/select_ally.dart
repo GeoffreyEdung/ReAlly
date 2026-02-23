@@ -5,9 +5,9 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:provider/provider.dart';
 import 'package:really/screens/broker/others/home/profile_preview.dart';
 import 'package:really/screens/broker/others/home/schedule_service.dart';
+import 'package:really/components/primary/profile_image.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
-import 'package:really/utils/images.dart';
 import 'package:really/utils/really_colors.dart';
 
 class SelectAllyScreen extends StatefulWidget {
@@ -151,30 +151,9 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(50),
-                                  child: ally["image"] != null &&
-                                          ally["image"]!.startsWith('http')
-                                      ? Image.network(
-                                          ally["image"]!,
-                                          width: 60,
-                                          height: 60,
-                                          fit: BoxFit.cover,
-                                          errorBuilder:
-                                              (context, error, stackTrace) =>
-                                                  Image.asset(
-                                            Images.photographer3,
-                                            width: 60,
-                                            height: 60,
-                                            fit: BoxFit.cover,
-                                          ),
-                                        )
-                                      : Image.asset(
-                                          Images.photographer3,
-                                          width: 60,
-                                          height: 60,
-                                          fit: BoxFit.cover,
-                                        ),
+                                ProfileImage(
+                                  photoURL: ally["image"],
+                                  size: 30, // 30 radius = 60 size
                                 ),
                                 const SizedBox(width: 15),
                                 Expanded(

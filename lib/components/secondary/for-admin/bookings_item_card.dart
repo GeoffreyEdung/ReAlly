@@ -1,6 +1,7 @@
 // photographer_card.dart
 
 import 'package:flutter/material.dart';
+import 'package:really/components/primary/profile_image.dart';
 import 'package:really/utils/really_colors.dart';
 
 class BookingsItemCard extends StatelessWidget {
@@ -37,14 +38,9 @@ class BookingsItemCard extends StatelessWidget {
         child: Row(
           children: [
             // Avatar
-            ClipRRect(
-              borderRadius: BorderRadius.circular(50),
-              child: Image.asset(
-                imagePath,
-                width: 100,
-                height: 100,
-                fit: BoxFit.cover,
-              ),
+            ProfileImage(
+              photoURL: imagePath,
+              size: 50, // 50 radius = 100 size
             ),
             const SizedBox(width: 30),
             Expanded(

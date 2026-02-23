@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:really/utils/images.dart';
-// import 'package:really/utils/really_colors.dart';
 
 class AgentItemCard extends StatelessWidget {
   final String? imagePath;
@@ -55,13 +54,13 @@ class AgentItemCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  "123 Elm St",
+                  address ?? "Property Address",
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 5),
-                Text("Type: Lockbox"),
-                Text("Status: In"),
-                Text("Pickup: Tue, Feb 5"),
+                Text("Type: ${type ?? 'Unknown'}"),
+                Text("Status: ${status ?? 'Pending'}"),
+                Text("Pickup: ${pickupDate ?? 'Not scheduled'}"),
               ],
             ),
           ),

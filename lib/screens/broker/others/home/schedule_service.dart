@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/input_field2.dart';
-import 'package:really/screens/broker/others/home/payment.dart';
+import 'package:really/screens/broker/others/home/payment_summary.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
@@ -200,7 +200,7 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
                   context.read<AppProvider>().needsSignService =
                       needSignInstalled;
 
-                  openNewScreen(context, PaymentScreen());
+                  openNewScreen(context, const PaymentSummaryScreen());
                 },
               )
             ],

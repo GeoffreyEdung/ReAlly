@@ -1,9 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:really/components/primary/profile_image.dart';
+import 'package:really/utils/pricing_calculator.dart';
 import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/images.dart';
-import 'package:really/utils/pricing_calculator.dart';
 
 class JobDetailsScreen extends StatefulWidget {
   final String bookingId;
@@ -146,8 +147,7 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
                         TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                 const SizedBox(height: 8),
                 _buildUserCard(agentName, agentPhoto,
-                    "Agent ID: ${data['agentId']?.toString().substring(0, 8) ?? 'N/A'}",
-                    placeholder: Images.photographer1),
+                    "Agent ID: ${data['agentId']?.toString().substring(0, 8) ?? 'N/A'}"),
 
                 const SizedBox(height: 30),
 
@@ -160,8 +160,7 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
                     data['freelancerType'] ?? "Not assigned",
                     freelancerPhoto,
                     "Freelancer ID: ${data['freelancerId']?.toString().substring(0, 8) ?? 'N/A'}",
-                    height: 100,
-                    placeholder: Images.photographer2),
+                    height: 100),
 
                 const SizedBox(height: 40),
 
@@ -322,7 +321,7 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
   }
 
   Widget _buildUserCard(String name, String imagePath, String subtitle,
-      {double height = 80, required String placeholder}) {
+      {double height = 80}) {
     return Container(
       height: height,
       width: double.infinity,
@@ -336,14 +335,9 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 25,
-                backgroundColor: Colors.grey[200],
-                backgroundImage: imagePath.startsWith('http')
-                    ? NetworkImage(imagePath) as ImageProvider
-                    : AssetImage(placeholder) as ImageProvider,
-                onBackgroundImageError: (exception, stackTrace) =>
-                    const Icon(Icons.person),
+              ProfileImage(
+                photoURL: imagePath,
+                size: 25,
               ),
               const SizedBox(width: 12),
               Column(

@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:really/utils/pricing_calculator.dart';
 import 'package:really/utils/really_colors.dart';
 
 class RevenueScreen extends StatelessWidget {
@@ -27,11 +28,18 @@ class RevenueScreen extends StatelessWidget {
                     .where('paymentStatus', isEqualTo: 'Paid')
                     .snapshots(),
                 builder: (context, snapshot) {
-                  double totalRevenue = 0;
+                  double totalVolume = 0;
+                  double platformEarnings = 0;
                   if (snapshot.hasData) {
                     for (var doc in snapshot.data!.docs) {
                       final data = doc.data() as Map<String, dynamic>;
-                      totalRevenue += (data['servicePrice'] ?? 0).toDouble();
+                      final price = (data['servicePrice'] ?? 0).toDouble();
+                      final isMyAlly = data['isMyAlly'] ?? false;
+
+                      totalVolume += price;
+                      platformEarnings +=
+                          PricingCalculator.calculatePlatformFee(
+                              price, isMyAlly);
                     }
                   }
 
@@ -40,37 +48,59 @@ class RevenueScreen extends StatelessWidget {
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       color: Theme.of(context).colorScheme.surface,
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.03),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    child: Column(
                       children: [
-                        const Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              "Summary",
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 18,
-                              ),
-                            ),
-                            SizedBox(height: 6),
-                            Text(
-                              "Total revenue",
+                            const Text(
+                              "Gross Volume",
                               style: TextStyle(
                                 fontSize: 14,
                                 color: ReallyColors.semiTransparent2,
                               ),
                             ),
+                            Text(
+                              "\$${totalVolume.toStringAsFixed(2)}",
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                           ],
                         ),
-                        Text(
-                          "\$${totalRevenue.toStringAsFixed(2)}",
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                          ),
+                        const SizedBox(height: 12),
+                        const Divider(),
+                        const SizedBox(height: 12),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              "Platform Earnings",
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 16,
+                                color: ReallyColors.deepBlue,
+                              ),
+                            ),
+                            Text(
+                              "\$${platformEarnings.toStringAsFixed(2)}",
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: ReallyColors.deepBlue,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
