@@ -208,8 +208,11 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
-                      onPressed: () =>
-                          _handlePayout(price, data['isMyAlly'] ?? false),
+                      onPressed: () => _handlePayout(
+                        price,
+                        data['isMyAlly'] ?? false,
+                        data['needsSignService'] ?? false,
+                      ),
                       child: const Text(
                         "Finalize & Payout",
                         style: TextStyle(
@@ -276,7 +279,7 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
     );
   }
 
-  void _handlePayout(double price, bool isMyAlly) {
+  void _handlePayout(double price, bool isMyAlly, bool needsSignService) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -291,8 +294,6 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
               final nav = Navigator.of(ctx);
               EasyLoading.show(status: 'Processing payout...');
               try {
-                final bool isMyAlly = data['isMyAlly'] ?? false;
-                final bool needsSignService = data['needsSignService'] ?? false;
                 final double payoutAmount =
                     PricingCalculator.calculateAllyPayout(price, isMyAlly,
                         includeSignService: needsSignService);
