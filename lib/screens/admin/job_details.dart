@@ -282,7 +282,7 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text("Confirm Payout"),
         content: Text(
-            "This will trigger a multi-party payout of \$${price.toStringAsFixed(2)} to the service providers and platform. This action cannot be undone."),
+            "This will trigger a multi-party payout (incorporating fees and service deductions) for job \$${price.toStringAsFixed(2)}. This action cannot be undone."),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx), child: const Text("Cancel")),
@@ -291,8 +291,11 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
               final nav = Navigator.of(ctx);
               EasyLoading.show(status: 'Processing payout...');
               try {
+                final bool isMyAlly = data['isMyAlly'] ?? false;
+                final bool needsSignService = data['needsSignService'] ?? false;
                 final double payoutAmount =
-                    PricingCalculator.calculateAllyPayout(price, isMyAlly);
+                    PricingCalculator.calculateAllyPayout(price, isMyAlly,
+                        includeSignService: needsSignService);
 
                 await _firestore
                     .collection('bookings')

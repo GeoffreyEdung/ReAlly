@@ -23,7 +23,8 @@ class AppProvider extends ChangeNotifier {
   String propertySquareFootage = "";
   String propertyDescription = "";
   bool jobPickedUp = false;
-  bool signInstalled = false;
+  bool signInstalled = false; // This tracks if it's already installed (status)
+  bool needsSignService = false; // This tracks if the recruiter requested it
   bool isMyAlly = false;
   String bookingId = "";
 
@@ -84,5 +85,6 @@ class AppProvider extends ChangeNotifier {
     propertySquareFootage = "";
     propertyDescription = "";
     isMyAlly = false;
+    needsSignService = false;
   }
 }

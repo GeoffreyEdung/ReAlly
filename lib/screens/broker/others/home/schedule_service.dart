@@ -197,6 +197,8 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
                       titleController.text;
                   context.read<AppProvider>().serviceDescription =
                       instructionsController.text;
+                  context.read<AppProvider>().needsSignService =
+                      needSignInstalled;
 
                   openNewScreen(context, PaymentScreen());
                 },
