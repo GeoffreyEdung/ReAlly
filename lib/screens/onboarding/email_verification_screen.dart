@@ -40,7 +40,10 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
         timer.cancel();
         if (mounted) {
           EasyLoading.showSuccess('Email verified successfully!');
-          Navigator.of(context).pushReplacementNamed('/');
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const ReallyApp()),
+            (route) => false,
+          );
         }
       }
     });
@@ -64,7 +67,10 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
   Future<void> _logout() async {
     await _auth.signOut();
     if (mounted) {
-      Navigator.of(context).pushReplacementNamed('/');
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const ReallyApp()),
+        (route) => false,
+      );
     }
   }
 
@@ -130,7 +136,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: Colors.blue.shade50,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: Colors.blue.shade200),
                 ),
                 child: Column(
@@ -178,7 +184,10 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                   if (!context.mounted) return;
                   if (isVerified) {
                     EasyLoading.showSuccess('Email verified!');
-                    Navigator.of(context).pushReplacementNamed('/');
+                    Navigator.of(context).pushAndRemoveUntil(
+                      MaterialPageRoute(builder: (_) => const ReallyApp()),
+                      (route) => false,
+                    );
                   } else {
                     EasyLoading.showInfo('Email not verified yet');
                   }

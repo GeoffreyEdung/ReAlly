@@ -47,7 +47,7 @@ class ReallyApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: context.select((AppProvider p) => p.themeMode),
       home: StreamBuilder<User?>(
-        stream: FirebaseAuth.instance.authStateChanges(),
+        stream: FirebaseAuth.instance.userChanges(),
         builder: (context, authSnap) {
           if (authSnap.connectionState == ConnectionState.waiting) {
             return const Scaffold(
@@ -85,8 +85,17 @@ class _HomeRouterState extends State<_HomeRouter> {
   @override
   void initState() {
     super.initState();
-    _userFuture =
-        FirebaseFirestore.instance.collection('users').doc(widget.uid).get();
+    _loadUser();
+  }
+
+  void _loadUser() {
+    setState(() {
+      _userFuture = FirebaseFirestore.instance
+          .collection('users')
+          .doc(widget.uid)
+          .get()
+          .timeout(const Duration(seconds: 10));
+    });
   }
 
   @override
@@ -96,7 +105,52 @@ class _HomeRouterState extends State<_HomeRouter> {
       builder: (context, docSnap) {
         if (docSnap.connectionState == ConnectionState.waiting) {
           return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
+            body: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CircularProgressIndicator(),
+                  SizedBox(height: 20),
+                  Text("Synchronizing profile...",
+                      style: TextStyle(fontSize: 14)),
+                ],
+              ),
+            ),
+          );
+        }
+
+        if (docSnap.hasError || !docSnap.hasData) {
+          return Scaffold(
+            body: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.error_outline, color: Colors.red, size: 60),
+                  const SizedBox(height: 16),
+                  const Text("Connection Timeout or App Check Error",
+                      style:
+                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 40),
+                    child: Text(
+                      "We couldn't reach the server. Please check your internet or retry.",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  ElevatedButton(
+                    onPressed: _loadUser,
+                    child: const Text("Retry Connection"),
+                  ),
+                  TextButton(
+                    onPressed: () => FirebaseAuth.instance.signOut(),
+                    child: const Text("Back to Login"),
+                  ),
+                ],
+              ),
+            ),
           );
         }
 
