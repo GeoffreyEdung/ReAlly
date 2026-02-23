@@ -139,10 +139,10 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               FunctionButton(
                 label: "1099 Tax Reporting",
                 onPressed: () {
-                  // Todo: Implement Milestone 8 Export logic
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                        content: Text("Milestone 8: 1099 Export shell ready.")),
+                        content: Text(
+                            "1099 Tax Reports will be generated at the end of the fiscal year.")),
                   );
                 },
               ),

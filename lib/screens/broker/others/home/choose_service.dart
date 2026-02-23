@@ -61,7 +61,7 @@ class _ChooseServiceScreenState extends State<ChooseServiceScreen> {
                     },
                   ),
                 );
-              }).toList(),
+              }),
               const SizedBox(height: 30),
               const Text(
                 "Sign Services",
