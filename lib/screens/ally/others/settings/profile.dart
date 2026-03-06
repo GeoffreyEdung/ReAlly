@@ -10,8 +10,9 @@ import 'package:really/components/primary/profile_image.dart';
 import 'package:really/components/constants/service_categories.dart';
 import 'package:really/screens/ally/others/settings/manage_packages.dart';
 import 'package:really/utils/really_colors.dart';
-import 'package:really/utils/text_validator.dart';
 import 'package:really/utils/functions.dart';
+import 'package:really/utils/sanitizer.dart';
+import 'package:really/utils/text_validator.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
 class PhotographerProfileScreen extends StatefulWidget {
@@ -40,6 +41,7 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
 
   List<String> portfolioURLs = [];
   List<File> newPortfolioFiles = [];
+  final List<Map<String, dynamic>> packages = [];
 
   @override
   void initState() {
@@ -56,12 +58,15 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
     if (userInfo != null) {
       fullNameController.text = userInfo["fullName"] ?? "";
       aboutController.text = userInfo["about"] ?? "";
-      priceController.text = userInfo["servicePrice"] ?? "";
+      priceController.text = userInfo["servicePrice"]?.toString() ?? "";
       selectedTags.addAll(List<String>.from(userInfo["serviceTags"] ?? []));
       customCategories
           .addAll(List<String>.from(userInfo["customCategories"] ?? []));
       portfolioURLs = List<String>.from(userInfo["portfolio"] ?? []);
       photoURL = userInfo["photoURL"];
+      packages.clear();
+      packages
+          .addAll(List<Map<String, dynamic>>.from(userInfo["packages"] ?? []));
     }
 
     EasyLoading.dismiss();
@@ -114,7 +119,8 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
                 ...ServiceCategories.standardCategories.map((tag) {
                   final isSelected = selectedTags.contains(tag);
                   return ChoiceChip(
-                    backgroundColor: ReallyColors.softBlueGrey2,
+                    backgroundColor:
+                        Theme.of(context).colorScheme.surfaceContainerHighest,
                     label: Text(tag),
                     selected: isSelected,
                     onSelected: (selected) {
@@ -126,32 +132,30 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
                         }
                       });
                     },
-                    selectedColor: ReallyColors.softBlueGrey,
+                    selectedColor:
+                        Theme.of(context).colorScheme.primaryContainer,
+                    labelStyle: TextStyle(
+                      color: isSelected
+                          ? Theme.of(context).colorScheme.primary
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(30)),
+                        borderRadius: BorderRadius.circular(30),
+                        side: BorderSide(
+                          color: isSelected
+                              ? Theme.of(context).colorScheme.primary
+                              : Colors.transparent,
+                        )),
                   );
                 }),
-                // Custom categories
-                ...customCategories.map((tag) {
+                // Categories from Packages
+                ...packages.map((pkg) {
+                  final tag = pkg['category'] as String;
                   final isSelected = selectedTags.contains(tag);
                   return ChoiceChip(
-                    backgroundColor: ReallyColors.softBlueGrey2,
-                    label: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(tag),
-                        const SizedBox(width: 4),
-                        GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              customCategories.remove(tag);
-                              selectedTags.remove(tag);
-                            });
-                          },
-                          child: const Icon(Icons.close, size: 16),
-                        ),
-                      ],
-                    ),
+                    backgroundColor:
+                        Theme.of(context).colorScheme.surfaceContainerHighest,
+                    label: Text("$tag (\$${pkg['price']})"),
                     selected: isSelected,
                     onSelected: (selected) {
                       setState(() {
@@ -162,54 +166,32 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
                         }
                       });
                     },
-                    selectedColor: ReallyColors.softBlueGrey,
+                    selectedColor:
+                        Theme.of(context).colorScheme.primaryContainer,
+                    labelStyle: TextStyle(
+                      color: isSelected
+                          ? Theme.of(context).colorScheme.primary
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(30)),
+                        borderRadius: BorderRadius.circular(30),
+                        side: BorderSide(
+                          color: isSelected
+                              ? Theme.of(context).colorScheme.primary
+                              : Colors.transparent,
+                        )),
                   );
                 }),
               ],
             ),
             const SizedBox(height: 15),
-            // Add Custom Category
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: customCategoryController,
-                    decoration: const InputDecoration(
-                      hintText: 'Add custom category',
-                      contentPadding:
-                          EdgeInsets.symmetric(horizontal: 10, vertical: 15),
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                ElevatedButton(
-                  onPressed: () {
-                    if (customCategoryController.text.trim().isNotEmpty) {
-                      setState(() {
-                        final newCategory =
-                            customCategoryController.text.trim();
-                        if (!customCategories.contains(newCategory) &&
-                            !ServiceCategories.standardCategories
-                                .contains(newCategory)) {
-                          customCategories.add(newCategory);
-                          selectedTags.add(newCategory);
-                        }
-                        customCategoryController.clear();
-                      });
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: ReallyColors.deepBlue,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 20, vertical: 15),
-                  ),
-                  child:
-                      const Text('Add', style: TextStyle(color: Colors.white)),
-                ),
-              ],
+            Text(
+              "Note: Add or edit custom categories and prices in 'Manage My Packages' below.",
+              style: TextStyle(
+                fontSize: 12,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontStyle: FontStyle.italic,
+              ),
             ),
             const SizedBox(height: 20),
 
@@ -226,7 +208,8 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
                   height: 50,
                   width: 50,
                   decoration: BoxDecoration(
-                    border: Border.all(color: ReallyColors.deepBlue2),
+                    border: Border.all(
+                        color: Theme.of(context).colorScheme.outline),
                     borderRadius: const BorderRadius.only(
                       topLeft: Radius.circular(8),
                       bottomLeft: Radius.circular(8),
@@ -283,7 +266,8 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
                     width: 80,
                     height: 80,
                     decoration: BoxDecoration(
-                      color: ReallyColors.lightGray4,
+                      color:
+                          Theme.of(context).colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: const Icon(Icons.add, size: 30, color: Colors.grey),
@@ -363,15 +347,17 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
         portfolioURLs.add(url);
       }
 
-      await firestore.collection("users").doc(userId).update({
-        "fullName": fullNameController.text.trim(),
-        "about": aboutController.text.trim(),
-        "servicePrice": priceController.text.trim(),
+      final profileData = Sanitizer.sanitizeMap({
+        "fullName": fullNameController.text,
+        "about": aboutController.text,
+        "servicePrice": priceController.text,
         "serviceTags": selectedTags,
         "customCategories": customCategories,
         "portfolio": portfolioURLs,
         "photoURL": photoURL,
       });
+
+      await firestore.collection("users").doc(userId).update(profileData);
 
       EasyLoading.showSuccess("Your information has been updated");
 

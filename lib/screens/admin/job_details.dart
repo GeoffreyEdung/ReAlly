@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:really/components/primary/profile_image.dart';
 import 'package:really/utils/pricing_calculator.dart';
-import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/images.dart';
 
 class JobDetailsScreen extends StatefulWidget {
@@ -87,7 +86,8 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 40, vertical: 20),
                   decoration: BoxDecoration(
-                    border: Border.all(color: ReallyColors.lightGray2),
+                    border: Border.all(
+                        color: Theme.of(context).colorScheme.outlineVariant),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Column(
@@ -101,20 +101,23 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
                       const SizedBox(height: 5),
                       Text(
                         address,
-                        style: const TextStyle(
-                            color: ReallyColors.semiTransparent2),
+                        style: TextStyle(
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         formattedDateTime,
-                        style: const TextStyle(
-                            color: ReallyColors.semiTransparent2),
+                        style: TextStyle(
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         "Status: $status",
-                        style: const TextStyle(
-                            color: ReallyColors.semiTransparent2),
+                        style: TextStyle(
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant),
                       ),
                       const SizedBox(height: 10),
                       Row(
@@ -122,8 +125,8 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
                         children: [
                           Text(
                             "Offer: \$${price.toStringAsFixed(0)}",
-                            style: const TextStyle(
-                                color: ReallyColors.primaryOrange,
+                            style: TextStyle(
+                                color: Theme.of(context).colorScheme.primary,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 16),
                           ),
@@ -171,7 +174,8 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
                 const SizedBox(height: 6),
                 Text(
                   description,
-                  style: const TextStyle(color: ReallyColors.semiTransparent2),
+                  style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),
 
                 const SizedBox(height: 50),
@@ -202,7 +206,7 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
                     height: 50,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: ReallyColors.deepBlue,
+                        backgroundColor: Theme.of(context).colorScheme.primary,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
@@ -327,7 +331,7 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        border: Border.all(color: ReallyColors.lightGray2),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
@@ -348,8 +352,9 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: const TextStyle(
-                        fontSize: 12, color: ReallyColors.semiTransparent2),
+                    style: TextStyle(
+                        fontSize: 12,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant),
                   ),
                 ],
               ),

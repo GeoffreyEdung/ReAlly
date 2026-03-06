@@ -2,7 +2,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:really/components/primary/profile_image.dart';
-import 'package:really/utils/really_colors.dart';
 
 class BookingsItemCard extends StatelessWidget {
   final String name;
@@ -59,9 +58,9 @@ class BookingsItemCard extends StatelessWidget {
                     children: [
                       Text(
                         "Status: ",
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: ReallyColors.semiTransparent2,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                       Text(
@@ -75,16 +74,16 @@ class BookingsItemCard extends StatelessWidget {
                   ),
                   Text(
                     "Fee: $fee",
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: ReallyColors.semiTransparent2,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                   Text(
                     "Tag: $tags",
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: ReallyColors.semiTransparent2,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],

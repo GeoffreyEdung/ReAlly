@@ -249,6 +249,9 @@ class _LoginScreenState extends State<LoginScreen> {
     if (isInValid(emailController) || isInValid(passwordController)) {
       EasyLoading.showError("Please complete all fields");
       return;
+    } else if (!isValidEmail(emailController.text)) {
+      EasyLoading.showError("Please enter a valid email address");
+      return;
     }
 
     final appProvider = context.read<AppProvider>();

@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:really/utils/pricing_calculator.dart';
-import 'package:really/utils/really_colors.dart';
 
 class RevenueScreen extends StatelessWidget {
   const RevenueScreen({super.key});
@@ -62,11 +61,13 @@ class RevenueScreen extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
+                            Text(
                               "Gross Volume",
                               style: TextStyle(
                                 fontSize: 14,
-                                color: ReallyColors.semiTransparent2,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                             ),
                             Text(
@@ -84,20 +85,20 @@ class RevenueScreen extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
+                            Text(
                               "Platform Earnings",
                               style: TextStyle(
                                 fontWeight: FontWeight.w600,
                                 fontSize: 16,
-                                color: ReallyColors.deepBlue,
+                                color: Theme.of(context).colorScheme.primary,
                               ),
                             ),
                             Text(
                               "\$${platformEarnings.toStringAsFixed(2)}",
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
-                                color: ReallyColors.deepBlue,
+                                color: Theme.of(context).colorScheme.primary,
                               ),
                             ),
                           ],

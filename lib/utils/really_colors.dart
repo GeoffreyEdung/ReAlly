@@ -11,7 +11,7 @@ class ReallyColors {
   static const Color slateLightest = Color(0xFFF1F5F9); // Light backgrounds
   static const Color yellowAccent = Color(0xFFFCD34D); // Pop color
 
-  // Legacy variables mapped to new palette to prevent instant build breaks
+  // Color palette definitions
   static const Color deepBlue = primaryOrange;
   static const Color deepBlue2 = darkOrange;
   static const Color lightPurple = slateDark;

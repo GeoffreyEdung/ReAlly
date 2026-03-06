@@ -39,15 +39,17 @@ export const createStripeCustomer = functions.auth
 export const createPaymentIntent = functions.https.onCall(
   async (data, context) => {
     // Basic Rate Limiting Check
-    const uid = context.auth?.uid;
-    if (!uid) {
+    if (!context.auth) {
       throw new functions.https.HttpsError(
         "unauthenticated",
         "The function must be called while authenticated.",
       );
     }
+    const uid = context.auth.uid;
 
     const now = Date.now();
+    const COOLDOWN_MS = 10000; // 10 second cool down
+
     const rateLimitDoc = await admin
       .firestore()
       .collection("rateLimits")
@@ -55,20 +57,27 @@ export const createPaymentIntent = functions.https.onCall(
       .get();
     const rateLimitData = rateLimitDoc.data();
 
-    if (rateLimitData && now - rateLimitData.lastCall < 5000) {
-      // 5 second cool down per user
+    if (rateLimitData && now - rateLimitData.lastCall < COOLDOWN_MS) {
+      const waitTime = Math.ceil(
+        (COOLDOWN_MS - (now - rateLimitData.lastCall)) / 1000,
+      );
       throw new functions.https.HttpsError(
         "resource-exhausted",
-        "Please wait before trying again.",
+        `Rate limit exceeded. Please wait ${waitTime} more seconds before retrying.`,
       );
     }
 
-    await admin.firestore().collection("rateLimits").doc(uid).set(
-      {
-        lastCall: now,
-      },
-      { merge: true },
-    );
+    await admin
+      .firestore()
+      .collection("rateLimits")
+      .doc(uid)
+      .set(
+        {
+          lastCall: now,
+          callCount: (rateLimitData?.callCount || 0) + 1,
+        },
+        { merge: true },
+      );
 
     const userDoc = await admin.firestore().collection("users").doc(uid).get();
 

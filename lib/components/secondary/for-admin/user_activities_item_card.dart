@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:really/components/primary/profile_image.dart';
-import 'package:really/utils/really_colors.dart';
 
 class UserActivitiesItemCard extends StatelessWidget {
   final String name;
@@ -55,23 +54,23 @@ class UserActivitiesItemCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     "Jobs completed: $jobsCompleted",
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: ReallyColors.semiTransparent2,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                   Text(
                     "Total earned: $totalEarned",
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: ReallyColors.semiTransparent2,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                   Text(
                     "Ongoing job: $ongoingJob",
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: ReallyColors.semiTransparent2,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],

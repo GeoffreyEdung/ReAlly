@@ -20,15 +20,32 @@ import 'package:really/utils/app_provider.dart';
 import 'package:really/services/notification_service.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
+import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:flutter/foundation.dart';
 import 'package:really/utils/pricing_calculator.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
+
+  // Pass all uncaught "fatal" errors from the framework to Crashlytics
+  FlutterError.onError = (errorDetails) {
+    FirebaseCrashlytics.instance.recordFlutterFatalError(errorDetails);
+  };
+  // Pass all uncaught asynchronous errors that aren't handled by the Flutter framework to Crashlytics
+  PlatformDispatcher.instance.onError = (error, stack) {
+    FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+    return true;
+  };
+
   await PricingCalculator.initialize();
 
-  Stripe.publishableKey =
-      "pk_test_51OWYyGSD5P09qX9v8Yv6Z3R8m0eL7yU..."; // TODO: User should replace with live key
+  Stripe.publishableKey = const String.fromEnvironment(
+    'STRIPE_PUBLISHABLE_KEY',
+    defaultValue:
+        "pk_test_51OWYyGSD5P09qX9v8Yv6Z3R8m0eL7yU...", // Default for dev
+  );
   await Stripe.instance.applySettings();
 
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);

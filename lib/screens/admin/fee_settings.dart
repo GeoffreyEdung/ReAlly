@@ -5,7 +5,6 @@ import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/input_field.dart';
 import 'package:really/components/primary/success.dart';
 import 'package:really/utils/pricing_calculator.dart';
-import 'package:really/utils/really_colors.dart';
 
 class FeeSettingsScreen extends StatefulWidget {
   const FeeSettingsScreen({super.key});
@@ -122,10 +121,11 @@ class _FeeSettingsScreenState extends State<FeeSettingsScreen> {
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 10),
-              const Text(
+              Text(
                 "Enter percentages as whole numbers (e.g. 20 for 20%).",
                 style: TextStyle(
-                    color: ReallyColors.semiTransparent2, fontSize: 13),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontSize: 13),
               ),
               const SizedBox(height: 20),
               InputField(
@@ -147,10 +147,11 @@ class _FeeSettingsScreenState extends State<FeeSettingsScreen> {
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 10),
-              const Text(
+              Text(
                 "Enter amounts in USD without the dollar sign.",
                 style: TextStyle(
-                    color: ReallyColors.semiTransparent2, fontSize: 13),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontSize: 13),
               ),
               const SizedBox(height: 20),
               InputField(

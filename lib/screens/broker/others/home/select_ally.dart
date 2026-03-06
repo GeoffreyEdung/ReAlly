@@ -118,9 +118,7 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                 itemBuilder: (context, index) {
                   final ally = allys[index];
                   final bool isSaved = ally['isSaved'] as bool;
-                  final double price = (ally['price'] is int)
-                      ? (ally['price'] as int).toDouble()
-                      : (ally['price'] as double? ?? 0.0);
+                  final double price = toDouble(ally['price']);
 
                   return Container(
                     padding: const EdgeInsets.all(15),
@@ -321,7 +319,7 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                               widget.freelancerType;
                           context.read<AppProvider>().freelancerId = ally["id"];
                           context.read<AppProvider>().servicePrice =
-                              (package['price'] as num).toDouble();
+                              toDouble(package['price']);
                           context.read<AppProvider>().serviceTitle =
                               package['category'] ?? "Custom Package";
                           context.read<AppProvider>().isMyAlly =

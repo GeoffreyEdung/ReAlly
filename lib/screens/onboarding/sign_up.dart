@@ -12,6 +12,7 @@ import 'package:really/components/constants/user_type.dart';
 import 'package:really/screens/onboarding/email_verification_screen.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/images.dart';
+import 'package:really/utils/sanitizer.dart';
 import 'package:really/utils/text_validator.dart';
 
 class SignupScreen extends StatefulWidget {
@@ -242,8 +243,14 @@ class _SignupScreenState extends State<SignupScreen> {
         isInValid(confirmPasswordController)) {
       EasyLoading.showError("Please complete all fields");
       return;
+    } else if (!isValidEmail(emailController.text)) {
+      EasyLoading.showError("Please enter a valid email address");
+      return;
     } else if (passwordController.text != confirmPasswordController.text) {
       EasyLoading.showError("Password and confirm password must match");
+      return;
+    } else if (passwordController.text.length < 8) {
+      EasyLoading.showError("Password must be at least 8 characters");
       return;
     }
 
@@ -258,15 +265,20 @@ class _SignupScreenState extends State<SignupScreen> {
 
       await auth.currentUser?.sendEmailVerification();
 
-      await firestore.collection("users").doc(auth.currentUser!.uid).set({
-        "fullName": fullNameController.text.trim(),
+      final userData = Sanitizer.sanitizeMap({
+        "fullName": fullNameController.text,
         "status": "Active",
-        "email": emailController.text.trim(),
+        "email": emailController.text.toLowerCase(),
         "userType": selectedUserType.name,
         "complianceAccepted": false,
         "emailVerified": false,
         "createdAt": FieldValue.serverTimestamp(),
       });
+
+      await firestore
+          .collection("users")
+          .doc(auth.currentUser!.uid)
+          .set(userData);
 
       EasyLoading.dismiss();
 

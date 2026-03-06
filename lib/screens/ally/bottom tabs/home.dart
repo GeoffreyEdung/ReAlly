@@ -90,34 +90,44 @@ class _HomeScreenState extends State<HomeScreen> {
               _buildRevenueDashboard(),
 
               const SizedBox(height: 30),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: List.generate(tabs.length, (index) {
-                  final isSelected = index == selectedIndex;
-                  return GestureDetector(
-                    onTap: () => setState(() => selectedIndex = index),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 8,
-                        horizontal: 16,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? ReallyColors.softBlueGrey2
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(30),
-                      ),
-                      child: Text(
-                        tabs[index],
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight:
-                              isSelected ? FontWeight.bold : FontWeight.normal,
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.start,
+                  children: List.generate(tabs.length, (index) {
+                    final isSelected = index == selectedIndex;
+                    return GestureDetector(
+                      onTap: () => setState(() => selectedIndex = index),
+                      child: Container(
+                        margin: const EdgeInsets.only(right: 10),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 8,
+                          horizontal: 16,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? ReallyColors.softBlueGrey2
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                        child: Text(
+                          tabs[index],
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: isSelected
+                                ? Theme.of(context).colorScheme.primary
+                                : Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                            fontWeight: isSelected
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                          ),
                         ),
                       ),
-                    ),
-                  );
-                }),
+                    );
+                  }),
+                ),
               ),
               const SizedBox(height: 30),
               Expanded(
@@ -142,10 +152,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     final docs = snapshot.data?.docs ?? [];
 
                     if (docs.isEmpty) {
-                      return const Center(
+                      return Center(
                         child: Text(
                           "No jobs available",
-                          style: TextStyle(fontSize: 16, color: Colors.grey),
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: Theme.of(context).colorScheme.outline,
+                          ),
                         ),
                       );
                     }
