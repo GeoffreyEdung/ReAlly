@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:really/components/primary/settings_card.dart';
 import 'package:really/utils/app_provider.dart';
+import 'package:really/screens/ally/others/settings/manage_packages.dart';
 import 'package:really/screens/ally/others/settings/payment_info.dart';
 import 'package:really/screens/ally/others/settings/profile.dart';
 import 'package:really/screens/ally/others/settings/support.dart';
@@ -42,6 +43,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 icon: Icons.payment_outlined,
                 onPressed: () {
                   openNewScreen(context, PaymentInfoScreen());
+                },
+              ),
+              SettingsCard(
+                cardText: "Manage Packages",
+                icon: Icons.inventory_2_outlined,
+                onPressed: () {
+                  openNewScreen(context, const ManagePackagesScreen());
                 },
               ),
               SettingsCard(

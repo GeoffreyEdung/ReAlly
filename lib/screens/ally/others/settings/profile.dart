@@ -8,8 +8,10 @@ import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/input_field.dart';
 import 'package:really/components/primary/profile_image.dart';
 import 'package:really/components/constants/service_categories.dart';
+import 'package:really/screens/ally/others/settings/manage_packages.dart';
 import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/text_validator.dart';
+import 'package:really/utils/functions.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
 class PhotographerProfileScreen extends StatefulWidget {
@@ -290,6 +292,15 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
               ],
             ),
 
+            const SizedBox(height: 30),
+            ActionButton(
+              title: "Manage My Packages",
+              buttonColor: Colors.transparent,
+              buttonTextColor: ReallyColors.deepBlue,
+              onPressed: () {
+                openNewScreen(context, const ManagePackagesScreen());
+              },
+            ),
             const SizedBox(height: 30),
             ActionButton(
                 title: "Confirm",

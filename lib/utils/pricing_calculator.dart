@@ -1,15 +1,52 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 class PricingCalculator {
   // Platform fee percentages
-  static const double myAllyFeePercentage = 0.10; // 10%
-  static const double standardFeePercentage = 0.20; // 20%
+  static double myAllyFeePercentage = 0.10; // 10%
+  static double standardFeePercentage = 0.20; // 20%
 
   // Sign service charge
-  static const double signServiceCharge = 49.00;
+  static double signServiceCharge = 49.00;
 
   // Photographer and Wrangler splits (Milestone 8)
-  static const double photographerSignBonus = 15.00;
-  static const double wranglerBasePayout = 10.00;
-  static const double wranglerFullPayout = 20.00;
+  static double photographerSignBonus = 15.00;
+  static double wranglerInstallPayout = 20.00; // $20 for install
+  static double wranglerPickupPayout = 20.00; // $20 for pickup
+
+  /// Fetch configuration from Firestore
+  static Future<void> initialize() async {
+    try {
+      final docRef =
+          FirebaseFirestore.instance.collection('settings').doc('pricing');
+      final docSnap = await docRef.get();
+
+      if (docSnap.exists) {
+        final data = docSnap.data()!;
+        myAllyFeePercentage = (data['myAllyFeePercentage'] ?? 0.10).toDouble();
+        standardFeePercentage =
+            (data['standardFeePercentage'] ?? 0.20).toDouble();
+        signServiceCharge = (data['signServiceCharge'] ?? 49.00).toDouble();
+        photographerSignBonus =
+            (data['photographerSignBonus'] ?? 15.00).toDouble();
+        wranglerInstallPayout =
+            (data['wranglerInstallPayout'] ?? 20.00).toDouble();
+        wranglerPickupPayout =
+            (data['wranglerPickupPayout'] ?? 20.00).toDouble();
+      } else {
+        // Create document with default values if it doesn't exist
+        await docRef.set({
+          'myAllyFeePercentage': myAllyFeePercentage,
+          'standardFeePercentage': standardFeePercentage,
+          'signServiceCharge': signServiceCharge,
+          'photographerSignBonus': photographerSignBonus,
+          'wranglerInstallPayout': wranglerInstallPayout,
+          'wranglerPickupPayout': wranglerPickupPayout,
+        });
+      }
+    } catch (e) {
+      // Keep defaults if fetch fails
+    }
+  }
 
   /// Calculate platform fee based on whether Ally is saved as "My Ally"
   static double calculatePlatformFee(double basePrice, bool isMyAlly) {
@@ -44,13 +81,15 @@ class PricingCalculator {
 
   /// Calculate Wrangler payout based on specific task (pickup/install)
   static double calculateWranglerPayout({required bool isInstall}) {
-    // $20 for installation, $10 for base/pickup tasks
-    return isInstall ? wranglerFullPayout : wranglerBasePayout;
+    // $20 for installation, $20 for pickup
+    return isInstall ? wranglerInstallPayout : wranglerPickupPayout;
   }
 
   /// Get fee percentage display text
   static String getFeePercentageText(bool isMyAlly) {
-    return isMyAlly ? '10%' : '20%';
+    return isMyAlly
+        ? '${(myAllyFeePercentage * 100).toStringAsFixed(0)}%'
+        : '${(standardFeePercentage * 100).toStringAsFixed(0)}%';
   }
 
   /// Format currency

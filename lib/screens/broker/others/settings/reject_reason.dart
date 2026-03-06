@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/success.dart';
@@ -54,14 +55,49 @@ class RejectReasonScreen extends StatelessWidget {
             const SizedBox(height: 60),
             ActionButton(
               title: "Submit",
-              onPressed: () {
-                showSuccessDialog(
-                  context: context,
-                  successMessage: "Your review has been sent",
-                  onTap: () {
-                    openBrokerBottomTabsScreen(context);
-                  },
-                );
+              onPressed: () async {
+                if (reasonController.text.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text("Please provide a reason")));
+                  return;
+                }
+
+                // 1. Update Booking
+                await FirebaseFirestore.instance
+                    .collection('bookings')
+                    .doc(bookingId)
+                    .update({
+                  'status': 'Action Required',
+                  'rejectReason': reasonController.text,
+                });
+
+                // 2. Notify Freelancer
+                final bookingDoc = await FirebaseFirestore.instance
+                    .collection('bookings')
+                    .doc(bookingId)
+                    .get();
+                final freelancerId = bookingDoc.data()?['freelancerId'];
+
+                if (freelancerId != null) {
+                  await sendNotification(
+                    userId: freelancerId,
+                    title: "Revisions Required",
+                    message:
+                        "The agent requested revisions for your job. Reason: ${reasonController.text}",
+                    type: "rejected",
+                    bookingId: bookingId,
+                  );
+                }
+
+                if (context.mounted) {
+                  showSuccessDialog(
+                    context: context,
+                    successMessage: "Your review has been sent",
+                    onTap: () {
+                      openBrokerBottomTabsScreen(context);
+                    },
+                  );
+                }
               },
             ),
           ],

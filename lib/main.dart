@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import 'package:really/components/constants/user_type.dart';
@@ -19,9 +20,16 @@ import 'package:really/utils/app_provider.dart';
 import 'package:really/services/notification_service.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
+import 'package:really/utils/pricing_calculator.dart';
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
+  await PricingCalculator.initialize();
+
+  Stripe.publishableKey =
+      "pk_test_51OWYyGSD5P09qX9v8Yv6Z3R8m0eL7yU..."; // TODO: User should replace with live key
+  await Stripe.instance.applySettings();
 
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   await NotificationService().initialize();
@@ -187,6 +195,9 @@ class _HomeRouterState extends State<_HomeRouter> {
             return const SignWranglerBottomTabsScreen();
           case UserType.admin:
             return const AdminHomeScreen();
+          case UserType.adSalesRep:
+            return const Scaffold(
+                body: Center(child: Text("Ad Sales Portal (Coming Soon)")));
           default:
             return LoginScreen();
         }

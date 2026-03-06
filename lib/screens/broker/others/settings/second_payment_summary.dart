@@ -120,10 +120,27 @@ class _SecondPaymentSummaryScreenState
                           .collection('bookings')
                           .doc(widget.bookingId)
                           .update({
-                        'status': 'Paid',
+                        'status': 'Completed',
                         'paymentStatus': 'Paid',
                         'completedAt': FieldValue.serverTimestamp(),
                       });
+
+                      // NOTIFY FREELANCER
+                      final bookingDoc = await FirebaseFirestore.instance
+                          .collection('bookings')
+                          .doc(widget.bookingId)
+                          .get();
+                      final freelancerId = bookingDoc.data()?['freelancerId'];
+                      if (freelancerId != null) {
+                        await sendNotification(
+                          userId: freelancerId,
+                          title: "Job Completed & Paid",
+                          message:
+                              "Your work at ${bookingDoc.data()?['serviceAddress']} has been approved and paid.",
+                          type: "completed",
+                          bookingId: widget.bookingId,
+                        );
+                      }
 
                       if (context.mounted) {
                         showSuccessDialog(
@@ -135,8 +152,11 @@ class _SecondPaymentSummaryScreenState
                         );
                       }
                     } catch (e) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                          content: Text("Error processing payment")));
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                                content: Text("Error processing payment")));
+                      }
                     }
                   },
                 ),

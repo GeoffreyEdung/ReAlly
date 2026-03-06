@@ -5,7 +5,7 @@ class AppProvider extends ChangeNotifier {
   UserType userType = UserType.none;
   String userName = "";
   String bookingMode = "";
-  ThemeMode themeMode = ThemeMode.light;
+  ThemeMode themeMode = ThemeMode.dark;
   String? userZipCode;
 
   Map<String, dynamic> bookingInfo = {};

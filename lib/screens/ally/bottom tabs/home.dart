@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:really/components/secondary/for-freelancer/item_card.dart';
 import 'package:really/screens/ally/others/home/job_in_progress.dart';
 import 'package:really/screens/ally/others/home/job_pending.dart';
+import 'package:really/screens/ally/others/home/freelancer_calendar.dart';
 import 'package:really/screens/ally/others/home/notification.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
@@ -55,6 +56,20 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ],
                   ),
+                  InkWell(
+                    onTap: () {
+                      openNewScreen(
+                          context, const FreelancerBookingOverviewScreen());
+                    },
+                    child: CircleAvatar(
+                      backgroundColor:
+                          Theme.of(context).colorScheme.surfaceContainerHighest,
+                      radius: 20,
+                      child: const Icon(Icons.calendar_month_outlined,
+                          color: ReallyColors.semiTransparent2),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
                   InkWell(
                     onTap: () {
                       openNewScreen(context, NotificationScreen());

@@ -9,6 +9,7 @@ import 'package:really/components/primary/success.dart';
 import 'package:really/components/secondary/for-broker/booking_summary_card.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
+import 'package:really/utils/pricing_calculator.dart';
 
 class PaymentSummaryScreen extends StatefulWidget {
   const PaymentSummaryScreen({super.key});
@@ -154,7 +155,14 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
         provider.serviceTime?.minute ?? 0,
       );
 
-      // 5. CREATE BOOKING (ALWAYS)
+      // 5. CALCULATE PAYOUT
+      final double payoutAmount = PricingCalculator.calculateAllyPayout(
+        provider.servicePrice,
+        provider.isMyAlly,
+        includeSignService: provider.needsSignService,
+      );
+
+      // 6. CREATE BOOKING (ALWAYS)
       final bookingRef = await firestore.collection("bookings").add({
         "agentId": user.uid,
         "agentName": provider.userName,
@@ -170,12 +178,25 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
         "serviceTitle": provider.serviceTitle,
         "serviceDescription": provider.serviceDescription,
         "servicePrice": provider.servicePrice,
+        "payoutAmount": payoutAmount,
         "isMyAlly": provider.isMyAlly,
         "needsSignService": provider.needsSignService,
         "createdAt": FieldValue.serverTimestamp(),
       });
 
       provider.setBookingId(bookingRef.id);
+
+      // 6. NOTIFY FREELANCER
+      if (provider.freelancerId.isNotEmpty) {
+        await sendNotification(
+          userId: provider.freelancerId,
+          title: "New Job Request",
+          message:
+              "You have a new request for ${provider.serviceTitle} at ${provider.serviceAddress}",
+          type: "job_request",
+          bookingId: bookingRef.id,
+        );
+      }
 
       EasyLoading.dismiss();
 

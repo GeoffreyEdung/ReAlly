@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:really/screens/ally/others/settings/reject_reason.dart';
+import 'package:really/screens/sign_wrangler/others/settings/reject_reason.dart';
 import 'package:really/screens/sign_wrangler/others/home/job_pending.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
@@ -75,8 +75,9 @@ class NotificationScreen extends StatelessWidget {
                                 JobPendingScreen(
                                   bookingId: bookingId,
                                 ));
-                          } else if (type == 'rejected') {
-                            openNewScreen(context, const RejectReasonScreen());
+                          } else if (type == 'rejected' && bookingId != null) {
+                            openNewScreen(context,
+                                RejectReasonScreen(bookingId: bookingId));
                           }
                         },
                       );

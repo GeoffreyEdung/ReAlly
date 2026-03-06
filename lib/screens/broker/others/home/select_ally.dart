@@ -62,9 +62,10 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
           "id": element.id,
           "name": parsedUserInfo["fullName"] ?? "Unknown",
           "status": parsedUserInfo["status"] ?? "Active",
-          "price": parsedUserInfo["servicePrice"] ?? 0, // Ensure int/double
+          "price": parsedUserInfo["servicePrice"] ?? 0,
           "image": parsedUserInfo["profileImage"] ?? "",
           "about": parsedUserInfo["about"] ?? "",
+          "packages": parsedUserInfo["packages"] ?? [], // Dynamic packages
           "isSaved": isSaved,
         },
       );
@@ -137,16 +138,21 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                         Expanded(
                           child: GestureDetector(
                             onTap: () {
-                              context.read<AppProvider>().freelancerType =
-                                  widget.freelancerType;
-                              context.read<AppProvider>().freelancerId =
-                                  ally["id"];
-                              context.read<AppProvider>().servicePrice =
-                                  price; // Set base price
-                              context.read<AppProvider>().isMyAlly = isSaved;
+                              if (ally["packages"] != null &&
+                                  (ally["packages"] as List).isNotEmpty) {
+                                _showPackagePicker(context, ally);
+                              } else {
+                                context.read<AppProvider>().freelancerType =
+                                    widget.freelancerType;
+                                context.read<AppProvider>().freelancerId =
+                                    ally["id"];
+                                context.read<AppProvider>().servicePrice =
+                                    price;
+                                context.read<AppProvider>().isMyAlly = isSaved;
 
-                              openNewScreen(
-                                  context, const ScheduleServiceScreen());
+                                openNewScreen(
+                                    context, const ScheduleServiceScreen());
+                              }
                             },
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -274,6 +280,65 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  void _showPackagePicker(BuildContext context, Map<String, dynamic> ally) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        final List<dynamic> packages = ally['packages'] ?? [];
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "Select a package from ${ally['name']}",
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 20),
+                Flexible(
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: packages.length,
+                    itemBuilder: (context, index) {
+                      final package = packages[index] as Map<String, dynamic>;
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(package['category'] ?? "Unknown"),
+                        subtitle: Text("\$${package['price']}"),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () {
+                          context.read<AppProvider>().freelancerType =
+                              widget.freelancerType;
+                          context.read<AppProvider>().freelancerId = ally["id"];
+                          context.read<AppProvider>().servicePrice =
+                              (package['price'] as num).toDouble();
+                          context.read<AppProvider>().serviceTitle =
+                              package['category'] ?? "Custom Package";
+                          context.read<AppProvider>().isMyAlly =
+                              ally['isSaved'];
+
+                          Navigator.pop(context);
+                          openNewScreen(context, const ScheduleServiceScreen());
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

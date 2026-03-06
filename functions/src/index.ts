@@ -38,14 +38,38 @@ export const createStripeCustomer = functions.auth
  */
 export const createPaymentIntent = functions.https.onCall(
   async (data, context) => {
-    if (!context.auth) {
+    // Basic Rate Limiting Check
+    const uid = context.auth?.uid;
+    if (!uid) {
       throw new functions.https.HttpsError(
         "unauthenticated",
         "The function must be called while authenticated.",
       );
     }
 
-    const uid = context.auth.uid;
+    const now = Date.now();
+    const rateLimitDoc = await admin
+      .firestore()
+      .collection("rateLimits")
+      .doc(uid)
+      .get();
+    const rateLimitData = rateLimitDoc.data();
+
+    if (rateLimitData && now - rateLimitData.lastCall < 5000) {
+      // 5 second cool down per user
+      throw new functions.https.HttpsError(
+        "resource-exhausted",
+        "Please wait before trying again.",
+      );
+    }
+
+    await admin.firestore().collection("rateLimits").doc(uid).set(
+      {
+        lastCall: now,
+      },
+      { merge: true },
+    );
+
     const userDoc = await admin.firestore().collection("users").doc(uid).get();
 
     // 1. Get or Create Stripe Customer

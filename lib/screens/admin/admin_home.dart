@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:really/components/primary/function_button.dart';
 import 'package:really/screens/admin/bookings.dart';
-import 'package:really/screens/admin/inventory.dart';
+import 'package:really/screens/admin/fee_settings.dart';
 import 'package:really/screens/admin/jobs_list.dart';
 import 'package:really/screens/admin/revenue.dart';
 import 'package:really/screens/admin/user_activities.dart';
@@ -174,9 +174,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                 },
               ),
               FunctionButton(
-                label: "Inventory",
+                label: "Fee Configuration",
                 onPressed: () {
-                  openNewScreen(context, InventoryScreen());
+                  openNewScreen(context, const FeeSettingsScreen());
                 },
               ),
               FunctionButton(

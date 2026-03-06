@@ -1,7 +1,7 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:really/screens/broker/others/settings/review.dart';
-import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
 
@@ -10,6 +10,8 @@ class NotificationScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final userId = FirebaseAuth.instance.currentUser?.uid;
+
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       appBar: AppBar(
@@ -19,51 +21,63 @@ class NotificationScreen extends StatelessWidget {
         ),
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
-          child: Column(
-            children: [
-              notificationCard(
-                context,
-                title: "Accepted",
-                message: "Congrats! Your offer has been accepted.",
+        child: userId == null
+            ? const Center(child: Text("Please login to see notifications"))
+            : StreamBuilder<QuerySnapshot>(
+                stream: FirebaseFirestore.instance
+                    .collection('notifications')
+                    .where('userId', isEqualTo: userId)
+                    .orderBy('createdAt', descending: true)
+                    .snapshots(),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+
+                  if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                    return const Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.notifications_off_outlined,
+                              size: 64, color: Colors.grey),
+                          SizedBox(height: 16),
+                          Text(
+                            "No notifications yet",
+                            style: TextStyle(color: Colors.grey, fontSize: 16),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+
+                  final notifications = snapshot.data!.docs;
+
+                  return ListView.builder(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 20, vertical: 30),
+                    itemCount: notifications.length,
+                    itemBuilder: (context, index) {
+                      final data =
+                          notifications[index].data() as Map<String, dynamic>;
+                      final type = data['type'] ?? 'info';
+                      final bookingId = data['bookingId'];
+
+                      return notificationCard(
+                        context,
+                        title: data['title'] ?? "Notification",
+                        message: data['message'] ?? "",
+                        onTap: () {
+                          if (type == 'review' && bookingId != null) {
+                            openNewScreen(
+                                context, ReviewScreen(bookingId: bookingId));
+                          }
+                        },
+                      );
+                    },
+                  );
+                },
               ),
-              notificationCard(context,
-                  title: "Review",
-                  message: "Check and approve the results", onTap: () {
-                final bookingId = context.read<AppProvider>().bookingId;
-                if (bookingId.isNotEmpty) {
-                  openNewScreen(context, ReviewScreen(bookingId: bookingId));
-                }
-              }),
-              notificationCard(
-                context,
-                title: "Accepted",
-                message: "Congrats! Your offer has been accepted.",
-              ),
-              notificationCard(
-                context,
-                title: "Rejected",
-                message: "Oops, you offer was rejected",
-              ),
-              notificationCard(
-                context,
-                title: "Accepted",
-                message: "Congrats! Your offer has been accepted.",
-              ),
-              notificationCard(
-                context,
-                title: "Accepted",
-                message: "Congrats! Your offer has been accepted.",
-              ),
-              notificationCard(
-                context,
-                title: "Accepted",
-                message: "Congrats! Your offer has been accepted.",
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -83,7 +97,7 @@ class NotificationScreen extends StatelessWidget {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surface,
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,7 +112,7 @@ class NotificationScreen extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   message,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 12,
                     color: ReallyColors.semiTransparent2,
                   ),
@@ -107,7 +121,7 @@ class NotificationScreen extends StatelessWidget {
             ),
           ),
         ),
-        SizedBox(height: 20),
+        const SizedBox(height: 20),
       ],
     );
   }

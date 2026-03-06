@@ -75,8 +75,9 @@ class NotificationScreen extends StatelessWidget {
                                 JobPendingScreen(
                                   bookingId: bookingId,
                                 ));
-                          } else if (type == 'rejected') {
-                            openNewScreen(context, const RejectReasonScreen());
+                          } else if (type == 'rejected' && bookingId != null) {
+                            openNewScreen(context,
+                                RejectReasonScreen(bookingId: bookingId));
                           }
                         },
                       );

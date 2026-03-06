@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/success.dart';
 import 'package:really/utils/functions.dart';
+import 'package:really/utils/pricing_calculator.dart';
 import 'package:really/utils/really_colors.dart';
 
 class JobPendingScreen extends StatefulWidget {
@@ -104,13 +105,31 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                         style: const TextStyle(
                             color: ReallyColors.semiTransparent2),
                       ),
+                      if (data['payoutAmount'] != null) ...[
+                        const SizedBox(height: 20),
+                        const Text(
+                          'Your Payout',
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                              color: ReallyColors.primaryOrange),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '\$${(data['payoutAmount'] as num).toStringAsFixed(2)}',
+                          style: const TextStyle(
+                              color: ReallyColors.primaryOrange,
+                              fontWeight: FontWeight.bold),
+                        ),
+                      ],
                     ],
                   ),
                 ),
                 const SizedBox(height: 50),
-                const Text(
-                  "A 10% fee will be charged if you accept this offer",
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                Text(
+                  "A ${PricingCalculator.getFeePercentageText(data['isMyAlly'] ?? false)} fee will be charged if you accept this offer",
+                  style: const TextStyle(
+                      fontWeight: FontWeight.bold, fontSize: 12),
                 ),
                 const SizedBox(height: 10),
                 ActionButton(
@@ -120,6 +139,18 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                           .collection('bookings')
                           .doc(widget.bookingId)
                           .update({'status': 'In Progress'});
+
+                      // NOTIFY BROKER
+                      if (data['agentId'] != null) {
+                        await sendNotification(
+                          userId: data['agentId'],
+                          title: "Job Accepted",
+                          message:
+                              "Your job at ${data['serviceAddress']} has been accepted.",
+                          type: "status_update",
+                          bookingId: widget.bookingId,
+                        );
+                      }
 
                       if (context.mounted) {
                         showSuccessDialog(
@@ -141,6 +172,18 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                           .collection('bookings')
                           .doc(widget.bookingId)
                           .update({'status': 'Rejected'});
+
+                      // NOTIFY BROKER
+                      if (data['agentId'] != null) {
+                        await sendNotification(
+                          userId: data['agentId'],
+                          title: "Job Rejected",
+                          message:
+                              "Your job at ${data['serviceAddress']} was rejected.",
+                          type: "status_update",
+                          bookingId: widget.bookingId,
+                        );
+                      }
 
                       if (context.mounted) {
                         showSuccessDialog(

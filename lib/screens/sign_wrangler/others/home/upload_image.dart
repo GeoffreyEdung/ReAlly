@@ -63,13 +63,20 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
         uploadedUrls.add(await ref.getDownloadURL());
       }
 
-      await firestore.collection("bookings").doc(provider.bookingId).update({
-        "signInstalled": true,
-        "jobPickedUp": provider.jobPickedUp,
-        "verificationImages": uploadedUrls,
-        "status": "Under Review",
-        "updatedAt": FieldValue.serverTimestamp(),
-      });
+      // NOTIFY BROKER
+      final bookingDoc =
+          await firestore.collection("bookings").doc(provider.bookingId).get();
+      final bookingData = bookingDoc.data() as Map<String, dynamic>;
+      if (bookingData['agentId'] != null) {
+        await sendNotification(
+          userId: bookingData['agentId'],
+          title: "Job Under Review",
+          message:
+              "The Wrangler has uploaded images for your job at ${bookingData['serviceAddress']}. Please review them.",
+          type: "review",
+          bookingId: provider.bookingId,
+        );
+      }
 
       EasyLoading.dismiss();
 

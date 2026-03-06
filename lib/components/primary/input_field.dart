@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:really/utils/really_colors.dart';
 
-class InputField extends StatelessWidget {
+class InputField extends StatefulWidget {
   final String fieldName;
   final String? hintText;
   final Icon? inputFieldIcon;
@@ -31,29 +31,60 @@ class InputField extends StatelessWidget {
   });
 
   @override
+  State<InputField> createState() => _InputFieldState();
+}
+
+class _InputFieldState extends State<InputField> {
+  late FocusNode _focusNode;
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode = FocusNode();
+    _focusNode.addListener(() {
+      if (!_focusNode.hasFocus) {
+        // Automatically sanitize trailing and leading white spaces
+        if (widget.controller.text.isNotEmpty) {
+          widget.controller.text = widget.controller.text.trim();
+        }
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          fieldName,
+          widget.fieldName,
           style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 5),
         SizedBox(
-          height: maxLines > 1 ? 80 : 50,
+          height: widget.maxLines > 1 ? 80 : 50,
           width: MediaQuery.of(context).size.width,
           child: TextFormField(
-            maxLines: maxLines,
-            controller: controller,
-            obscureText: obscureText,
+            maxLines: widget.maxLines,
+            controller: widget.controller,
+            focusNode: _focusNode,
+            obscureText: widget.obscureText,
+            keyboardType: widget.keyboardType,
             cursorColor: ReallyColors.deepBlue2,
+            readOnly: widget.readOnly,
+            validator: widget.validator,
             decoration: InputDecoration(
               hintStyle: TextStyle(
                 fontSize: 14,
                 color: Theme.of(context).hintColor,
               ),
-              hintText: hintText,
+              hintText: widget.hintText,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 10,
                 vertical: 10,
@@ -78,10 +109,10 @@ class InputField extends StatelessWidget {
                   width: 1,
                 ),
               ),
-              suffixIcon: suffixIcon != null
+              suffixIcon: widget.suffixIcon != null
                   ? IconButton(
-                      icon: suffixIcon!,
-                      onPressed: onSuffixIconPressed,
+                      icon: widget.suffixIcon!,
+                      onPressed: widget.onSuffixIconPressed,
                     )
                   : null,
             ),

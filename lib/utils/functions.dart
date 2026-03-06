@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:really/screens/broker/bottom%20tabs/broker_buttom_tabs.dart';
@@ -91,4 +92,22 @@ void signOutUser(BuildContext context) async {
   await FirebaseAuth.instance.signOut();
   if (!context.mounted) return;
   openNewwScreen(context, SplashScreen());
+}
+
+Future<void> sendNotification({
+  required String userId,
+  required String title,
+  required String message,
+  String? type,
+  String? bookingId,
+}) async {
+  await FirebaseFirestore.instance.collection('notifications').add({
+    'userId': userId,
+    'title': title,
+    'message': message,
+    'type': type ?? 'info',
+    'bookingId': bookingId,
+    'createdAt': FieldValue.serverTimestamp(),
+    'read': false,
+  });
 }
