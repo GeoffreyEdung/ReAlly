@@ -4,6 +4,7 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:really/components/primary/profile_image.dart';
 import 'package:really/utils/pricing_calculator.dart';
 import 'package:really/utils/images.dart';
+import 'package:really/utils/functions.dart';
 
 class JobDetailsScreen extends StatefulWidget {
   final String bookingId;
@@ -39,7 +40,7 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
         final String title = data['serviceTitle'] ?? "Untitled Job";
         final String address = data['serviceAddress'] ?? "No Address";
         final String status = data['status'] ?? "Unknown";
-        final double price = (data['servicePrice'] ?? 0).toDouble();
+        final double price = toDouble(data['servicePrice']);
         final String agentName = data['agentName'] ?? "Unknown Agent";
         final String description =
             data['serviceDescription'] ?? "No notes available.";
@@ -372,7 +373,7 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
       height: 80,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(8),
-        color: Colors.grey[200],
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         image: DecorationImage(
           image: path.startsWith('http')
               ? NetworkImage(path) as ImageProvider

@@ -67,7 +67,7 @@ class StripePaymentService {
       return true;
     } catch (e) {
       EasyLoading.dismiss();
-      EasyLoading.showError('Payment initialisation failed. Please try again.');
+      EasyLoading.showError('Payment initialisation failed: $e');
       return false;
     }
   }

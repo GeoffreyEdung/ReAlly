@@ -20,7 +20,6 @@ import 'package:really/utils/app_provider.dart';
 import 'package:really/services/notification_service.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
-import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:really/utils/pricing_calculator.dart';
@@ -44,7 +43,7 @@ void main() async {
   Stripe.publishableKey = const String.fromEnvironment(
     'STRIPE_PUBLISHABLE_KEY',
     defaultValue:
-        "pk_test_51OWYyGSD5P09qX9v8Yv6Z3R8m0eL7yU...", // Default for dev
+        "pk_test_51SspcmR6PF4UxEqkPljwvZRZTr3H4mNw1IJGlSDOFbZIwISSOMxPOgdPS9VcanzUUeLKjRQkXWrlVpcQEZwzAKuo006kBR4xZ6",
   );
   await Stripe.instance.applySettings();
 

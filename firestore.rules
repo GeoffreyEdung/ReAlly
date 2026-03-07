@@ -9,7 +9,9 @@ service cloud.firestore {
     // User profiles
     match /users/{userId} {
       allow read: if request.auth != null;
-      allow write: if request.auth != null && (request.auth.uid == userId || isAdmin());
+      allow update: if request.auth != null && (request.auth.uid == userId || isAdmin())
+                    && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['userType', 'stripeCustomerId', 'complianceAccepted']));
+      allow write: if isAdmin();
     }
 
     // Bookings
@@ -19,9 +21,9 @@ service cloud.firestore {
         request.auth.uid == resource.data.freelancerId || 
         isAdmin()
       );
-      allow create: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.agentId == request.auth.uid;
       allow update: if request.auth != null && (
-        request.auth.uid == resource.data.agentId || 
+        (request.auth.uid == resource.data.agentId && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['servicePrice', 'payoutAmount'])) || 
         request.auth.uid == resource.data.freelancerId || 
         isAdmin()
       );

@@ -17,6 +17,5 @@ class Images {
   static const String settings = 'assets/icons/settings.svg';
   static const String lockBox = 'assets/images/lock_box.png';
   static const String profileImage = 'assets/images/profile_image.png';
-  static const String demoUserImage = 'assets/images/demo_user.png';
   static const String house = 'assets/images/house.png';
 }

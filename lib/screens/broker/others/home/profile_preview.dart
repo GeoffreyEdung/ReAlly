@@ -159,10 +159,20 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 12, vertical: 6),
                             decoration: BoxDecoration(
-                              color: ReallyColors.softBlueGrey2,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHighest,
                               borderRadius: BorderRadius.circular(20),
                             ),
-                            child: Text(tag),
+                            child: Text(
+                              tag,
+                              style: TextStyle(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                                fontSize: 12,
+                              ),
+                            ),
                           ))
                       .toList(),
                 ),

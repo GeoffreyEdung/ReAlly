@@ -8,7 +8,6 @@ import 'package:image_picker/image_picker.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/input_field.dart';
 import 'package:really/components/primary/profile_image.dart';
-import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/text_validator.dart';
 
 class SignWranglerProfileScreen extends StatefulWidget {
@@ -116,10 +115,13 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
                     width: 80,
                     height: 80,
                     decoration: BoxDecoration(
-                      color: ReallyColors.lightGray4,
+                      color:
+                          Theme.of(context).colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: const Icon(Icons.add, size: 30, color: Colors.grey),
+                    child: Icon(Icons.add,
+                        size: 30,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant),
                   ),
                 ),
               ],

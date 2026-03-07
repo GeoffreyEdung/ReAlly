@@ -136,8 +136,9 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
                         Theme.of(context).colorScheme.primaryContainer,
                     labelStyle: TextStyle(
                       color: isSelected
-                          ? Theme.of(context).colorScheme.primary
+                          ? Theme.of(context).colorScheme.onPrimaryContainer
                           : Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 12,
                     ),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(30),
@@ -170,8 +171,9 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
                         Theme.of(context).colorScheme.primaryContainer,
                     labelStyle: TextStyle(
                       color: isSelected
-                          ? Theme.of(context).colorScheme.primary
+                          ? Theme.of(context).colorScheme.onPrimaryContainer
                           : Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 12,
                     ),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(30),

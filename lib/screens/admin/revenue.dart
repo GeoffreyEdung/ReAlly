@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:really/utils/pricing_calculator.dart';
+import 'package:really/utils/functions.dart';
 
 class RevenueScreen extends StatelessWidget {
   const RevenueScreen({super.key});
@@ -32,7 +33,7 @@ class RevenueScreen extends StatelessWidget {
                   if (snapshot.hasData) {
                     for (var doc in snapshot.data!.docs) {
                       final data = doc.data() as Map<String, dynamic>;
-                      final price = (data['servicePrice'] ?? 0).toDouble();
+                      final price = toDouble(data['servicePrice']);
                       final isMyAlly = data['isMyAlly'] ?? false;
 
                       totalVolume += price;
@@ -50,7 +51,9 @@ class RevenueScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.03),
+                          color: Theme.of(context)
+                              .shadowColor
+                              .withValues(alpha: 0.03),
                           blurRadius: 10,
                           offset: const Offset(0, 4),
                         ),
@@ -149,7 +152,7 @@ class RevenueScreen extends StatelessWidget {
                                 .toString()
                                 .split(' ')[0] ??
                             "Unknown";
-                        final amount = data['servicePrice'] ?? 0;
+                        final double amount = toDouble(data['servicePrice']);
 
                         return Container(
                           margin: const EdgeInsets.only(bottom: 10),

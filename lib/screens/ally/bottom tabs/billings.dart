@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:really/utils/really_colors.dart';
+import 'package:really/utils/functions.dart';
 
 class BillingsScreen extends StatelessWidget {
   const BillingsScreen({super.key});
@@ -30,7 +30,7 @@ class BillingsScreen extends StatelessWidget {
           final data = doc.data() as Map<String, dynamic>;
           // Prefer payoutAmount if available, fallback to servicePrice
           totalEarnings +=
-              (data['payoutAmount'] ?? data['servicePrice'] ?? 0).toDouble();
+              toDouble(data['payoutAmount'] ?? data['servicePrice']);
         }
 
         return Scaffold(
@@ -65,7 +65,9 @@ class BillingsScreen extends StatelessWidget {
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.03),
+                          color: Theme.of(context)
+                              .shadowColor
+                              .withValues(alpha: 0.03),
                           blurRadius: 10,
                           offset: const Offset(0, 4),
                         ),
@@ -89,7 +91,9 @@ class BillingsScreen extends StatelessWidget {
                               "Total earnings",
                               style: TextStyle(
                                 fontSize: 14,
-                                color: ReallyColors.semiTransparent2,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                             ),
                           ],
@@ -132,10 +136,8 @@ class BillingsScreen extends StatelessWidget {
                                       DateTime.now();
                               final String formattedDate =
                                   "${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}/${date.year}";
-                              final double amount = (data['payoutAmount'] ??
-                                      data['servicePrice'] ??
-                                      0)
-                                  .toDouble();
+                              final double amount = toDouble(
+                                  data['payoutAmount'] ?? data['servicePrice']);
 
                               return Container(
                                 margin: const EdgeInsets.only(bottom: 10),
@@ -154,8 +156,9 @@ class BillingsScreen extends StatelessWidget {
                                   ),
                                   boxShadow: [
                                     BoxShadow(
-                                      color:
-                                          Colors.black.withValues(alpha: 0.02),
+                                      color: Theme.of(context)
+                                          .shadowColor
+                                          .withValues(alpha: 0.02),
                                       blurRadius: 8,
                                       offset: const Offset(0, 2),
                                     ),

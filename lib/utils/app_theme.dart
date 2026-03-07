@@ -18,9 +18,13 @@ class AppTheme {
       ),
       colorScheme: const ColorScheme.light(
         primary: ReallyColors.primaryOrange,
+        onPrimary: Colors.white,
+        primaryContainer: ReallyColors.primaryOrange,
+        onPrimaryContainer: Colors.white,
         secondary: ReallyColors.darkOrange,
         surface: Colors.white,
         onSurface: Colors.black,
+        onSurfaceVariant: ReallyColors.semiTransparent2,
         surfaceContainerHighest:
             ReallyColors.lightGray3, // Replaces static light gray fills
       ),
@@ -91,9 +95,13 @@ class AppTheme {
       ),
       colorScheme: const ColorScheme.dark(
         primary: ReallyColors.primaryOrange,
+        onPrimary: Colors.white,
+        primaryContainer: ReallyColors.primaryOrange,
+        onPrimaryContainer: Colors.white,
         secondary: ReallyColors.darkOrange,
         surface: ReallyColors.slateDark,
         onSurface: Colors.white,
+        onSurfaceVariant: ReallyColors.slateSoft,
         surfaceContainerHighest: ReallyColors
             .slateMedium, // Replaces static light gray fills for dark mode
       ),

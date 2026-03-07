@@ -9,7 +9,6 @@ import 'package:really/screens/admin/revenue.dart';
 import 'package:really/screens/admin/user_activities.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
-import 'package:really/utils/images.dart';
 import 'package:really/utils/pricing_calculator.dart';
 
 class AdminHomeScreen extends StatefulWidget {
@@ -60,7 +59,11 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                       backgroundColor:
                           Theme.of(context).colorScheme.surfaceContainerHighest,
                       radius: 20,
-                      child: Image.asset(Images.signOut),
+                      child: Icon(
+                        Icons.logout,
+                        size: 20,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
                     ),
                   ),
                 ],
@@ -84,7 +87,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                       if (jobSnapshot.hasData) {
                         for (var doc in jobSnapshot.data!.docs) {
                           final data = doc.data() as Map<String, dynamic>;
-                          final price = (data['servicePrice'] ?? 0).toDouble();
+                          final price = toDouble(data['servicePrice']);
                           final isMyAlly = data['isMyAlly'] ?? false;
 
                           totalRevenue += price;
@@ -222,7 +225,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
+                color: Theme.of(context).shadowColor.withValues(alpha: 0.03),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),

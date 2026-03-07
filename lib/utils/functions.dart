@@ -5,7 +5,6 @@ import 'package:really/screens/broker/bottom%20tabs/broker_buttom_tabs.dart';
 import 'package:really/screens/onboarding/splash_screen.dart';
 import 'package:really/screens/ally/bottom%20tabs/ally_buttom_tabs.dart';
 import 'package:really/screens/sign_wrangler/bottom%20tabs/sign_wrangler_buttom_tabs.dart';
-import 'package:really/utils/really_colors.dart';
 
 openNewScreen(BuildContext context, Widget screenName) {
   Navigator.push(
@@ -53,7 +52,7 @@ Future<void> showSignOutDialog(
     context: context,
     builder: (BuildContext context) {
       return AlertDialog(
-        backgroundColor: ReallyColors.lightGray4,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
         ),
@@ -61,12 +60,13 @@ Future<void> showSignOutDialog(
           "Sign Out",
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
-        content: const Text(
+        content: Text(
           "Are you sure you want to sign out?",
           style: TextStyle(
-              fontSize: 14,
-              color: ReallyColors.semiTransparent2,
-              fontWeight: FontWeight.bold),
+            fontSize: 14,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w500,
+          ),
         ),
         actions: [
           TextButton(
