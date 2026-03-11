@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/input_field.dart';
+import 'package:really/components/primary/message_dialog.dart';
 import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/text_validator.dart';
 
@@ -103,6 +104,12 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     }
     EasyLoading.show();
     await auth.sendPasswordResetEmail(email: emailController.text);
-    EasyLoading.showSuccess("Check email for reset password instructions");
+    EasyLoading.dismiss();
+    if (!mounted) return;
+    showMessageDialog(
+      context: context,
+      title: "Email Sent",
+      message: "Please check your email for reset password instructions.",
+    );
   }
 }

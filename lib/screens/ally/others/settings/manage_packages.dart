@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/input_field.dart';
+import 'package:really/components/primary/message_dialog.dart';
 import 'package:really/utils/really_colors.dart';
 
 class ManagePackagesScreen extends StatefulWidget {
@@ -118,36 +119,67 @@ class _ManagePackagesScreenState extends State<ManagePackagesScreen> {
     showDialog(
       context: context,
       builder: (context) {
-        return AlertDialog(
-          title: const Text("Add Package"),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              InputField(
-                hintText: "Category (e.g. MLS Photos)",
-                controller: categoryController,
-                fieldName: "Package Category",
-              ),
-              const SizedBox(height: 10),
-              InputField(
-                hintText: "Price",
-                controller: priceController,
-                keyboardType: TextInputType.number,
-                fieldName: "Package Price",
-              ),
-            ],
+        return Dialog(
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  "Add Package",
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 20),
+                InputField(
+                  hintText: "Category (e.g. MLS Photos)",
+                  controller: categoryController,
+                  fieldName: "Package Category",
+                ),
+                const SizedBox(height: 10),
+                InputField(
+                  hintText: "Price",
+                  controller: priceController,
+                  keyboardType: TextInputType.number,
+                  fieldName: "Package Price",
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text("Cancel"),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: ReallyColors.primaryOrange,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                        onPressed: () => _savePackage(
+                            categoryController.text, priceController.text),
+                        child: const Text("Add Package",
+                            style: TextStyle(fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text("Cancel"),
-            ),
-            ElevatedButton(
-              onPressed: () =>
-                  _savePackage(categoryController.text, priceController.text),
-              child: const Text("Add"),
-            ),
-          ],
         );
       },
     );

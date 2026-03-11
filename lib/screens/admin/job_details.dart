@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:really/components/primary/profile_image.dart';
+import 'package:really/components/primary/message_dialog.dart';
 import 'package:really/utils/pricing_calculator.dart';
 import 'package:really/utils/images.dart';
 import 'package:really/utils/functions.dart';
@@ -283,46 +284,34 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
     );
   }
 
-  void _handlePayout(double price, bool isMyAlly, bool needsSignService) {
-    showDialog(
+  void _handlePayout(double price, bool isMyAlly, bool needsSignService) async {
+    final confirmed = await showMessageDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text("Confirm Payout"),
-        content: Text(
-            "This will trigger a multi-party payout (incorporating fees and service deductions) for job \$${price.toStringAsFixed(2)}. This action cannot be undone."),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text("Cancel")),
-          ElevatedButton(
-            onPressed: () async {
-              final nav = Navigator.of(ctx);
-              EasyLoading.show(status: 'Processing payout...');
-              try {
-                final double payoutAmount =
-                    PricingCalculator.calculateAllyPayout(price, isMyAlly,
-                        includeSignService: needsSignService);
-
-                await _firestore
-                    .collection('bookings')
-                    .doc(widget.bookingId)
-                    .update({
-                  'status': 'Completed',
-                  'paymentStatus': 'Paid',
-                  'payoutAmount': payoutAmount,
-                  'completedAt': FieldValue.serverTimestamp(),
-                });
-                nav.pop();
-                EasyLoading.showSuccess(
-                    'Payout sequence initiated via Stripe.');
-              } catch (e) {
-                EasyLoading.showError('Error processing payout.');
-              }
-            },
-            child: const Text("Confirm & Send"),
-          ),
-        ],
-      ),
+      title: "Confirm Payout",
+      message:
+          "This will trigger a multi-party payout (incorporating fees and service deductions) for job \$${price.toStringAsFixed(2)}. This action cannot be undone.",
+      isConfirmation: true,
+      buttonText: "Confirm & Send",
     );
+
+    if (confirmed == true) {
+      EasyLoading.show(status: 'Processing payout...');
+      try {
+        final double payoutAmount = PricingCalculator.calculateAllyPayout(
+            price, isMyAlly,
+            includeSignService: needsSignService);
+
+        await _firestore.collection('bookings').doc(widget.bookingId).update({
+          'status': 'Completed',
+          'paymentStatus': 'Paid',
+          'payoutAmount': payoutAmount,
+          'completedAt': FieldValue.serverTimestamp(),
+        });
+        EasyLoading.showSuccess('Payout sequence initiated via Stripe.');
+      } catch (e) {
+        EasyLoading.showError('Error processing payout.');
+      }
+    }
   }
 
   Widget _buildUserCard(String name, String imagePath, String subtitle,

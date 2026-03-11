@@ -17,6 +17,7 @@ import 'package:really/screens/ally/bottom%20tabs/ally_buttom_tabs.dart';
 import 'package:really/screens/sign_wrangler/bottom%20tabs/sign_wrangler_buttom_tabs.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/images.dart';
+import 'package:really/components/primary/message_dialog.dart';
 import 'package:really/utils/text_validator.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -208,7 +209,15 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!userDoc.exists) {
         await auth.signOut();
         await GoogleSignIn().signOut();
-        EasyLoading.showError("Account not found. Please sign up first.");
+        EasyLoading.dismiss();
+        if (!context.mounted) return;
+        showMessageDialog(
+          context: context,
+          title: "Account Not Found",
+          message:
+              "We couldn't find an account associated with this Google profile. Please sign up first.",
+          isError: true,
+        );
         return;
       }
 

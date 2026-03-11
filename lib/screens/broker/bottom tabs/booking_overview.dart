@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
+import 'package:really/components/primary/message_dialog.dart';
 import 'package:really/components/secondary/for-broker/bookings_card.dart';
 import 'package:really/utils/really_colors.dart';
 
@@ -279,42 +280,33 @@ class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
     );
   }
 
-  void _showSaveAllyDialog(BuildContext context, String freelancerId) {
-    showDialog(
+  void _showSaveAllyDialog(BuildContext context, String freelancerId) async {
+    final confirmed = await showMessageDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text("Save as My Ally?"),
-        content: const Text(
-            "Would you like to save this Ally to your team? You'll pay lower fees (10% vs 20%) on future bookings with them."),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text("No"),
-          ),
-          TextButton(
-            onPressed: () async {
-              final uid = FirebaseAuth.instance.currentUser?.uid;
-              if (uid != null) {
-                await FirebaseFirestore.instance
-                    .collection("users")
-                    .doc(uid)
-                    .collection("saved_allies")
-                    .doc(freelancerId)
-                    .set({
-                  "savedAt": FieldValue.serverTimestamp(),
-                  "allyId": freelancerId,
-                });
-              }
-              if (context.mounted) {
-                Navigator.pop(ctx);
-                ScaffoldMessenger.of(context)
-                    .showSnackBar(const SnackBar(content: Text("Ally Saved!")));
-              }
-            },
-            child: const Text("Yes, Save Ally"),
-          ),
-        ],
-      ),
+      title: "Save as My Ally?",
+      message:
+          "Would you like to save this Ally to your team? You'll pay lower fees (10% vs 20%) on future bookings with them.",
+      isConfirmation: true,
+      buttonText: "Yes, Save Ally",
     );
+
+    if (confirmed == true) {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid != null) {
+        await FirebaseFirestore.instance
+            .collection("users")
+            .doc(uid)
+            .collection("saved_allies")
+            .doc(freelancerId)
+            .set({
+          "savedAt": FieldValue.serverTimestamp(),
+          "allyId": freelancerId,
+        });
+      }
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text("Ally Saved!")));
+      }
+    }
   }
 }

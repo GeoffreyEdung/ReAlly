@@ -11,6 +11,7 @@ import 'package:really/components/primary/input_field.dart';
 import 'package:really/components/constants/user_type.dart';
 import 'package:really/screens/onboarding/email_verification_screen.dart';
 import 'package:really/utils/app_provider.dart';
+import 'package:really/components/primary/message_dialog.dart';
 import 'package:really/utils/images.dart';
 import 'package:really/utils/sanitizer.dart';
 import 'package:really/utils/text_validator.dart';
@@ -232,7 +233,14 @@ class _SignupScreenState extends State<SignupScreen> {
         EasyLoading.showError("Please select a role before signing up");
       }
     } catch (e) {
-      EasyLoading.showError("Google sign up failed");
+      EasyLoading.dismiss();
+      if (!mounted) return;
+      showMessageDialog(
+        context: context,
+        title: "Sign Up Failed",
+        message: "Something went wrong during Google sign up. Please try again.",
+        isError: true,
+      );
     }
   }
 

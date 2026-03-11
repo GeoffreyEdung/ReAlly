@@ -19,7 +19,6 @@ import 'package:really/screens/sign_wrangler/bottom%20tabs/sign_wrangler_buttom_
 import 'package:really/utils/app_provider.dart';
 import 'package:really/services/notification_service.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:really/utils/pricing_calculator.dart';
