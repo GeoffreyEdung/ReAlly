@@ -71,25 +71,6 @@ class _SelectPropertyScreenState extends State<SelectProperty> {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            // const SizedBox(height: 30),
-
-            // Search field
-            // Container(
-            //   padding: const EdgeInsets.symmetric(horizontal: 12),
-            //   decoration: BoxDecoration(
-            //     color: ReallyColors.lightGray4,
-            //     border: Border.all(color: ReallyColors.softBlueGrey, width: 0.5),
-            //     borderRadius: BorderRadius.circular(12),
-            //   ),
-            //   child: TextField(
-            //     controller: searchController,
-            //     decoration: InputDecoration(
-            //       hintText: "Search",
-            //       border: InputBorder.none,
-            //       icon: Icon(Icons.search)
-            //     ),
-            //   ),
-            // ),
             const SizedBox(height: 30),
             Expanded(
               child: ListView.builder(

@@ -212,9 +212,27 @@ class _HomeRouterState extends State<_HomeRouter> {
             return const AdminHomeScreen();
           case UserType.adSalesRep:
             return const Scaffold(
-                body: Center(child: Text("Ad Sales Portal (Coming Soon)")));
+              body: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.business_center_outlined, size: 64, color: Colors.grey),
+                    SizedBox(height: 16),
+                    Text(
+                      "Ad Sales Portal",
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                    ),
+                    SizedBox(height: 8),
+                    Text(
+                      "This section is currently under maintenance.",
+                      style: TextStyle(color: Colors.grey),
+                    ),
+                  ],
+                ),
+              ),
+            );
           default:
-            return LoginScreen();
+            return const LoginScreen();
         }
       },
     );

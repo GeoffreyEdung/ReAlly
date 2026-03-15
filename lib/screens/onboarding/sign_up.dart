@@ -124,7 +124,7 @@ class _SignupScreenState extends State<SignupScreen> {
                             children: [
                               TextSpan(
                                 text:
-                                    "Creating an account on really means you have agreed to\nour ",
+                                    "Creating an account on ReAlly means you have agreed to\nour ",
                                 style: TextStyle(
                                   color: Theme.of(context)
                                       .colorScheme

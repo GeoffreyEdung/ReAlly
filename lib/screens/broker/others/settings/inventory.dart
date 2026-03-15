@@ -167,14 +167,12 @@ class _AddInventorySheetState extends State<AddInventorySheet> {
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) throw Exception("User not logged in");
 
-      // 1. Upload Image
       final ref = FirebaseStorage.instance.ref().child(
           'inventory/${user.uid}/${DateTime.now().millisecondsSinceEpoch}.jpg');
 
       await ref.putFile(_imageFile!);
       final imageUrl = await ref.getDownloadURL();
 
-      // 2. Save to Firestore
       await FirebaseFirestore.instance
           .collection('users')
           .doc(user.uid)

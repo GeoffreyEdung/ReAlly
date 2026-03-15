@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/input_field.dart';
-import 'package:really/components/primary/message_dialog.dart';
 import 'package:really/utils/really_colors.dart';
 
 class ManagePackagesScreen extends StatefulWidget {

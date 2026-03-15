@@ -1,6 +1,5 @@
 class Images {
   static const String logo = 'assets/icons/really.png';
-  static const String facebook = 'assets/icons/facebook.png';
   static const String google = 'assets/icons/google.png';
   static const String profile = 'assets/icons/profile.png';
   static const String signOut = 'assets/icons/sign_out.png';
