@@ -84,27 +84,50 @@ class InboxScreen extends StatelessWidget {
               final otherPartyName =
                   (user?.uid == data['agentId']) ? freelancerName : agentName;
 
+              final isRead = data['isRead'] ?? true;
+              final lastSenderId = data['lastMessageSenderId'] ?? "";
+              final bool hasUnread = !isRead && lastSenderId != user?.uid;
+
               return ListTile(
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                leading: CircleAvatar(
-                  radius: 28,
-                  backgroundColor: ReallyColors.softBlueGrey2,
-                  child: Text(
-                    otherPartyName.isNotEmpty
-                        ? otherPartyName[0].toUpperCase()
-                        : "?",
-                    style: TextStyle(
-                      color: ReallyColors.deepBlue,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
+                leading: Stack(
+                  children: [
+                    CircleAvatar(
+                      radius: 28,
+                      backgroundColor: ReallyColors.softBlueGrey2,
+                      child: Text(
+                        otherPartyName.isNotEmpty
+                            ? otherPartyName[0].toUpperCase()
+                            : "?",
+                        style: TextStyle(
+                          color: ReallyColors.deepBlue,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 18,
+                        ),
+                      ),
                     ),
-                  ),
+                    if (hasUnread)
+                      Positioned(
+                        right: 0,
+                        top: 0,
+                        child: Container(
+                          width: 14,
+                          height: 14,
+                          decoration: BoxDecoration(
+                            color: Colors.red,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 2),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
                 title: Text(
                   address,
-                  style: const TextStyle(
-                      fontWeight: FontWeight.bold, fontSize: 15),
+                  style: TextStyle(
+                      fontWeight: hasUnread ? FontWeight.w900 : FontWeight.bold,
+                      fontSize: 15),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -114,7 +137,10 @@ class InboxScreen extends StatelessWidget {
                     "$otherPartyName: $lastMessage",
                     style: TextStyle(
                       fontSize: 13,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      color: hasUnread
+                          ? Theme.of(context).colorScheme.onSurface
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontWeight: hasUnread ? FontWeight.w600 : FontWeight.normal,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

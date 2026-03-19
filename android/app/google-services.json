@@ -9,7 +9,7 @@
       "client_info": {
         "mobilesdk_app_id": "1:727648552961:android:076f451e048b8e3ec61800",
         "android_client_info": {
-          "package_name": "com.example.really"
+          "package_name": "com.re_ally.app"
         }
       },
       "oauth_client": [
@@ -17,7 +17,7 @@
           "client_id": "727648552961-baftj6v4l7l0k562d1t0vovgvobnasss.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
-            "package_name": "com.example.really",
+            "package_name": "com.re_ally.app",
             "certificate_hash": "7c13256c820fa3b356f8f2b394acadca21ec4044"
           }
         },
@@ -42,7 +42,7 @@
               "client_id": "727648552961-bk68aei8appd1h0le8tqhr5rucdv7fim.apps.googleusercontent.com",
               "client_type": 2,
               "ios_info": {
-                "bundle_id": "com.example.really"
+                "bundle_id": "com.re_ally.app"
               }
             }
           ]

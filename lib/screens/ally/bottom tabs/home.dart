@@ -10,6 +10,8 @@ import 'package:really/screens/ally/others/home/notification.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
+import 'package:really/components/primary/ad_banner.dart';
+import 'package:really/screens/common/inbox_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -56,31 +58,48 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ],
                   ),
-                  InkWell(
-                    onTap: () {
-                      openNewScreen(
-                          context, const FreelancerBookingOverviewScreen());
-                    },
-                    child: CircleAvatar(
-                      backgroundColor:
-                          Theme.of(context).colorScheme.surfaceContainerHighest,
-                      radius: 20,
-                      child: const Icon(Icons.calendar_month_outlined,
-                          color: ReallyColors.semiTransparent2),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  InkWell(
-                    onTap: () {
-                      openNewScreen(context, NotificationScreen());
-                    },
-                    child: CircleAvatar(
-                      backgroundColor:
-                          Theme.of(context).colorScheme.surfaceContainerHighest,
-                      radius: 20,
-                      child: const Icon(Icons.notifications_none,
-                          color: ReallyColors.semiTransparent2),
-                    ),
+                  Row(
+                    children: [
+                      InkWell(
+                        onTap: () {
+                          openNewScreen(
+                              context, const FreelancerBookingOverviewScreen());
+                        },
+                        child: CircleAvatar(
+                          backgroundColor:
+                              Theme.of(context).colorScheme.surfaceContainerHighest,
+                          radius: 20,
+                          child: const Icon(Icons.calendar_month_outlined,
+                              color: ReallyColors.semiTransparent2),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      InkWell(
+                        onTap: () {
+                          openNewScreen(context, const InboxScreen());
+                        },
+                        child: CircleAvatar(
+                          backgroundColor:
+                              Theme.of(context).colorScheme.surfaceContainerHighest,
+                          radius: 20,
+                          child: const Icon(Icons.chat_bubble_outline,
+                              color: ReallyColors.semiTransparent2, size: 20),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      InkWell(
+                        onTap: () {
+                          openNewScreen(context, NotificationScreen());
+                        },
+                        child: CircleAvatar(
+                          backgroundColor:
+                              Theme.of(context).colorScheme.surfaceContainerHighest,
+                          radius: 20,
+                          child: const Icon(Icons.notifications_none,
+                              color: ReallyColors.semiTransparent2),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -189,6 +208,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   },
                 ),
               ),
+              const SizedBox(height: 10),
+              const AdBanner(),
             ],
           ),
         ),

@@ -13,7 +13,7 @@ class ChatService {
         .snapshots();
   }
 
-  /// Sends a message to a specific booking's chat room
+  /// Sends a text message
   Future<void> sendMessage(
       String bookingId, String senderId, String senderName, String text) async {
     if (text.trim().isEmpty) return;
@@ -26,13 +26,54 @@ class ChatService {
       'senderId': senderId,
       'senderName': senderName,
       'text': text,
+      'type': 'text',
       'timestamp': FieldValue.serverTimestamp(),
     });
 
-    // Update the last message preview on the booking document
-    await _firestore.collection('bookings').doc(bookingId).update({
-      'lastMessage': text,
-      'lastMessageTime': FieldValue.serverTimestamp(),
+    await _updateBookingPreview(bookingId, text, senderId);
+  }
+
+  /// Sends an image message
+  Future<void> sendImage(
+      String bookingId, String senderId, String senderName, String imageUrl) async {
+    
+    await _firestore
+        .collection('bookings')
+        .doc(bookingId)
+        .collection('messages')
+        .add({
+      'senderId': senderId,
+      'senderName': senderName,
+      'imageUrl': imageUrl,
+      'type': 'image',
+      'timestamp': FieldValue.serverTimestamp(),
     });
+
+    await _updateBookingPreview(bookingId, '📷 Image', senderId);
+  }
+
+  Future<void> _updateBookingPreview(String bookingId, String previewText, String senderId) async {
+    await _firestore.collection('bookings').doc(bookingId).update({
+      'lastMessage': previewText,
+      'lastMessageTime': FieldValue.serverTimestamp(),
+      'lastMessageSenderId': senderId,
+      'isRead': false,
+    });
+  }
+
+  /// Marks a chat as read if the current user is not the sender of the last message
+  Future<void> markAsRead(String bookingId, String currentUserId) async {
+    final doc = await _firestore.collection('bookings').doc(bookingId).get();
+    if (doc.exists) {
+      final data = doc.data() as Map<String, dynamic>;
+      final lastSenderId = data['lastMessageSenderId'];
+      final isRead = data['isRead'] ?? true;
+      
+      if (!isRead && lastSenderId != currentUserId) {
+        await _firestore.collection('bookings').doc(bookingId).update({
+          'isRead': true,
+        });
+      }
+    }
   }
 }

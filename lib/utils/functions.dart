@@ -5,6 +5,7 @@ import 'package:really/screens/broker/bottom%20tabs/broker_buttom_tabs.dart';
 import 'package:really/screens/onboarding/splash_screen.dart';
 import 'package:really/screens/ally/bottom%20tabs/ally_buttom_tabs.dart';
 import 'package:really/screens/sign_wrangler/bottom%20tabs/sign_wrangler_buttom_tabs.dart';
+import 'package:really/screens/ad_rep/bottom%20tabs/ad_rep_bottom_tabs.dart';
 import 'package:really/components/primary/message_dialog.dart';
 
 openNewScreen(BuildContext context, Widget screenName) {
@@ -42,6 +43,14 @@ void openSignWranglerBottomTabsScreen(BuildContext context) {
   Navigator.pushAndRemoveUntil(
     context,
     MaterialPageRoute(builder: (_) => SignWranglerBottomTabsScreen()),
+    (Route<dynamic> route) => false,
+  );
+}
+
+void openAdRepBottomTabsScreen(BuildContext context) {
+  Navigator.pushAndRemoveUntil(
+    context,
+    MaterialPageRoute(builder: (_) => const AdRepBottomTabsScreen()),
     (Route<dynamic> route) => false,
   );
 }

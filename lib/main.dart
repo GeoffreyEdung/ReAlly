@@ -16,6 +16,7 @@ import 'package:really/screens/onboarding/compliance_screen.dart';
 import 'package:really/utils/app_theme.dart';
 import 'package:really/components/constants/compliance_agreements.dart';
 import 'package:really/screens/sign_wrangler/bottom%20tabs/sign_wrangler_buttom_tabs.dart';
+import 'package:really/screens/ad_rep/bottom%20tabs/ad_rep_bottom_tabs.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/services/notification_service.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -211,26 +212,7 @@ class _HomeRouterState extends State<_HomeRouter> {
           case UserType.admin:
             return const AdminHomeScreen();
           case UserType.adSalesRep:
-            return const Scaffold(
-              body: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.business_center_outlined, size: 64, color: Colors.grey),
-                    SizedBox(height: 16),
-                    Text(
-                      "Ad Sales Portal",
-                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                    ),
-                    SizedBox(height: 8),
-                    Text(
-                      "This section is currently under maintenance.",
-                      style: TextStyle(color: Colors.grey),
-                    ),
-                  ],
-                ),
-              ),
-            );
+            return const AdRepBottomTabsScreen();
           default:
             return const LoginScreen();
         }

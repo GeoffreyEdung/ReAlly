@@ -36,6 +36,12 @@ class SelectRoleDialog extends StatelessWidget {
                 selectRole(context, UserType.signWrangler);
               },
             ),
+            RoleOptionsBox(
+              boxText: "Ad Sales Rep",
+              onTap: () {
+                selectRole(context, UserType.adSalesRep);
+              },
+            ),
             // if (isLogin) RoleOptionsBox(boxText: "Admin", onTap: onTap),
           ],
         ),
