@@ -29,6 +29,7 @@ class InboxScreen extends StatelessWidget {
                 Filter('freelancerId', isEqualTo: user?.uid),
               ),
             )
+            .orderBy('lastMessageTime', descending: true)
             .snapshots(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -39,21 +40,7 @@ class InboxScreen extends StatelessWidget {
             return Center(child: Text("Error: ${snapshot.error}"));
           }
 
-          final docs = snapshot.data?.docs.toList() ?? [];
-
-          // Sort locally by lastMessageTime to avoid complex Firestore index requirements
-          docs.sort((a, b) {
-            final aData = a.data() as Map<String, dynamic>;
-            final bData = b.data() as Map<String, dynamic>;
-            final aTime = aData['lastMessageTime'] as Timestamp?;
-            final bTime = bData['lastMessageTime'] as Timestamp?;
-            
-            if (aTime == null && bTime == null) return 0;
-            if (aTime == null) return 1;
-            if (bTime == null) return -1;
-            
-            return bTime.compareTo(aTime); // descending
-          });
+          final docs = snapshot.data?.docs ?? [];
 
           if (docs.isEmpty) {
             return Center(
