@@ -29,8 +29,11 @@ doc/api/
 .flutter-plugins-dependencies
 .dart_tool/
 
-# IDE files
-.vscode/
+# IDE files - allow launch.json for dart-define config
+!.vscode/
+!.vscode/launch.json
+.vscode/*
+!.vscode/launch.json
 .idea/
 *.iml
 

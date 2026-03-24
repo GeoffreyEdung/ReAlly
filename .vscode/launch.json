@@ -1,0 +1,19 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "ReAlly (Debug)",
+      "request": "launch",
+      "type": "dart",
+      "flutterMode": "debug",
+      "dartDefineFromFile": "dart-defines.env"
+    },
+    {
+      "name": "ReAlly (Release)",
+      "request": "launch",
+      "type": "dart",
+      "flutterMode": "release",
+      "dartDefineFromFile": "dart-defines.env"
+    }
+  ]
+}
