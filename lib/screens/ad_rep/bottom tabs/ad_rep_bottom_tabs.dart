@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:really/screens/ad_rep/dashboard.dart';
-import 'package:really/screens/ally/others/settings/settings.dart';
+import 'package:really/screens/ally/bottom tabs/settings.dart';
 import 'package:really/utils/really_colors.dart';
 
 class AdRepBottomTabsScreen extends StatefulWidget {
@@ -15,7 +15,7 @@ class _AdRepBottomTabsScreenState extends State<AdRepBottomTabsScreen> {
 
   final List<Widget> _screens = [
     const AdRepDashboardScreen(),
-    const SettingsScreen(userRole: "Ad Sales Rep"),
+    const SettingsScreen(),
   ];
 
   @override

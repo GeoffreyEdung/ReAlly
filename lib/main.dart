@@ -40,11 +40,9 @@ void main() async {
 
   await PricingCalculator.initialize();
 
-  Stripe.publishableKey = const String.fromEnvironment(
-    'STRIPE_PUBLISHABLE_KEY',
-    defaultValue:
-        "pk_test_51SspcmR6PF4UxEqkPljwvZRZTr3H4mNw1IJGlSDOFbZIwISSOMxPOgdPS9VcanzUUeLKjRQkXWrlVpcQEZwzAKuo006kBR4xZ6",
-  );
+  // SECURITY: Key is injected at build time via --dart-define=STRIPE_PUBLISHABLE_KEY=pk_...
+  // Never hardcode keys here. Build will fail safely if not provided.
+  Stripe.publishableKey = const String.fromEnvironment('STRIPE_PUBLISHABLE_KEY');
   await Stripe.instance.applySettings();
 
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);

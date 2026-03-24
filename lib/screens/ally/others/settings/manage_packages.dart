@@ -203,10 +203,9 @@ class _ManagePackagesScreenState extends State<ManagePackagesScreen> {
           {'category': category, 'price': priceVal}
         ])
       });
-      if (context.mounted) {
-        Navigator.pop(context);
-      }
       EasyLoading.showSuccess("Package added");
+      if (!mounted) return;
+      Navigator.pop(context);
     } catch (e) {
       EasyLoading.showError("Failed to save package");
     }
