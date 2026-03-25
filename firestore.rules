@@ -27,6 +27,19 @@ service cloud.firestore {
         request.auth.uid == resource.data.freelancerId || 
         isAdmin()
       );
+
+      // Secure Chat Messages subcollection
+      match /messages/{messageId} {
+        allow read: if request.auth != null && (
+          get(/databases/$(database)/documents/bookings/$(bookingId)).data.agentId == request.auth.uid ||
+          get(/databases/$(database)/documents/bookings/$(bookingId)).data.freelancerId == request.auth.uid ||
+          isAdmin()
+        );
+        allow create: if request.auth != null && (
+          get(/databases/$(database)/documents/bookings/$(bookingId)).data.agentId == request.auth.uid ||
+          get(/databases/$(database)/documents/bookings/$(bookingId)).data.freelancerId == request.auth.uid
+        );
+      }
     }
 
     // Notifications

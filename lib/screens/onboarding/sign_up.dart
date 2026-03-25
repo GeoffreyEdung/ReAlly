@@ -235,11 +235,8 @@ class _SignupScreenState extends State<SignupScreen> {
     } catch (e) {
       EasyLoading.dismiss();
       if (!mounted) return;
-
-      // Capture context reference before any more async gaps
-      final ctx = context;
       showMessageDialog(
-        context: ctx,
+        context: context,
         title: "Sign Up Failed",
         message: "Something went wrong during Google sign up. Please try again.",
         isError: true,

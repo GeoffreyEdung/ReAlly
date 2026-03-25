@@ -133,9 +133,10 @@ export const createStripeCustomer = functions.auth.user().onCreate(async (user) 
       email: user.email,
       metadata: { firebaseUID: user.uid, role: "unknown" },
     });
-    await admin.firestore().collection("users").doc(user.uid).update({
+    // Use set with merge: true to avoid crashes if the document doesn't exist yet
+    await admin.firestore().collection("users").doc(user.uid).set({
       stripeCustomerId: customer.id,
-    });
+    }, { merge: true });
     return customer;
   } catch (error) {
     console.error("Error creating Stripe customer:", error);

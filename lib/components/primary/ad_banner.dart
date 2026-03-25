@@ -17,7 +17,7 @@ class _AdBannerState extends State<AdBanner> {
   Future<void> _launchUrl(String docId, String url) async {
     final Uri uri = Uri.parse(url);
     if (!await launchUrl(uri)) {
-      debugPrint('Could not launch $url');
+      // Log failure silently or handle error
     } else {
       // Increment clicks
       await _firestore.collection('ads').doc(docId).update({

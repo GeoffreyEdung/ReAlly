@@ -16,7 +16,9 @@ class ChatService {
   /// Sends a text message
   Future<void> sendMessage(
       String bookingId, String senderId, String senderName, String text) async {
-    if (text.trim().isEmpty) return;
+    String cleanText = text.trim();
+    if (cleanText.isEmpty) return;
+    if (cleanText.length > 2000) cleanText = cleanText.substring(0, 2000);
 
     await _firestore
         .collection('bookings')
@@ -25,12 +27,12 @@ class ChatService {
         .add({
       'senderId': senderId,
       'senderName': senderName,
-      'text': text,
+      'text': cleanText,
       'type': 'text',
       'timestamp': FieldValue.serverTimestamp(),
     });
 
-    await _updateBookingPreview(bookingId, text, senderId);
+    await _updateBookingPreview(bookingId, cleanText, senderId);
   }
 
   /// Sends an image message
