@@ -234,7 +234,7 @@ class _SignupScreenState extends State<SignupScreen> {
       }
     } catch (e) {
       EasyLoading.dismiss();
-      if (!mounted) return;
+      if (!context.mounted) return;
       showMessageDialog(
         context: context,
         title: "Sign Up Failed",
