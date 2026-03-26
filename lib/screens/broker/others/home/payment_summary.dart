@@ -10,6 +10,7 @@ import 'package:really/components/secondary/for-broker/booking_summary_card.dart
 import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/pricing_calculator.dart';
+import 'package:really/utils/sanitizer.dart';
 
 class PaymentSummaryScreen extends StatefulWidget {
   const PaymentSummaryScreen({super.key});
@@ -133,14 +134,14 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
 
       // 3. CREATE PROPERTY ONLY IF BOOKING MODE IS PROPERTY
       if (provider.bookingMode == "property") {
-        final propertyRef = await firestore.collection("properties").add({
+        final propertyRef = await firestore.collection("properties").add(Sanitizer.sanitizeMap({
           "agentId": user.uid,
           "address": provider.propertyAddress,
           "type": provider.propertyType,
           "squareFootage": provider.propertySquareFootage,
           "description": provider.propertyDescription,
           "createdAt": FieldValue.serverTimestamp(),
-        });
+        }));
 
         propertyId = propertyRef.id;
         provider.propertyId = propertyId;
@@ -163,7 +164,7 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
       );
 
       // 6. CREATE BOOKING (ALWAYS)
-      final bookingRef = await firestore.collection("bookings").add({
+      final bookingRef = await firestore.collection("bookings").add(Sanitizer.sanitizeMap({
         "agentId": user.uid,
         "agentName": provider.userName,
         "freelancerType": provider.freelancerType,
@@ -182,7 +183,11 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
         "isMyAlly": provider.isMyAlly,
         "needsSignService": provider.needsSignService,
         "createdAt": FieldValue.serverTimestamp(),
-      });
+        "lastMessage": "Payment confirmed. Booking initiated.",
+        "lastMessageTime": FieldValue.serverTimestamp(),
+        "lastMessageSenderId": "system",
+        "isRead": true,
+      }));
 
       provider.setBookingId(bookingRef.id);
 

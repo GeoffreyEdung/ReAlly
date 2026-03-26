@@ -8,6 +8,7 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/screens/broker/inventory/inventory_map.dart';
 import 'package:really/utils/really_colors.dart';
+import 'package:really/utils/sanitizer.dart';
 
 class InventoryScreen extends StatefulWidget {
   const InventoryScreen({super.key});
@@ -222,12 +223,12 @@ class _AddInventorySheetState extends State<AddInventorySheet> {
           .collection('users')
           .doc(user.uid)
           .collection('inventory')
-          .add({
-        'name': _nameController.text.trim(),
+          .add(Sanitizer.sanitizeMap({
+        'name': _nameController.text,
         'type': _selectedType,
         'imageUrl': imageUrl,
         'createdAt': FieldValue.serverTimestamp(),
-      });
+      }));
 
       if (mounted) {
         Navigator.pop(context);

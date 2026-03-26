@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:really/utils/sanitizer.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:really/screens/broker/bottom%20tabs/broker_buttom_tabs.dart';
@@ -83,15 +84,15 @@ Future<void> sendNotification({
   String? type,
   String? bookingId,
 }) async {
-  await FirebaseFirestore.instance.collection('notifications').add({
+  await FirebaseFirestore.instance.collection('notifications').add(Sanitizer.sanitizeMap({
     'userId': userId,
-    'title': title.trim(),
-    'message': message.trim(),
+    'title': title,
+    'body': message,
     'type': type ?? 'info',
-    'bookingId': bookingId,
+    'relatedId': bookingId,
     'createdAt': FieldValue.serverTimestamp(),
-    'read': false,
-  });
+    'isRead': false,
+  }));
 }
 
 double toDouble(dynamic value) {

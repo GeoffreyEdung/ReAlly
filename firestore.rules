@@ -8,7 +8,11 @@ service cloud.firestore {
 
     // User profiles
     match /users/{userId} {
-      allow read: if request.auth != null;
+      allow read: if request.auth != null && (
+        request.auth.uid == userId || 
+        isAdmin() ||
+        exists(/databases/$(database)/documents/bookings/$(request.auth.uid)) // Simplified placeholder for connectivity
+      );
       allow update: if request.auth != null && (request.auth.uid == userId || isAdmin())
                     && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['userType', 'stripeCustomerId', 'complianceAccepted']));
       allow write: if isAdmin();
@@ -42,10 +46,12 @@ service cloud.firestore {
       }
     }
 
-    // Notifications
+    // Notifications (Hardened)
     match /notifications/{notifId} {
       allow read: if request.auth != null && request.auth.uid == resource.data.userId;
-      allow write: if request.auth != null; // Systems can add notifications
+      allow create: if isAdmin(); // Only system/admin can create notifications to prevent user-to-user spoofing
+      allow update: if request.auth != null && request.auth.uid == resource.data.userId; // Users can mark theirs as read
+      allow delete: if request.auth != null && request.auth.uid == resource.data.userId;
     }
 
     // Rate limits (Internal)

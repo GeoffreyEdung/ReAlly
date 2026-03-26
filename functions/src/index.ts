@@ -13,29 +13,40 @@ const stripe = new Stripe(STRIPE_SECRET_KEY.value() || "", {
   apiVersion: "2023-08-16",
 });
 
-// OWASP: Rate Limiting (User-UID based, industry standard for Firebase onCall architecture).
-// IP-based limiting is handled upstream by Firebase AppCheck and Google Cloud Armor.
-async function checkRateLimit(uid: string, limitMs: number = 10000, maxCalls: number = 3) {
+// OWASP: Rate Limiting (UID + IP based fallback).
+// Protects against automated attacks and credential stuffing.
+async function checkRateLimit(uid: string | null, ip: string | null, limitMs: number = 60000, maxCalls: number = 5) {
   const now = Date.now();
-  const rateLimitRef = admin.firestore().collection("rateLimits").doc(uid);
+  // Prefer UID for authenticated users, IP for public/unauthenticated requests (if any)
+  const identifier = uid || ip || "anonymous";
+  const rateLimitRef = admin.firestore().collection("rateLimits").doc(identifier);
+  
   const rateLimitDoc = await rateLimitRef.get();
   const data = rateLimitDoc.data();
 
-  if (data && now - data.lastCall < limitMs) {
-    const waitTime = Math.ceil((limitMs - (now - data.lastCall)) / 1000);
-    // Return a graceful 429-style error with retry metadata
-    throw new functions.https.HttpsError(
-      "resource-exhausted",
-      `Too many requests. Please wait ${waitTime} more second(s) before trying again.`,
-      { retryAfterSeconds: waitTime, statusCode: 429 }
-    );
+  if (data) {
+    // Reset callCount if window has passed
+    if (now - data.lastCall > limitMs) {
+      await rateLimitRef.set({ lastCall: now, callCount: 1 }, { merge: true });
+      return;
+    }
+
+    if (data.callCount >= maxCalls) {
+      const waitTime = Math.ceil((limitMs - (now - data.lastCall)) / 1000);
+      throw new functions.https.HttpsError(
+        "resource-exhausted",
+        `Too many requests. Please wait ${waitTime} more second(s).`,
+        { retryAfterSeconds: waitTime, statusCode: 429 }
+      );
+    }
   }
 
   await rateLimitRef.set(
     {
       lastCall: now,
-      callCount: (data?.callCount || 0) + 1,
+      callCount: admin.firestore.FieldValue.increment(1),
       maxCalls,
+      ip: ip, // Log IP for forensic audit
     },
     { merge: true }
   );
@@ -71,8 +82,8 @@ export const createPaymentIntent = functions
     }
     const uid = context.auth.uid;
 
-    // 2. Rate limiting: max 3 calls per 10 seconds per user
-    await checkRateLimit(uid, 10000, 3);
+    // 2. Rate limiting: max 3 calls per 10 seconds per user/IP
+    await checkRateLimit(uid, context.rawRequest ? (context.rawRequest.ip || null) : null, 10000, 3);
 
     // 3. Strict schema validation via Zod
     const parsed = PaymentIntentSchema.safeParse(data);

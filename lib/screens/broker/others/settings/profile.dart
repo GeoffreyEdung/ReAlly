@@ -9,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/input_field.dart';
 import 'package:really/components/primary/profile_image.dart';
+import 'package:really/utils/sanitizer.dart';
 import 'package:really/utils/text_validator.dart';
 
 class AgentsProfileScreen extends StatefulWidget {
@@ -25,6 +26,8 @@ class _AgentsProfileScreenState extends State<AgentsProfileScreen> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController fullNameController = TextEditingController();
   late TextEditingController emailController = TextEditingController();
+  late TextEditingController addressController = TextEditingController();
+  late TextEditingController phoneController = TextEditingController();
 
   File? _image;
   String? photoURL;
@@ -43,6 +46,8 @@ class _AgentsProfileScreenState extends State<AgentsProfileScreen> {
     EasyLoading.dismiss();
     fullNameController.text = userInfo!["fullName"] ?? "";
     emailController.text = userInfo["email"] ?? "";
+    addressController.text = userInfo["address"] ?? "";
+    phoneController.text = userInfo["phone"] ?? "";
     photoURL = userInfo["photoURL"];
     setState(() {});
   }
@@ -51,6 +56,8 @@ class _AgentsProfileScreenState extends State<AgentsProfileScreen> {
   void dispose() {
     fullNameController.dispose();
     emailController.dispose();
+    addressController.dispose();
+    phoneController.dispose();
     super.dispose();
   }
 
@@ -80,6 +87,15 @@ class _AgentsProfileScreenState extends State<AgentsProfileScreen> {
                   controller: emailController,
                   fieldName: 'Email',
                   validator: (_) => null,
+                ),
+                InputField(
+                  controller: addressController,
+                  fieldName: 'Address',
+                ),
+                InputField(
+                  controller: phoneController,
+                  fieldName: 'Phone',
+                  keyboardType: TextInputType.phone,
                 ),
                 const SizedBox(height: 30),
                 Center(
@@ -134,7 +150,10 @@ class _AgentsProfileScreenState extends State<AgentsProfileScreen> {
   void saveProfile() async {
     EasyLoading.show();
 
-    if (isInValid(fullNameController) || isInValid(emailController)) {
+    if (isInValid(fullNameController) ||
+        isInValid(emailController) ||
+        isInValid(addressController) ||
+        isInValid(phoneController)) {
       EasyLoading.showError("Please complete all fields");
       return;
     }
@@ -152,11 +171,13 @@ class _AgentsProfileScreenState extends State<AgentsProfileScreen> {
         photoURL = await profileRef.getDownloadURL();
       }
 
-      await firestore.collection("users").doc(userId).update({
-        "fullName": fullNameController.text.trim(),
-        "email": emailController.text.trim(),
+      await firestore.collection("users").doc(userId).update(Sanitizer.sanitizeMap({
+        "fullName": fullNameController.text,
+        "email": emailController.text.toLowerCase(),
+        "address": addressController.text,
+        "phone": phoneController.text,
         "photoURL": photoURL,
-      });
+      }));
 
       EasyLoading.showSuccess("Your information has been updated");
       setState(() {
