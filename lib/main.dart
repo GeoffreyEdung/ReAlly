@@ -42,7 +42,15 @@ void main() async {
 
   // SECURITY: Key is injected at build time via --dart-define=STRIPE_PUBLISHABLE_KEY=pk_...
   // Never hardcode keys here. Build will fail safely if not provided.
-  Stripe.publishableKey = const String.fromEnvironment('STRIPE_PUBLISHABLE_KEY');
+  const String stripeKey = String.fromEnvironment('STRIPE_PUBLISHABLE_KEY');
+  
+  if (stripeKey.isEmpty) {
+    debugPrint('❌ ERROR: STRIPE_PUBLISHABLE_KEY is missing!');
+    debugPrint('Ensure you are running with: --dart-define-from-file=dart-defines.env');
+    debugPrint('Or use the "ReAlly (Debug)" launch configuration in VSCode.');
+  }
+
+  Stripe.publishableKey = stripeKey;
   await Stripe.instance.applySettings();
 
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);

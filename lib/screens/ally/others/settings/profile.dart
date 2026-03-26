@@ -13,6 +13,7 @@ import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/sanitizer.dart';
 import 'package:really/utils/text_validator.dart';
+import 'package:really/utils/location_service.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
 class PhotographerProfileScreen extends StatefulWidget {
@@ -34,6 +35,10 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
   final TextEditingController aboutController = TextEditingController();
   final TextEditingController priceController = TextEditingController();
   final TextEditingController customCategoryController =
+      TextEditingController();
+  final TextEditingController serviceAddressController =
+      TextEditingController();
+  final TextEditingController serviceRadiusController =
       TextEditingController();
 
   final List<String> selectedTags = [];
@@ -64,6 +69,8 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
           .addAll(List<String>.from(userInfo["customCategories"] ?? []));
       portfolioURLs = List<String>.from(userInfo["portfolio"] ?? []);
       photoURL = userInfo["photoURL"];
+      serviceAddressController.text = userInfo["serviceAddress"] ?? "";
+      serviceRadiusController.text = userInfo["serviceRadius"]?.toString() ?? "25";
       packages.clear();
       packages
           .addAll(List<Map<String, dynamic>>.from(userInfo["packages"] ?? []));
@@ -279,6 +286,36 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
             ),
 
             const SizedBox(height: 30),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: const Text("Service Area & Distance",
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            ),
+            const SizedBox(height: 10),
+            InputField(
+              controller: serviceAddressController,
+              hintText: "Enter your base city or zip code",
+              fieldName: 'Service Base Address',
+            ),
+            const SizedBox(height: 5),
+            Row(
+              children: [
+                Expanded(
+                  child: InputField(
+                    controller: serviceRadiusController,
+                    hintText: "e.g. 25",
+                    fieldName: 'Service Radius (Miles)',
+                    keyboardType: TextInputType.number,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Padding(
+                  padding: const EdgeInsets.only(top: 25.0),
+                  child: Text("miles", style: TextStyle(color: Colors.grey[600])),
+                ),
+              ],
+            ),
+            const SizedBox(height: 30),
             ActionButton(
               title: "Manage My Packages",
               buttonColor: Colors.transparent,
@@ -318,7 +355,8 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
 
     if (isInValid(fullNameController) ||
         isInValid(aboutController) ||
-        isInValid(priceController)) {
+        isInValid(priceController) ||
+        isInValid(serviceAddressController)) {
       EasyLoading.showError("Please complete all fields");
       return;
     }
@@ -349,6 +387,16 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
         portfolioURLs.add(url);
       }
 
+      // GEOSPATIAL: Geocode service address
+      GeoPoint? serviceLocation;
+      String? geohash;
+      final locationService = LocationService();
+      
+      serviceLocation = await locationService.getCoordinatesFromAddress(serviceAddressController.text);
+      if (serviceLocation != null) {
+        geohash = locationService.getGeohash(serviceLocation.latitude, serviceLocation.longitude);
+      }
+
       final profileData = Sanitizer.sanitizeMap({
         "fullName": fullNameController.text,
         "about": aboutController.text,
@@ -357,6 +405,10 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
         "customCategories": customCategories,
         "portfolio": portfolioURLs,
         "photoURL": photoURL,
+        "serviceAddress": serviceAddressController.text.trim(),
+        "serviceRadius": double.tryParse(serviceRadiusController.text) ?? 25.0,
+        "serviceLocation": serviceLocation,
+        "geohash": geohash,
       });
 
       await firestore.collection("users").doc(userId).update(profileData);

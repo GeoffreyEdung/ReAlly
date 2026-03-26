@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/input_field.dart';
+import 'package:really/utils/sanitizer.dart';
 
 class UploadAdScreen extends StatefulWidget {
   const UploadAdScreen({super.key});
@@ -59,17 +60,17 @@ class _UploadAdScreenState extends State<UploadAdScreen> {
       await ref.putFile(_imageFile!);
       final imageUrl = await ref.getDownloadURL();
 
-      // Save metadata to Firestore
-      await FirebaseFirestore.instance.collection('ads').add({
-        'title': _titleController.text.trim(),
+      // Save metadata to Firestore (Sanitized)
+      await FirebaseFirestore.instance.collection('ads').add(Sanitizer.sanitizeMap({
+        'title': _titleController.text,
         'imageUrl': imageUrl,
-        'destinationUrl': _urlController.text.trim(),
+        'destinationUrl': _urlController.text,
         'clicks': 0,
         'impressions': 0,
         'active': true,
         'ownerId': user.uid,
         'createdAt': FieldValue.serverTimestamp(),
-      });
+      }));
 
       EasyLoading.showSuccess("Ad Published Successfully!");
       if (mounted) Navigator.pop(context);

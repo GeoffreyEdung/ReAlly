@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:really/utils/sanitizer.dart';
 
 class ChatService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -26,8 +27,8 @@ class ChatService {
         .collection('messages')
         .add({
       'senderId': senderId,
-      'senderName': senderName,
-      'text': cleanText,
+      'senderName': Sanitizer.sanitize(senderName),
+      'text': Sanitizer.sanitize(cleanText),
       'type': 'text',
       'timestamp': FieldValue.serverTimestamp(),
     });
@@ -45,7 +46,7 @@ class ChatService {
         .collection('messages')
         .add({
       'senderId': senderId,
-      'senderName': senderName,
+      'senderName': Sanitizer.sanitize(senderName),
       'imageUrl': imageUrl,
       'type': 'image',
       'timestamp': FieldValue.serverTimestamp(),

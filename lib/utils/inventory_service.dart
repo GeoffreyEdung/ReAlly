@@ -1,8 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:really/utils/location_service.dart';
+import 'package:really/utils/sanitizer.dart';
 
 class InventoryService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final LocationService _locationService = LocationService();
 
   // Collection reference
   CollectionReference get _inventory => _firestore.collection('inventory');
@@ -34,6 +37,8 @@ class InventoryService {
           'lastUpdated': FieldValue.serverTimestamp(),
           'assignedTo': null,
           'address': null,
+          'location': null,
+          'geohash': null,
         });
       }
 
@@ -49,24 +54,32 @@ class InventoryService {
     try {
       EasyLoading.show(status: "Checking out...");
 
+      GeoPoint? location;
+      String? geohash;
+
+      if (address != null && address.isNotEmpty) {
+        location = await _locationService.getCoordinatesFromAddress(address);
+        if (location != null) {
+          geohash = _locationService.getGeohash(location.latitude, location.longitude);
+        }
+      }
+
       final doc = await _inventory.doc(qrId).get();
+      final data = {
+        'id': qrId,
+        'status': 'Out',
+        'lastUpdated': FieldValue.serverTimestamp(),
+        'type': qrId.contains('sign') ? 'Sign' : 'Lockbox',
+        'assignedTo': assignedTo,
+        'address': Sanitizer.sanitize(address ?? ''),
+        'location': location,
+        'geohash': geohash,
+      };
+
       if (!doc.exists) {
-        // Create new item if it doesn't exist
-        await _inventory.doc(qrId).set({
-          'id': qrId,
-          'status': 'Out',
-          'lastUpdated': FieldValue.serverTimestamp(),
-          'type': qrId.contains('sign') ? 'Sign' : 'Lockbox',
-          'assignedTo': assignedTo,
-          'address': address,
-        });
+        await _inventory.doc(qrId).set(data);
       } else {
-        await _inventory.doc(qrId).update({
-          'status': 'Out',
-          'lastUpdated': FieldValue.serverTimestamp(),
-          'assignedTo': assignedTo,
-          'address': address,
-        });
+        await _inventory.doc(qrId).update(data);
       }
 
       EasyLoading.showSuccess("Item Checked Out");

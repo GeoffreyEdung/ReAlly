@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:really/screens/broker/bottom%20tabs/billings.dart';
 import 'package:really/screens/broker/bottom%20tabs/booking_overview.dart';
-import 'package:really/screens/broker/bottom%20tabs/home.dart';
-import 'package:really/screens/broker/bottom%20tabs/settings.dart';
+import 'package:really/screens/broker/bottom tabs/home.dart';
+import 'package:really/screens/broker/bottom tabs/settings.dart';
+import 'package:really/screens/common/discovery_screen.dart';
 import 'package:really/utils/really_colors.dart';
 
 class BrokerBottomTabsScreen extends StatefulWidget {
@@ -27,6 +28,7 @@ class _AgentsBottomTabsScreenState extends State<BrokerBottomTabsScreen> {
       HomeScreen(),
       BookingOverviewScreen(),
       BillingsScreen(),
+      DiscoveryScreen(),
       SettingsScreen(),
     ];
   }
@@ -109,9 +111,14 @@ class _AgentsBottomTabsScreenState extends State<BrokerBottomTabsScreen> {
               index: 2,
             ),
             buildNavItem(
+              iconData: Icons.map_outlined,
+              label: 'Discovery',
+              index: 3,
+            ),
+            buildNavItem(
               iconData: Icons.settings_outlined,
               label: 'Settings',
-              index: 3,
+              index: 4,
             ),
           ],
         ),

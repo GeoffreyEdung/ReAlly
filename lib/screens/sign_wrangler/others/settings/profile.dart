@@ -9,6 +9,8 @@ import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/input_field.dart';
 import 'package:really/components/primary/profile_image.dart';
 import 'package:really/utils/text_validator.dart';
+import 'package:really/utils/sanitizer.dart';
+import 'package:really/utils/location_service.dart';
 
 class SignWranglerProfileScreen extends StatefulWidget {
   const SignWranglerProfileScreen({super.key});
@@ -28,6 +30,10 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
   final TextEditingController fullNameController = TextEditingController();
   final TextEditingController aboutController = TextEditingController();
   final TextEditingController priceController = TextEditingController();
+  final TextEditingController serviceAddressController =
+      TextEditingController();
+  final TextEditingController serviceRadiusController =
+      TextEditingController();
 
   List<String> portfolioURLs = [];
   List<File> newPortfolioFiles = [];
@@ -50,6 +56,8 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
       priceController.text = userInfo["servicePrice"] ?? "";
       portfolioURLs = List<String>.from(userInfo["portfolio"] ?? []);
       photoURL = userInfo["photoURL"];
+      serviceAddressController.text = userInfo["serviceAddress"] ?? "";
+      serviceRadiusController.text = userInfo["serviceRadius"]?.toString() ?? "25";
     }
 
     EasyLoading.dismiss();
@@ -127,6 +135,36 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
               ],
             ),
             const SizedBox(height: 30),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: const Text("Service Area & Distance",
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            ),
+            const SizedBox(height: 10),
+            InputField(
+              controller: serviceAddressController,
+              hintText: "Enter your base city or zip code",
+              fieldName: 'Service Base Address',
+            ),
+            const SizedBox(height: 5),
+            Row(
+              children: [
+                Expanded(
+                  child: InputField(
+                    controller: serviceRadiusController,
+                    hintText: "e.g. 25",
+                    fieldName: 'Service Radius (Miles)',
+                    keyboardType: TextInputType.number,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Padding(
+                  padding: const EdgeInsets.only(top: 25.0),
+                  child: Text("miles", style: TextStyle(color: Colors.grey[600])),
+                ),
+              ],
+            ),
+            const SizedBox(height: 30),
             ActionButton(
                 title: "Confirm",
                 onPressed: () {
@@ -155,7 +193,9 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
   void saveProfile() async {
     EasyLoading.show();
 
-    if (isInValid(fullNameController) || isInValid(aboutController)) {
+    if (isInValid(fullNameController) || 
+        isInValid(aboutController) ||
+        isInValid(serviceAddressController)) {
       EasyLoading.showError("Please complete all fields");
       return;
     }
@@ -186,12 +226,26 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
         portfolioURLs.add(url);
       }
 
-      await firestore.collection("users").doc(userId).update({
-        "fullName": fullNameController.text.trim(),
-        "about": aboutController.text.trim(),
+      // GEOSPATIAL: Geocode service address
+      GeoPoint? serviceLocation;
+      String? geohash;
+      final locationService = LocationService();
+      
+      serviceLocation = await locationService.getCoordinatesFromAddress(serviceAddressController.text);
+      if (serviceLocation != null) {
+        geohash = locationService.getGeohash(serviceLocation.latitude, serviceLocation.longitude);
+      }
+
+      await firestore.collection("users").doc(userId).update(Sanitizer.sanitizeMap({
+        "fullName": fullNameController.text,
+        "about": aboutController.text,
         "portfolio": portfolioURLs,
         "photoURL": photoURL,
-      });
+        "serviceAddress": serviceAddressController.text,
+        "serviceRadius": double.tryParse(serviceRadiusController.text) ?? 25.0,
+        "serviceLocation": serviceLocation,
+        "geohash": geohash,
+      }));
 
       EasyLoading.showSuccess("Your information has been updated");
 

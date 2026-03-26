@@ -20,6 +20,7 @@ import 'package:really/utils/functions.dart';
 import 'package:really/utils/images.dart';
 import 'package:really/components/primary/message_dialog.dart';
 import 'package:really/utils/text_validator.dart';
+import 'package:really/utils/sanitizer.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -274,7 +275,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final nav = Navigator.of(context);
 
     try {
-      final email = emailController.text.trim();
+      final email = Sanitizer.sanitize(emailController.text);
       final password = passwordController.text.trim();
 
       await auth.signInWithEmailAndPassword(email: email, password: password);

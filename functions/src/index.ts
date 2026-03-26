@@ -1,13 +1,15 @@
 import * as functions from "firebase-functions";
+import { defineSecret } from "firebase-functions/params";
 import * as admin from "firebase-admin";
 import Stripe from "stripe";
 import { z } from "zod";
 
+const STRIPE_SECRET_KEY = defineSecret("STRIPE_SECRET_KEY");
+
 admin.initializeApp();
 
-// SECURITY: Stripe Secret Key loaded from Firebase environment config only.
-// Set via: firebase functions:config:set stripe.secret="sk_..."
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "", {
+// SECURITY: Stripe Secret Key loaded from Google Cloud Secret Manager.
+const stripe = new Stripe(STRIPE_SECRET_KEY.value() || "", {
   apiVersion: "2023-08-16",
 });
 
@@ -56,7 +58,9 @@ const PaymentIntentSchema = z.object({
  * Creates a Stripe Payment Intent and returns the client secret for the mobile Payment Sheet.
  * Protected by: authentication check, rate limiting (3 req/10s), and Zod schema validation.
  */
-export const createPaymentIntent = functions.https.onCall(
+export const createPaymentIntent = functions
+  .runWith({ secrets: ["STRIPE_SECRET_KEY"] })
+  .https.onCall(
   async (data, context) => {
     // 1. Authentication guard
     if (!context.auth) {
