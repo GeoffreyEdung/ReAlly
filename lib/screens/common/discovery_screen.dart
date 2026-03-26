@@ -18,7 +18,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
   GoogleMapController? _mapController;
   Position? _currentPosition;
   final Set<Marker> _markers = {};
-  double _searchRadius = 25.0; // Miles
+  final double _searchRadius = 25.0; // Miles
   bool _isLoading = false;
 
   @override
@@ -94,7 +94,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
         _markers.addAll(newMarkers);
       });
     } catch (e) {
-      print("Discovery Error: $e");
+      // Handle discovery error silently in production
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }

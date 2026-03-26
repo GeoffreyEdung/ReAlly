@@ -14,7 +14,7 @@ class LocationService {
         return GeoPoint(locations.first.latitude, locations.first.longitude);
       }
     } catch (e) {
-      print("Geocoding Error: $e");
+      // Handle geocoding error silently
     }
     return null;
   }

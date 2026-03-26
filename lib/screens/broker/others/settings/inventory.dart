@@ -60,7 +60,40 @@ class _InventoryScreenState extends State<InventoryScreen> {
           final docs = snapshot.data?.docs ?? [];
 
           if (docs.isEmpty) {
-            return const Center(child: Text("No items in inventory. Add one!"));
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 40),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: ReallyColors.softBlueGrey2.withValues(alpha: 0.5),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.inventory_2_outlined,
+                          size: 48, color: ReallyColors.deepBlue),
+                    ),
+                    const SizedBox(height: 24),
+                    const Text(
+                      "Your Inventory is Empty",
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: ReallyColors.deepBlue,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      "Add your signs, lockboxes, and other gear here to start tracking them on the map.",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.grey, fontSize: 14),
+                    ),
+                  ],
+                ),
+              ),
+            );
           }
 
           return GridView.builder(

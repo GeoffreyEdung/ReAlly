@@ -6,6 +6,7 @@ import 'package:really/screens/sign_wrangler/others/settings/payment_info.dart';
 import 'package:really/screens/sign_wrangler/others/settings/profile.dart';
 import 'package:really/screens/sign_wrangler/others/settings/support.dart';
 import 'package:really/utils/functions.dart';
+import 'package:really/screens/common/others/delete_account.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -78,6 +79,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     }
                   },
                 ),
+              ),
+              SettingsCard(
+                cardText: "Delete Account",
+                icon: Icons.delete_forever_outlined,
+                onPressed: () {
+                  openNewScreen(context, const DeleteAccountScreen());
+                },
+                textColor: Colors.grey,
               ),
               SettingsCard(
                 cardText: "Sign out",

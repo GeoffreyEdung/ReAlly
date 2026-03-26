@@ -15,6 +15,7 @@ import 'package:really/components/primary/message_dialog.dart';
 import 'package:really/utils/images.dart';
 import 'package:really/utils/sanitizer.dart';
 import 'package:really/utils/text_validator.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -140,7 +141,18 @@ class _SignupScreenState extends State<SignupScreen> {
                                   fontSize: 12,
                                 ),
                                 recognizer: TapGestureRecognizer()
-                                  ..onTap = () {},
+                                  ..onTap = () => _launchURL("https://really-app.com/privacy"),
+                              ),
+                              const TextSpan(text: " and "),
+                              TextSpan(
+                                text: "Terms of Service.",
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: Theme.of(context).colorScheme.primary,
+                                  fontSize: 12,
+                                ),
+                                recognizer: TapGestureRecognizer()
+                                  ..onTap = () => _launchURL("https://really-app.com/terms"),
                               ),
                             ],
                           ),
@@ -309,6 +321,13 @@ class _SignupScreenState extends State<SignupScreen> {
       EasyLoading.showError(errorMessage);
     } catch (e) {
       EasyLoading.showError("An unexpected error occurred");
+    }
+  }
+
+  Future<void> _launchURL(String url) async {
+    final Uri uri = Uri.parse(url);
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      EasyLoading.showError("Could not launch $url");
     }
   }
 }
