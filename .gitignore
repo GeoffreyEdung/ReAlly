@@ -39,3 +39,5 @@ doc/api/
 
 # OS files
 .DS_Store
+*.zip
+build_log*.txt
