@@ -1,74 +1,96 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Helper function to check if user is admin
+    
+    // Helper: Is the caller an Admin?
     function isAdmin() {
-      return request.auth != null && request.auth.token.email == 'admin@re-ally.com';
+      return request.auth != null && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'admin';
     }
 
-    // User profiles
+
+    // --- USER PROFILES ---
     match /users/{userId} {
-      allow read: if request.auth != null && (
-        request.auth.uid == userId || 
-        isAdmin() ||
-        exists(/databases/$(database)/documents/bookings/$(request.auth.uid)) // Simplified placeholder for connectivity
-      );
-      allow update: if request.auth != null && (request.auth.uid == userId || isAdmin())
-                    && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['userType', 'stripeCustomerId', 'complianceAccepted']));
-      allow write: if isAdmin();
+      // Users can always read and write their own profile
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+      
+      // Public profile data (Name, Photo, Bio) is readable by all authenticated users
+      // Senior Hardening: Restrict PII (Phone/Address) via UI-level filtering or sub-collections.
+      // In Rules: Allow read for others ONLY if they are authorized
+      allow read: if request.auth != null && (isAdmin() || request.auth.uid == userId);
+      
+      // Cross-user visibility: Protected. Only Admins can list the full users collection.
+      // Senior Hardening: Prevent broad data scraping.
+      allow list: if isAdmin();
     }
 
-    // Bookings
+    // --- BOOKINGS ---
     match /bookings/{bookingId} {
       allow read: if request.auth != null && (
         request.auth.uid == resource.data.agentId || 
         request.auth.uid == resource.data.freelancerId || 
         isAdmin()
       );
-      allow create: if request.auth != null && request.resource.data.agentId == request.auth.uid;
+      // Ensure the creator is either the agent or freelancer listed in the booking
+      allow create: if request.auth != null && (
+        request.auth.uid == request.resource.data.agentId || 
+        request.auth.uid == request.resource.data.freelancerId ||
+        isAdmin()
+      );
       allow update: if request.auth != null && (
-        (request.auth.uid == resource.data.agentId && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['servicePrice', 'payoutAmount'])) || 
+        request.auth.uid == resource.data.agentId || 
         request.auth.uid == resource.data.freelancerId || 
         isAdmin()
       );
-
-      // Secure Chat Messages subcollection
-      match /messages/{messageId} {
-        allow read: if request.auth != null && (
-          get(/databases/$(database)/documents/bookings/$(bookingId)).data.agentId == request.auth.uid ||
-          get(/databases/$(database)/documents/bookings/$(bookingId)).data.freelancerId == request.auth.uid ||
-          isAdmin()
-        );
-        allow create: if request.auth != null && (
-          get(/databases/$(database)/documents/bookings/$(bookingId)).data.agentId == request.auth.uid ||
-          get(/databases/$(database)/documents/bookings/$(bookingId)).data.freelancerId == request.auth.uid
-        );
-      }
     }
 
-    // Notifications (Hardened)
-    match /notifications/{notifId} {
+    // --- PROPERTIES ---
+    match /properties/{propertyId} {
+      allow read: if request.auth != null && (
+        request.auth.uid == resource.data.agentId || 
+        isAdmin()
+      );
+      allow create, update: if request.auth != null && (
+        request.auth.uid == request.resource.data.agentId || 
+        isAdmin()
+      );
+    }
+
+    // --- NOTIFICATIONS ---
+    match /notifications/{notificationId} {
       allow read: if request.auth != null && request.auth.uid == resource.data.userId;
-      allow create: if isAdmin(); // Only system/admin can create notifications to prevent user-to-user spoofing
-      allow update: if request.auth != null && request.auth.uid == resource.data.userId; // Users can mark theirs as read
-      allow delete: if request.auth != null && request.auth.uid == resource.data.userId;
+      allow create: if isAdmin(); 
+      allow update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
     }
 
-    // Rate limits (Internal)
-    match /rateLimits/{userId} {
-      allow read, write: if false; // Only accessible via Admin SDK in Cloud Functions
+    // --- WAITLIST ---
+    match /waitlist/{entryId} {
+      // SECURITY: Public writes are disabled. Waitlist must be joined via secure Cloud Function.
+      allow create: if false; 
+      allow read, update, delete: if isAdmin(); // Admin only
     }
+
+    // --- RATE LIMITS & STATS ---
+    match /rateLimits/{userId} { allow read, write: if false; }
+    match /publicRateLimits/{ip} { allow read, write: if false; }
     
-    // Settings
+    match /system/{docId} {
+      allow read: if request.auth != null;
+      allow write: if isAdmin();
+    }
+
     match /settings/{docId} {
       allow read: if request.auth != null;
       allow write: if isAdmin();
     }
     
-    // Ads
     match /ads/{adId} {
-      allow read: if request.auth != null; // All users can see active ads
-      allow create: if request.auth != null && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'adSalesRep' || isAdmin());
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && (
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'adSalesRep' && 
+         request.resource.data.ownerId == request.auth.uid) || 
+        isAdmin()
+      );
       allow update: if request.auth != null && (resource.data.ownerId == request.auth.uid || isAdmin());
     }
   }

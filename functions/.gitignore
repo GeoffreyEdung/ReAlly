@@ -1,0 +1,6 @@
+# Firebase Cloud Functions ignores
+node_modules/
+lib/
+npm-debug.log
+firebase-debug.log
+.env

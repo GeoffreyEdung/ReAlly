@@ -5,6 +5,7 @@ import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/input_field.dart';
 import 'package:really/components/primary/success.dart';
 import 'package:really/utils/pricing_calculator.dart';
+import 'package:really/utils/sanitizer.dart';
 
 class FeeSettingsScreen extends StatefulWidget {
   const FeeSettingsScreen({super.key});
@@ -67,14 +68,14 @@ class _FeeSettingsScreenState extends State<FeeSettingsScreen> {
       await FirebaseFirestore.instance
           .collection('settings')
           .doc('pricing')
-          .set({
+          .set(Sanitizer.sanitizeMap({
         'standardFeePercentage': standardFee,
         'myAllyFeePercentage': myAllyFee,
         'signServiceCharge': signServiceCharge,
         'photographerSignBonus': photographerBonus,
         'wranglerInstallPayout': wranglerInstall,
         'wranglerPickupPayout': wranglerPickup,
-      });
+      }));
 
       // Update in-memory calculator values immediately
       PricingCalculator.standardFeePercentage = standardFee;

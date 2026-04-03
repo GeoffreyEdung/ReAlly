@@ -8,9 +8,11 @@ import 'package:image_picker/image_picker.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/input_field.dart';
 import 'package:really/components/primary/profile_image.dart';
+import 'package:really/components/layout/desktop_container.dart';
 import 'package:really/utils/text_validator.dart';
 import 'package:really/utils/sanitizer.dart';
 import 'package:really/utils/location_service.dart';
+import 'package:really/services/auth_service.dart';
 
 class SignWranglerProfileScreen extends StatefulWidget {
   const SignWranglerProfileScreen({super.key});
@@ -66,19 +68,20 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        title: const Text("Profile settings", style: TextStyle(fontSize: 18)),
-        leading: const BackButton(),
-        elevation: 0,
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
+    return DesktopContainer(
+      child: Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          title: const Text("Profile settings", style: TextStyle(fontSize: 18)),
+          leading: const BackButton(),
+          elevation: 0,
+        ),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
             GestureDetector(
               onTap: _selectImage,
               child: _image != null
@@ -170,7 +173,18 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
                 onPressed: () {
                   saveProfile();
                 }),
-          ],
+            const SizedBox(height: 20),
+            Center(
+              child: TextButton(
+                onPressed: () => _showDeleteConfirmation(context),
+                child: const Text(
+                  "Delete Account",
+                  style: TextStyle(color: Colors.red, fontSize: 13),
+                ),
+              ),
+            ),
+            ],
+          ),
         ),
       ),
     );
@@ -256,5 +270,33 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
     } catch (e) {
       EasyLoading.showError("Upload failed. Check storage configuration");
     }
+  }
+
+  void _showDeleteConfirmation(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Delete Account?"),
+        content: const Text(
+          "This action is permanent and will delete all your profile and portfolio data. This cannot be undone.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Cancel"),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(context);
+              final success = await AuthService().deleteAccount();
+              if (success && mounted) {
+                // Done
+              }
+            },
+            child: const Text("Delete permanently", style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
   }
 }

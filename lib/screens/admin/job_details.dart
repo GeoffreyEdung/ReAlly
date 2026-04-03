@@ -6,6 +6,8 @@ import 'package:really/components/primary/message_dialog.dart';
 import 'package:really/utils/pricing_calculator.dart';
 import 'package:really/utils/images.dart';
 import 'package:really/utils/functions.dart';
+import 'package:really/utils/sanitizer.dart';
+import 'package:really/components/layout/desktop_container.dart';
 
 class JobDetailsScreen extends StatefulWidget {
   final String bookingId;
@@ -18,219 +20,140 @@ class JobDetailsScreen extends StatefulWidget {
 class _JobDetailsScreenState extends State<JobDetailsScreen> {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final TextEditingController _priceController = TextEditingController();
+
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<DocumentSnapshot>(
-      stream:
-          _firestore.collection('bookings').doc(widget.bookingId).snapshots(),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
-        }
+    return DesktopContainer(
+      child: StreamBuilder<DocumentSnapshot>(
+        stream: _firestore.collection('bookings').doc(widget.bookingId).snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
+          }
 
-        if (!snapshot.hasData || !snapshot.data!.exists) {
+          if (!snapshot.hasData || !snapshot.data!.exists) {
+            return Scaffold(
+              appBar: AppBar(),
+              body: const Center(child: Text("Booking not found")),
+            );
+          }
+
+          final data = snapshot.data!.data() as Map<String, dynamic>;
+          final String title = data['serviceTitle'] ?? "Untitled Job";
+          final String address = data['serviceAddress'] ?? "No Address";
+          final String status = data['status'] ?? "Unknown";
+          final double price = toDouble(data['servicePrice']);
+          final String agentName = data['agentName'] ?? "Unknown Agent";
+          final String description = data['serviceDescription'] ?? "No notes available.";
+          final String agentPhoto = data['agentPhotoURL'] ?? "";
+          final String freelancerPhoto = data['freelancerPhotoURL'] ?? "";
+          final List<String> verificationImages = List<String>.from(data['verificationImages'] ?? []);
+
+          final List<String> months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+          final DateTime dateTime = (data['serviceDateTime'] as Timestamp?)?.toDate() ?? DateTime.now();
+          final String formattedDateTime = "${months[dateTime.month - 1]} ${dateTime.day}, ${dateTime.year} at ${dateTime.hour}:${dateTime.minute.toString().padLeft(2, '0')}";
+
           return Scaffold(
-            appBar: AppBar(),
-            body: const Center(child: Text("Booking not found")),
-          );
-        }
-
-        final data = snapshot.data!.data() as Map<String, dynamic>;
-        final String title = data['serviceTitle'] ?? "Untitled Job";
-        final String address = data['serviceAddress'] ?? "No Address";
-        final String status = data['status'] ?? "Unknown";
-        final double price = toDouble(data['servicePrice']);
-        final String agentName = data['agentName'] ?? "Unknown Agent";
-        final String description =
-            data['serviceDescription'] ?? "No notes available.";
-        final String agentPhoto = data['agentPhotoURL'] ?? "";
-        final String freelancerPhoto = data['freelancerPhotoURL'] ?? "";
-        final List<String> verificationImages =
-            List<String>.from(data['verificationImages'] ?? []);
-
-        final List<String> months = [
-          "Jan",
-          "Feb",
-          "Mar",
-          "Apr",
-          "May",
-          "Jun",
-          "Jul",
-          "Aug",
-          "Sep",
-          "Oct",
-          "Nov",
-          "Dec"
-        ];
-        final DateTime dateTime =
-            (data['serviceDateTime'] as Timestamp?)?.toDate() ?? DateTime.now();
-        final String formattedDateTime =
-            "${months[dateTime.month - 1]} ${dateTime.day}, ${dateTime.year} at ${dateTime.hour}:${dateTime.minute.toString().padLeft(2, '0')}";
-
-        return Scaffold(
-          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-          appBar: AppBar(
-            title: const Text(
-              "Jobs details",
-              style: TextStyle(fontSize: 18),
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+            appBar: AppBar(
+              title: const Text("Jobs details", style: TextStyle(fontSize: 18)),
             ),
-          ),
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Job Info Card
-                Container(
-                  width: double.infinity,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 40, vertical: 20),
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                        color: Theme.of(context).colorScheme.outlineVariant),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                            fontSize: 18, fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        address,
-                        style: TextStyle(
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        formattedDateTime,
-                        style: TextStyle(
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        "Status: $status",
-                        style: TextStyle(
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant),
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            "Offer: \$${price.toStringAsFixed(0)}",
-                            style: TextStyle(
-                                color: Theme.of(context).colorScheme.primary,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16),
-                          ),
-                          if (status != 'Completed')
-                            TextButton.icon(
-                              onPressed: () => _showOverrideDialog(price),
-                              icon: const Icon(Icons.edit, size: 16),
-                              label: const Text("Override Fee",
-                                  style: TextStyle(fontSize: 12)),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
-
-                // Agent
-                const Text("Agent",
-                    style:
-                        TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                const SizedBox(height: 8),
-                _buildUserCard(agentName, agentPhoto,
-                    "Agent ID: ${data['agentId']?.toString().substring(0, 8) ?? 'N/A'}"),
-
-                const SizedBox(height: 30),
-
-                // Photographer / Ally
-                const Text("Ally / Signs",
-                    style:
-                        TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                const SizedBox(height: 8),
-                _buildUserCard(
-                    data['freelancerType'] ?? "Not assigned",
-                    freelancerPhoto,
-                    "Freelancer ID: ${data['freelancerId']?.toString().substring(0, 8) ?? 'N/A'}",
-                    height: 100),
-
-                const SizedBox(height: 40),
-
-                // Notes
-                const Text("Notes",
-                    style:
-                        TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                const SizedBox(height: 6),
-                Text(
-                  description,
-                  style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant),
-                ),
-
-                const SizedBox(height: 50),
-
-                // Images
-                const Text("Images",
-                    style:
-                        TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                const SizedBox(height: 10),
-                SizedBox(
-                  height: 80,
-                  child: verificationImages.isEmpty
-                      ? const Center(child: Text("No verification images"))
-                      : ListView.builder(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: verificationImages.length,
-                          itemBuilder: (context, index) =>
-                              _buildImage(verificationImages[index]),
-                        ),
-                ),
-
-                const SizedBox(height: 60),
-
-                // Payout Button
-                if (status != 'Completed')
-                  SizedBox(
+            body: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Job Info Card
+                  Container(
                     width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Theme.of(context).colorScheme.primary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
+                    padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 20),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 5),
+                        Text(address, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                        const SizedBox(height: 2),
+                        Text(formattedDateTime, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                        const SizedBox(height: 2),
+                        Text("Status: $status", style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                        const SizedBox(height: 10),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text("Offer: \$${price.toStringAsFixed(0)}", style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold, fontSize: 16)),
+                            if (status != 'Completed')
+                              TextButton.icon(
+                                onPressed: () => _showOverrideDialog(price),
+                                icon: const Icon(Icons.edit, size: 16),
+                                label: const Text("Override Fee", style: TextStyle(fontSize: 12)),
+                              ),
+                          ],
                         ),
-                      ),
-                      onPressed: () => _handlePayout(
-                        price,
-                        data['isMyAlly'] ?? false,
-                        data['needsSignService'] ?? false,
-                      ),
-                      child: const Text(
-                        "Finalize & Payout",
-                        style: TextStyle(
-                            color: Colors.white, fontWeight: FontWeight.bold),
-                      ),
+                      ],
                     ),
                   ),
-                const SizedBox(height: 20),
-              ],
+                  const SizedBox(height: 20),
+
+                  const Text("Agent", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  const SizedBox(height: 8),
+                  _buildUserCard(agentName, agentPhoto, "Agent ID: ${data['agentId']?.toString().substring(0, 8) ?? 'N/A'}"),
+
+                  const SizedBox(height: 30),
+
+                  const Text("Ally / Signs", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  const SizedBox(height: 8),
+                  _buildUserCard(data['freelancerType'] ?? "Not assigned", freelancerPhoto, "Freelancer ID: ${data['freelancerId']?.toString().substring(0, 8) ?? 'N/A'}", height: 100),
+
+                  const SizedBox(height: 40),
+
+                  const Text("Notes", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  const SizedBox(height: 6),
+                  Text(description, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+
+                  const SizedBox(height: 50),
+
+                  const Text("Images", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 80,
+                    child: verificationImages.isEmpty
+                        ? const Center(child: Text("No verification images"))
+                        : ListView.builder(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: verificationImages.length,
+                            itemBuilder: (context, index) => _buildImage(verificationImages[index]),
+                          ),
+                  ),
+
+                  const SizedBox(height: 60),
+
+                  if (status != 'Completed')
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Theme.of(context).colorScheme.primary,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                        onPressed: () => _handlePayout(price, data['isMyAlly'] ?? false, data['needsSignService'] ?? false),
+                        child: const Text("Finalize & Payout", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                  const SizedBox(height: 20),
+                ],
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
@@ -250,16 +173,14 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
                 prefixText: "\$",
-                border:
-                    OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                 hintText: "Enter new amount",
               ),
             ),
           ],
         ),
         actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text("Cancel")),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("Cancel")),
           ElevatedButton(
             onPressed: () async {
               final newPrice = double.tryParse(_priceController.text);
@@ -267,10 +188,7 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
               final nav = Navigator.of(ctx);
               EasyLoading.show(status: 'Updating fee...');
               try {
-                await _firestore
-                    .collection('bookings')
-                    .doc(widget.bookingId)
-                    .update({'servicePrice': newPrice});
+                await _firestore.collection('bookings').doc(widget.bookingId).update({'servicePrice': newPrice});
                 nav.pop();
                 EasyLoading.showSuccess('Fee successfully overridden.');
               } catch (e) {
@@ -288,8 +206,7 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
     final confirmed = await showMessageDialog(
       context: context,
       title: "Confirm Payout",
-      message:
-          "This will trigger a multi-party payout (incorporating fees and service deductions) for job \$${price.toStringAsFixed(2)}. This action cannot be undone.",
+      message: "This will trigger a multi-party payout (incorporating fees and service deductions) for job \$${price.toStringAsFixed(2)}. This action cannot be undone.",
       isConfirmation: true,
       buttonText: "Confirm & Send",
     );
@@ -297,16 +214,14 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
     if (confirmed == true) {
       EasyLoading.show(status: 'Processing payout...');
       try {
-        final double payoutAmount = PricingCalculator.calculateAllyPayout(
-            price, isMyAlly,
-            includeSignService: needsSignService);
+        final double payoutAmount = PricingCalculator.calculateAllyPayout(price, isMyAlly, includeSignService: needsSignService);
 
-        await _firestore.collection('bookings').doc(widget.bookingId).update({
+        await _firestore.collection('bookings').doc(widget.bookingId).update(Sanitizer.sanitizeMap({
           'status': 'Completed',
           'paymentStatus': 'Paid',
           'payoutAmount': payoutAmount,
           'completedAt': FieldValue.serverTimestamp(),
-        });
+        }));
         EasyLoading.showSuccess('Payout sequence initiated via Stripe.');
       } catch (e) {
         EasyLoading.showError('Error processing payout.');
@@ -314,8 +229,7 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
     }
   }
 
-  Widget _buildUserCard(String name, String imagePath, String subtitle,
-      {double height = 80}) {
+  Widget _buildUserCard(String name, String imagePath, String subtitle, {double height = 80}) {
     return Container(
       height: height,
       width: double.infinity,
@@ -329,23 +243,14 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
         children: [
           Row(
             children: [
-              ProfileImage(
-                photoURL: imagePath,
-                size: 25,
-              ),
+              ProfileImage(photoURL: imagePath, size: 25),
               const SizedBox(width: 12),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(name,
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                  Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant),
-                  ),
+                  Text(subtitle, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
                 ],
               ),
             ],
@@ -364,9 +269,7 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
         borderRadius: BorderRadius.circular(8),
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
         image: DecorationImage(
-          image: path.startsWith('http')
-              ? NetworkImage(path) as ImageProvider
-              : AssetImage(Images.house) as ImageProvider,
+          image: path.startsWith('http') ? NetworkImage(path) as ImageProvider : AssetImage(Images.house) as ImageProvider,
           fit: BoxFit.cover,
         ),
       ),

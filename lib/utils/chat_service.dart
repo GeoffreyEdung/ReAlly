@@ -25,13 +25,13 @@ class ChatService {
         .collection('bookings')
         .doc(bookingId)
         .collection('messages')
-        .add({
+        .add(Sanitizer.sanitizeMap({
       'senderId': senderId,
-      'senderName': Sanitizer.sanitize(senderName),
-      'text': Sanitizer.sanitize(cleanText),
+      'senderName': senderName,
+      'text': cleanText,
       'type': 'text',
       'timestamp': FieldValue.serverTimestamp(),
-    });
+    }));
 
     await _updateBookingPreview(bookingId, cleanText, senderId);
   }
@@ -44,24 +44,24 @@ class ChatService {
         .collection('bookings')
         .doc(bookingId)
         .collection('messages')
-        .add({
+        .add(Sanitizer.sanitizeMap({
       'senderId': senderId,
-      'senderName': Sanitizer.sanitize(senderName),
+      'senderName': senderName,
       'imageUrl': imageUrl,
       'type': 'image',
       'timestamp': FieldValue.serverTimestamp(),
-    });
+    }));
 
     await _updateBookingPreview(bookingId, '📷 Image', senderId);
   }
 
   Future<void> _updateBookingPreview(String bookingId, String previewText, String senderId) async {
-    await _firestore.collection('bookings').doc(bookingId).update({
+    await _firestore.collection('bookings').doc(bookingId).update(Sanitizer.sanitizeMap({
       'lastMessage': previewText,
       'lastMessageTime': FieldValue.serverTimestamp(),
       'lastMessageSenderId': senderId,
       'isRead': false,
-    });
+    }));
   }
 
   /// Marks a chat as read if the current user is not the sender of the last message
@@ -73,9 +73,9 @@ class ChatService {
       final isRead = data['isRead'] ?? true;
       
       if (!isRead && lastSenderId != currentUserId) {
-        await _firestore.collection('bookings').doc(bookingId).update({
+        await _firestore.collection('bookings').doc(bookingId).update(Sanitizer.sanitizeMap({
           'isRead': true,
-        });
+        }));
       }
     }
   }

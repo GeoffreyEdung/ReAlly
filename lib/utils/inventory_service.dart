@@ -23,23 +23,23 @@ class InventoryService {
       final doc = await _inventory.doc(qrId).get();
       if (!doc.exists) {
         // Create new item if it doesn't exist
-        await _inventory.doc(qrId).set({
+        await _inventory.doc(qrId).set(Sanitizer.sanitizeMap({
           'id': qrId,
           'status': 'In',
           'lastUpdated': FieldValue.serverTimestamp(),
           'type': qrId.contains('sign') ? 'Sign' : 'Lockbox',
           'assignedTo': null,
           'address': null,
-        });
+        }));
       } else {
-        await _inventory.doc(qrId).update({
+        await _inventory.doc(qrId).update(Sanitizer.sanitizeMap({
           'status': 'In',
           'lastUpdated': FieldValue.serverTimestamp(),
           'assignedTo': null,
           'address': null,
           'location': null,
           'geohash': null,
-        });
+        }));
       }
 
       EasyLoading.showSuccess("Item Checked In");
@@ -77,9 +77,9 @@ class InventoryService {
       };
 
       if (!doc.exists) {
-        await _inventory.doc(qrId).set(data);
+        await _inventory.doc(qrId).set(Sanitizer.sanitizeMap(data));
       } else {
-        await _inventory.doc(qrId).update(data);
+        await _inventory.doc(qrId).update(Sanitizer.sanitizeMap(data));
       }
 
       EasyLoading.showSuccess("Item Checked Out");

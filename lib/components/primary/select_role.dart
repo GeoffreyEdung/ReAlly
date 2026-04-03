@@ -1,6 +1,13 @@
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:really/components/primary/role_options.dart';
 import 'package:really/components/constants/user_type.dart';
+import 'package:really/components/primary/action_button.dart';
+import 'package:really/components/primary/input_field.dart';
+import 'package:really/components/primary/success.dart';
+import 'package:really/utils/sanitizer.dart';
 
 class SelectRoleDialog extends StatelessWidget {
   const SelectRoleDialog({super.key});
@@ -8,48 +15,183 @@ class SelectRoleDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text("Select your role",
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22)),
-            SizedBox(height: 40),
-            RoleOptionsBox(
-              boxText: "Broker",
-              onTap: () {
-                selectRole(context, UserType.broker);
-              },
+      child: StreamBuilder<DocumentSnapshot>(
+        stream: FirebaseFirestore.instance.collection("system").doc("stats").snapshots(),
+        builder: (context, snapshot) {
+          int brokerCount = 0;
+          int allyCount = 0;
+          int wranglerCount = 0;
+
+          if (snapshot.hasData && snapshot.data!.exists) {
+            final data = snapshot.data!.data() as Map<String, dynamic>;
+            brokerCount = data['brokerCount'] ?? 0;
+            allyCount = data['allyCount'] ?? 0;
+            wranglerCount = data['wranglerCount'] ?? 0;
+          }
+
+          // 🧠 Supply Regulation Logic (Milestone 12)
+          // Allies: 1 for every 5 brokers (Minimum 1 opening if at least 1 broker)
+          int maxAllies = (brokerCount / 5).floor();
+          if (brokerCount > 0 && maxAllies == 0) maxAllies = 1; 
+          bool allyAtCapacity = brokerCount == 0 || allyCount >= maxAllies;
+
+          // Wranglers: 1 for every 7 brokers (Minimum 1 opening if at least 1 broker)
+          int maxWranglers = (brokerCount / 7).floor();
+          if (brokerCount > 0 && maxWranglers == 0) maxWranglers = 1;
+          bool wranglerAtCapacity = brokerCount == 0 || wranglerCount >= maxWranglers;
+
+          return Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 20),
+                const Text("Registration Openings",
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
+                const SizedBox(height: 8),
+                const Text(
+                  "We maintain a specific worker-to-broker ratio to ensure high value for our service providers.",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                ),
+                const SizedBox(height: 30),
+                
+                // Broker - Always Open (They are the demand)
+                RoleOptionsBox(
+                  boxText: "Broker (Agent)",
+                  subtitle: "Open - Joining the network",
+                  onTap: () => selectRole(context, UserType.broker),
+                ),
+
+                // Ally - 1:5 Ratio
+                RoleOptionsBox(
+                  boxText: "Ally (Freelancer)",
+                  subtitle: allyAtCapacity 
+                      ? (brokerCount == 0 ? "Blocked - Brokers needed first" : "At Capacity - Join Waitlist")
+                      : "Open - ${maxAllies - allyCount} spots left",
+                  isDisabled: allyAtCapacity,
+                  onTap: () {
+                    if (allyAtCapacity) {
+                      _showWaitlistDialog(context, UserType.ally);
+                    } else {
+                      selectRole(context, UserType.ally);
+                    }
+                  },
+                ),
+
+                // Sign Wrangler - 1:7 Ratio
+                RoleOptionsBox(
+                  boxText: "Sign Wrangler",
+                  subtitle: wranglerAtCapacity 
+                      ? (brokerCount == 0 ? "Blocked - Brokers needed first" : "At Capacity - Join Waitlist")
+                      : "Open - ${maxWranglers - wranglerCount} spots left",
+                  isDisabled: wranglerAtCapacity,
+                  onTap: () {
+                    if (wranglerAtCapacity) {
+                      _showWaitlistDialog(context, UserType.signWrangler);
+                    } else {
+                      selectRole(context, UserType.signWrangler);
+                    }
+                  },
+                ),
+
+                RoleOptionsBox(
+                  boxText: "Ad Sales Rep",
+                  subtitle: "Open - Advertising network",
+                  onTap: () => selectRole(context, UserType.adSalesRep),
+                ),
+                
+                const SizedBox(height: 20),
+              ],
             ),
-            RoleOptionsBox(
-              boxText: "Ally",
-              onTap: () {
-                selectRole(context, UserType.ally);
-              },
-            ),
-            RoleOptionsBox(
-              boxText: "Sign wranler",
-              onTap: () {
-                selectRole(context, UserType.signWrangler);
-              },
-            ),
-            RoleOptionsBox(
-              boxText: "Ad Sales Rep",
-              onTap: () {
-                selectRole(context, UserType.adSalesRep);
-              },
-            ),
-            // if (isLogin) RoleOptionsBox(boxText: "Admin", onTap: onTap),
-          ],
-        ),
+          );
+        }
       ),
     );
   }
 
   void selectRole(BuildContext context, UserType userType) {
     Navigator.pop(context, userType);
+  }
+
+  void _showWaitlistDialog(BuildContext context, UserType userType) {
+    final TextEditingController emailController = TextEditingController();
+    
+    showDialog(
+      context: context,
+      builder: (context) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.hourglass_empty, size: 50, color: Colors.blue),
+              const SizedBox(height: 20),
+              const Text(
+                "Position at Capacity",
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                "We limit seats based on Broker volume to ensure our providers stay busy. Join the waitlist to be notified when a spot opens.",
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+              const SizedBox(height: 20),
+              InputField(
+                controller: emailController,
+                fieldName: "Email Address",
+                hintText: "your@email.com",
+              ),
+              const SizedBox(height: 20),
+              ActionButton(
+                title: "Join Waitlist",
+                onPressed: () async {
+                  final email = Sanitizer.sanitize(emailController.text.trim());
+                  if (email.isEmpty || !email.contains('@')) {
+                    EasyLoading.showError("Please enter a valid email");
+                    return;
+                  }
+                  
+                  EasyLoading.show(status: "Adding you...");
+                  
+                  try {
+                    final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable('joinWaitlist');
+                    await callable.call({
+                      "email": email,
+                      "role": userType.name,
+                    });
+                    
+                    EasyLoading.dismiss();
+                    if (!context.mounted) return;
+                    Navigator.pop(context); // Close dialog
+                    
+                    showSuccessDialog(
+                      context: context, 
+                      successMessage: "You've been added to the waitlist! We will notify you when a spot open up.",
+                      onTap: () {}
+                    );
+                  } catch (e) {
+                    EasyLoading.dismiss();
+                    if (e is FirebaseFunctionsException) {
+                      EasyLoading.showError(e.message ?? "Request failed");
+                    } else {
+                      EasyLoading.showError("Something went wrong. Please try again.");
+                    }
+                  }
+                },
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context), 
+                child: const Text("Maybe later", style: TextStyle(color: Colors.grey, fontSize: 12)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

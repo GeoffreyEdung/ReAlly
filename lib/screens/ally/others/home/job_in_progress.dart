@@ -58,6 +58,17 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
+                        data['brokerageName'] ?? 'Independent',
+                        style: const TextStyle(
+                            fontSize: 14, fontWeight: FontWeight.bold, color: ReallyColors.primaryOrange),
+                      ),
+                      Text(
+                        "License: ${data['brokerLicense'] ?? 'N/A'}",
+                        style: const TextStyle(
+                            fontSize: 11, color: Colors.grey),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
                         data['serviceAddress'] ?? 'No Address',
                         style: const TextStyle(
                             fontSize: 24, fontWeight: FontWeight.bold),

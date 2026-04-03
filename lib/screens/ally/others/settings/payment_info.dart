@@ -6,6 +6,7 @@ import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/input_field2.dart';
 import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/text_validator.dart';
+import 'package:really/utils/sanitizer.dart';
 
 class PaymentInfoScreen extends StatefulWidget {
   const PaymentInfoScreen({super.key});
@@ -94,13 +95,13 @@ class _PaymentInfoScreenState extends State<PaymentInfoScreen> {
           .collection("users")
           .doc(uid)
           .collection("bank_details")
-          .add({
+          .add(Sanitizer.sanitizeMap({
         "accountName": accountNameController.text,
         "accountNumber": accountNumberController.text,
         "bankName": bankNameController.text,
         "routingNumber": routingNumberController.text,
         "createdAt": FieldValue.serverTimestamp(),
-      });
+      }));
 
       EasyLoading.showSuccess("Bank details added successfully");
       if (mounted) Navigator.pop(context);

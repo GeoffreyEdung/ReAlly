@@ -223,7 +223,7 @@ class _SignupScreenState extends State<SignupScreen> {
           .get();
 
       if (!userDoc.exists) {
-        await firestore.collection("users").doc(userCredential.user!.uid).set({
+        await firestore.collection("users").doc(userCredential.user!.uid).set(Sanitizer.sanitizeMap({
           "fullName": userCredential.user!.displayName ?? "User",
           "status": "Active",
           "email": userCredential.user!.email,
@@ -232,7 +232,7 @@ class _SignupScreenState extends State<SignupScreen> {
           "emailVerified": true,
           "createdAt": FieldValue.serverTimestamp(),
           "photoURL": userCredential.user!.photoURL,
-        });
+        }));
       }
 
       EasyLoading.dismiss();

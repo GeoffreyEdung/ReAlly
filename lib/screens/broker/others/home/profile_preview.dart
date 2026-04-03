@@ -5,6 +5,7 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/profile_image.dart';
 import 'package:really/utils/really_colors.dart';
+import 'package:really/utils/sanitizer.dart';
 
 class ProfilePreviewScreen extends StatefulWidget {
   final String freelancerId;
@@ -79,12 +80,12 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
         });
       } else {
         // Save to My Allies
-        await allyRef.set({
+        await allyRef.set(Sanitizer.sanitizeMap({
           'savedAt': FieldValue.serverTimestamp(),
           'allyName': allyData['fullName'] ?? '',
           'allyPhotoURL': allyData['photoURL'],
           'categories': allyData['serviceTags'] ?? [],
-        });
+        }));
         EasyLoading.showSuccess(
             'Saved to My Allies! You\'ll get 10% fee on bookings');
         setState(() {

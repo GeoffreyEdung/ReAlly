@@ -8,18 +8,19 @@ import 'package:really/screens/ally/bottom%20tabs/ally_buttom_tabs.dart';
 import 'package:really/screens/sign_wrangler/bottom%20tabs/sign_wrangler_buttom_tabs.dart';
 import 'package:really/screens/ad_rep/bottom%20tabs/ad_rep_bottom_tabs.dart';
 import 'package:really/components/primary/message_dialog.dart';
+import 'package:really/components/layout/desktop_container.dart';
 
 openNewScreen(BuildContext context, Widget screenName) {
   Navigator.push(
     context,
-    MaterialPageRoute(builder: (_) => screenName),
+    MaterialPageRoute(builder: (_) => DesktopContainer(child: screenName)),
   );
 }
 
 void openNewScreenWithClearStack(BuildContext context, Widget screenName) {
   Navigator.pushAndRemoveUntil(
     context,
-    MaterialPageRoute(builder: (_) => screenName),
+    MaterialPageRoute(builder: (_) => DesktopContainer(child: screenName)),
     (Route<dynamic> route) => false,
   );
 }

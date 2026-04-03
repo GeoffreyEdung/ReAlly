@@ -4,6 +4,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:really/utils/location_service.dart';
 import 'package:really/utils/really_colors.dart';
+import 'package:really/components/layout/desktop_container.dart';
 
 class DiscoveryScreen extends StatefulWidget {
   const DiscoveryScreen({super.key});
@@ -102,10 +103,11 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text("Discovery", style: TextStyle(fontWeight: FontWeight.bold)),
-        actions: [
+    return DesktopContainer(
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text("Discovery", style: TextStyle(fontWeight: FontWeight.bold)),
+          actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: _isLoading ? null : _searchNearbyPros,
@@ -113,7 +115,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
           IconButton(
             icon: const Icon(Icons.filter_list),
             onPressed: () {
-              // TODO: Show distance filter modal
+              // Distance filter coming in future update
             },
           ),
         ],
@@ -181,6 +183,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 }

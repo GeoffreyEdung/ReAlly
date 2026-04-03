@@ -1,1 +1,64 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"really-7cf21","appId":"1:727648552961:android:076f451e048b8e3ec61800","fileOutput":"android/app/google-services.json"}},"ios":{"default":{"projectId":"really-7cf21","appId":"1:727648552961:ios:2087a91e5711cfa5c61800","uploadDebugSymbols":false,"fileOutput":"ios/Runner/GoogleService-Info.plist"}},"dart":{"lib/firebase_options.dart":{"projectId":"really-7cf21","configurations":{"android":"1:727648552961:android:076f451e048b8e3ec61800","ios":"1:727648552961:ios:2087a91e5711cfa5c61800"}}}}}}
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "really-7cf21",
+          "appId": "1:727648552961:android:076f451e048b8e3ec61800",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "ios": {
+        "default": {
+          "projectId": "really-7cf21",
+          "appId": "1:727648552961:ios:2087a91e5711cfa5c61800",
+          "uploadDebugSymbols": false,
+          "fileOutput": "ios/Runner/GoogleService-Info.plist"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "really-7cf21",
+          "configurations": {
+            "android": "1:727648552961:android:076f451e048b8e3ec61800",
+            "ios": "1:727648552961:ios:2087a91e5711cfa5c61800"
+          }
+        }
+      }
+    }
+  },
+  "hosting": {
+    "public": "build/web",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "firebase-debug.log",
+        "firebase-debug.*.log",
+        "*.local"
+      ],
+      "predeploy": [
+        "npm --prefix \"$RESOURCE_DIR\" run build"
+      ]
+    }
+  ],
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}

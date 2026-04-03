@@ -11,10 +11,12 @@ import 'package:really/components/constants/service_categories.dart';
 import 'package:really/screens/ally/others/settings/manage_packages.dart';
 import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/functions.dart';
+import 'package:really/components/layout/desktop_container.dart';
 import 'package:really/utils/sanitizer.dart';
 import 'package:really/utils/text_validator.dart';
 import 'package:really/utils/location_service.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:really/services/auth_service.dart';
 
 class PhotographerProfileScreen extends StatefulWidget {
   const PhotographerProfileScreen({super.key});
@@ -82,19 +84,20 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        title: const Text("Profile settings", style: TextStyle(fontSize: 18)),
-        leading: const BackButton(),
-        elevation: 0,
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
+    return DesktopContainer(
+      child: Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          title: const Text("Profile settings", style: TextStyle(fontSize: 18)),
+          leading: const BackButton(),
+          elevation: 0,
+        ),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
             GestureDetector(
               onTap: _selectImage,
               child: _image != null
@@ -326,15 +329,27 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
             ),
             const SizedBox(height: 30),
             ActionButton(
-                title: "Confirm",
-                onPressed: () {
-                  saveProfile();
-                }),
+              title: "Confirm",
+              onPressed: () {
+                saveProfile();
+              },
+            ),
+            const SizedBox(height: 20),
+            Center(
+              child: TextButton(
+                onPressed: () => _showDeleteConfirmation(context),
+                child: const Text(
+                  "Delete Account",
+                  style: TextStyle(color: Colors.red, fontSize: 13),
+                ),
+              ),
+            ),
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   Future<void> _selectImage() async {
     final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
@@ -422,5 +437,33 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
     } catch (e) {
       EasyLoading.showError("Upload failed. Check storage configuration");
     }
+  }
+
+  void _showDeleteConfirmation(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Delete Account?"),
+        content: const Text(
+          "This action is permanent and will delete all your profile, portfolio, and package data. This cannot be undone.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Cancel"),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(context);
+              final success = await AuthService().deleteAccount();
+              if (success && mounted) {
+                // Done
+              }
+            },
+            child: const Text("Delete permanently", style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
   }
 }

@@ -3,13 +3,13 @@ class Sanitizer {
   static String sanitize(String input) {
     // Remove control characters (including null)
     String result = input.replaceAll(RegExp(r'[\x00-\x1F\x7F]'), '');
-    
+
     // Trim whitespace
     result = result.trim();
-    
+
     // Collapse multiple spaces into one
     result = result.replaceAll(RegExp(r'\s+'), ' ');
-    
+
     return result;
   }
 

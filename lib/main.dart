@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:really/components/layout/desktop_container.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
@@ -13,6 +14,7 @@ import 'package:really/screens/onboarding/login.dart';
 import 'package:really/screens/onboarding/email_verification_screen.dart';
 import 'package:really/screens/onboarding/splash_screen.dart';
 import 'package:really/screens/onboarding/compliance_screen.dart';
+import 'package:really/screens/onboarding/profile_setup_screen.dart';
 import 'package:really/utils/app_theme.dart';
 import 'package:really/components/constants/compliance_agreements.dart';
 import 'package:really/screens/sign_wrangler/bottom%20tabs/sign_wrangler_buttom_tabs.dart';
@@ -40,15 +42,9 @@ void main() async {
 
   await PricingCalculator.initialize();
 
-  // SECURITY: Key is injected at build time via --dart-define=STRIPE_PUBLISHABLE_KEY=pk_...
-  // Never hardcode keys here. Build will fail safely if not provided.
   const String stripeKey = String.fromEnvironment('STRIPE_PUBLISHABLE_KEY');
   
-  if (stripeKey.isEmpty) {
-    debugPrint('❌ ERROR: STRIPE_PUBLISHABLE_KEY is missing!');
-    debugPrint('Ensure you are running with: --dart-define-from-file=dart-defines.env');
-    debugPrint('Or use the "ReAlly (Debug)" launch configuration in VSCode.');
-  }
+  if (stripeKey.isEmpty) {}
 
   Stripe.publishableKey = stripeKey;
   await Stripe.instance.applySettings();
@@ -204,23 +200,30 @@ class _HomeRouterState extends State<_HomeRouter> {
           }
         });
 
+        final bool profileCompleted = data['profileCompleted'] ?? false;
+        if (userType != UserType.admin && userType != UserType.none && !profileCompleted) {
+          return DesktopContainer(
+            child: ProfileSetupScreen(userType: userType),
+          );
+        }
+
         if (!complianceAccepted) {
           return _buildComplianceScreen(userType);
         }
 
         switch (userType) {
           case UserType.broker:
-            return const BrokerBottomTabsScreen();
+            return const DesktopContainer(child: BrokerBottomTabsScreen());
           case UserType.ally:
-            return const AllyBottomTabsScreen();
+            return const DesktopContainer(child: AllyBottomTabsScreen());
           case UserType.signWrangler:
-            return const SignWranglerBottomTabsScreen();
+            return const DesktopContainer(child: SignWranglerBottomTabsScreen());
           case UserType.admin:
-            return const AdminHomeScreen();
+            return const DesktopContainer(child: AdminHomeScreen());
           case UserType.adSalesRep:
-            return const AdRepBottomTabsScreen();
+            return const DesktopContainer(child: AdRepBottomTabsScreen());
           default:
-            return const LoginScreen();
+            return const DesktopContainer(child: LoginScreen());
         }
       },
     );
@@ -241,10 +244,12 @@ class _HomeRouterState extends State<_HomeRouter> {
       agreementText = '';
     }
 
-    return ComplianceScreen(
-      agreementText: agreementText,
-      userType: userType,
-      requiresDocuments: requiresDocuments,
+    return DesktopContainer(
+      child: ComplianceScreen(
+        agreementText: agreementText,
+        userType: userType,
+        requiresDocuments: requiresDocuments,
+      ),
     );
   }
 }

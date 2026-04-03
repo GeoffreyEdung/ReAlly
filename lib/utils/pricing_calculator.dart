@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:really/utils/sanitizer.dart';
 
 class PricingCalculator {
   // Platform fee percentages
@@ -10,8 +11,8 @@ class PricingCalculator {
 
   // Photographer and Wrangler splits (Milestone 8)
   static double photographerSignBonus = 15.00;
-  static double wranglerInstallPayout = 20.00; // $20 for install
-  static double wranglerPickupPayout = 20.00; // $20 for pickup
+  static double wranglerInstallPayout = 20.00;
+  static double wranglerPickupPayout = 20.00;
 
   /// Fetch configuration from Firestore
   static Future<void> initialize() async {
@@ -34,14 +35,14 @@ class PricingCalculator {
             (data['wranglerPickupPayout'] ?? 20.00).toDouble();
       } else {
         // Create document with default values if it doesn't exist
-        await docRef.set({
+        await docRef.set(Sanitizer.sanitizeMap({
           'myAllyFeePercentage': myAllyFeePercentage,
           'standardFeePercentage': standardFeePercentage,
           'signServiceCharge': signServiceCharge,
           'photographerSignBonus': photographerSignBonus,
           'wranglerInstallPayout': wranglerInstallPayout,
           'wranglerPickupPayout': wranglerPickupPayout,
-        });
+        }));
       }
     } catch (e) {
       // Keep defaults if fetch fails
@@ -55,11 +56,8 @@ class PricingCalculator {
     return basePrice * feePercentage;
   }
 
-  /// Calculate total cost for broker (base price only, no platform fee shown)
   static double calculateBrokerTotal(double basePrice,
       {bool includeSignService = false}) {
-    // Broker sees only the base price
-    // Sign service charge is deducted from Ally payout, not added to broker cost
     return basePrice;
   }
 
@@ -70,9 +68,7 @@ class PricingCalculator {
     double payout = basePrice - platformFee;
 
     if (includeSignService) {
-      // Bonus provided to photographer for managing the sign install
       payout += photographerSignBonus;
-      // Deduct the sign service charge from Ally payout
       payout -= signServiceCharge;
     }
 

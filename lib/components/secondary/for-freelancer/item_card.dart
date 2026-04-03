@@ -57,6 +57,8 @@ class FreelancerItemCard extends StatelessWidget {
                 children: [
                   Text(
                     address ?? "No Address Provided",
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 5),

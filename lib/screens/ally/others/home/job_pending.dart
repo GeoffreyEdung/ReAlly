@@ -59,6 +59,18 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
+                        'Brokerage',
+                        style: TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.bold, color: ReallyColors.primaryOrange),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        "${data['brokerageName'] ?? 'Independent'} (Lic: ${data['brokerLicense'] ?? 'N/A'})",
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold, color: ReallyColors.deepBlue),
+                      ),
+                      const SizedBox(height: 40),
+                      const Text(
                         'Address',
                         style: TextStyle(
                             fontSize: 16, fontWeight: FontWeight.bold),

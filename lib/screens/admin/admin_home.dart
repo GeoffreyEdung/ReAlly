@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:provider/provider.dart';
 import 'package:really/components/primary/function_button.dart';
 import 'package:really/screens/admin/bookings.dart';
@@ -157,7 +159,68 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                   );
                 },
               ),
-              const SizedBox(height: 50),
+              const SizedBox(height: 40),
+              
+              // 🧪 Milestone 12: Network Health & Ratios
+              const Text(
+                "Network Health (Openings)",
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 12),
+              StreamBuilder<DocumentSnapshot>(
+                stream: FirebaseFirestore.instance.collection("system").doc("stats").snapshots(),
+                builder: (context, snapshot) {
+                  int brokers = 0;
+                  int allies = 0;
+                  int wranglers = 0;
+
+                  if (snapshot.hasData && snapshot.data!.exists) {
+                    final data = snapshot.data!.data() as Map<String, dynamic>;
+                    brokers = data['brokerCount'] ?? 0;
+                    allies = data['allyCount'] ?? 0;
+                    wranglers = data['wranglerCount'] ?? 0;
+                  }
+
+                  int maxAllies = (brokers / 5).floor();
+                  if (brokers > 0 && maxAllies == 0) maxAllies = 1;
+                  int maxWranglers = (brokers / 7).floor();
+                  if (brokers > 0 && maxWranglers == 0) maxWranglers = 1;
+
+                  return Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+                    ),
+                    child: Column(
+                      children: [
+                        _buildRatioIndicator(
+                          "Ally Ratio (1:5)", 
+                          allies, 
+                          maxAllies, 
+                          Theme.of(context).colorScheme.primary
+                        ),
+                        const Divider(height: 30),
+                        _buildRatioIndicator(
+                          "Wrangler Ratio (1:7)", 
+                          wranglers, 
+                          maxWranglers, 
+                          Colors.orange
+                        ),
+                        const SizedBox(height: 20),
+                        TextButton.icon(
+                          onPressed: _syncStats,
+                          icon: const Icon(Icons.sync, size: 16),
+                          label: const Text("Sync Network Stats", style: TextStyle(fontSize: 12)),
+                        )
+                      ],
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 40),
+
               Text(
                 "Dashboard",
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
@@ -201,6 +264,94 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildRatioIndicator(String label, int current, int max, Color color) {
+    double progress = max > 0 ? (current / max).clamp(0.0, 1.0) : 0.0;
+    bool isAtCapacity = max > 0 && current >= max;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            Text("$current / $max", style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: isAtCapacity ? Colors.red : Colors.green)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: LinearProgressIndicator(
+            value: progress,
+            minHeight: 8,
+            backgroundColor: color.withValues(alpha: 0.1),
+            valueColor: AlwaysStoppedAnimation<Color>(isAtCapacity ? Colors.red : color),
+          ),
+        ),
+        if (isAtCapacity)
+          const Padding(
+            padding: EdgeInsets.only(top: 4.0),
+            child: Text("At Capacity - Signups Blocked", style: TextStyle(fontSize: 10, color: Colors.red, fontWeight: FontWeight.bold)),
+          ),
+      ],
+    );
+  }
+
+  void _syncStats() async {
+    EasyLoading.show(status: "Auditing network...");
+    try {
+      final results = await FirebaseFunctions.instance.httpsCallable('syncUserStats').call();
+      final counts = results.data['counts'];
+      
+      EasyLoading.showSuccess("Audit Complete");
+      
+      if (mounted) {
+        showDialog(
+          context: context, 
+          builder: (context) => AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            title: const Row(
+              children: [
+                Icon(Icons.check_circle, color: Colors.green),
+                SizedBox(width: 10),
+                Text("Stats Synchronized"),
+              ],
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text("The following population counts were successfully recalibrated:", style: TextStyle(fontSize: 12)),
+                const SizedBox(height: 15),
+                _buildSyncResultRow("Brokers (Supply)", counts['brokers'] ?? 0),
+                _buildSyncResultRow("Allies (Demand)", counts['allies'] ?? 0),
+                _buildSyncResultRow("Sign Wranglers", counts['wranglers'] ?? 0),
+              ],
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(context), child: const Text("Close"))
+            ],
+          )
+        );
+      }
+    } catch (e) {
+      EasyLoading.showError("Audit failed. Contact system engineer.");
+    }
+  }
+
+  Widget _buildSyncResultRow(String label, int count) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: const TextStyle(fontWeight: FontWeight.w500)),
+          Text(count.toString(), style: const TextStyle(fontWeight: FontWeight.bold)),
+        ],
       ),
     );
   }

@@ -6,6 +6,7 @@ import 'package:table_calendar/table_calendar.dart';
 import 'package:really/components/primary/message_dialog.dart';
 import 'package:really/components/secondary/for-broker/bookings_card.dart';
 import 'package:really/utils/really_colors.dart';
+import 'package:really/utils/sanitizer.dart';
 
 class BookingOverviewScreen extends StatefulWidget {
   const BookingOverviewScreen({super.key});
@@ -298,10 +299,10 @@ class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
             .doc(uid)
             .collection("saved_allies")
             .doc(freelancerId)
-            .set({
+            .set(Sanitizer.sanitizeMap({
           "savedAt": FieldValue.serverTimestamp(),
           "allyId": freelancerId,
-        });
+        }));
       }
       if (context.mounted) {
         ScaffoldMessenger.of(context)

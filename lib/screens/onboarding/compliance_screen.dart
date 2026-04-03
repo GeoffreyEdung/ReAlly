@@ -10,6 +10,7 @@ import 'package:really/components/constants/user_type.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
+import 'package:really/utils/sanitizer.dart';
 
 class ComplianceScreen extends StatefulWidget {
   final String agreementText;
@@ -110,7 +111,24 @@ class _ComplianceScreenState extends State<ComplianceScreen> {
                 controlAffinity: ListTileControlAffinity.leading,
                 contentPadding: EdgeInsets.zero,
               ),
-              const SizedBox(height: 30),
+              const SizedBox(height: 10),
+
+              // Professional Feedback Hint
+              if (!_canProceed())
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Text(
+                      !_agreedToTerms 
+                          ? "Please accept the terms to continue" 
+                          : "Upload of all required documents is mandatory",
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.red, fontSize: 11, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
+                
+              const SizedBox(height: 20),
 
               // Continue Button
               Center(
@@ -225,7 +243,7 @@ class _ComplianceScreenState extends State<ComplianceScreen> {
         updateData['complianceDocsVerified'] = false; // Pending verification
       }
 
-      await _firestore.collection('users').doc(userId).update(updateData);
+      await _firestore.collection('users').doc(userId).update(Sanitizer.sanitizeMap(updateData));
 
       EasyLoading.dismiss();
 

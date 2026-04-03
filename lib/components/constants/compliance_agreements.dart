@@ -1,3 +1,5 @@
+import 'package:really/components/constants/user_type.dart';
+
 class ComplianceAgreements {
   static const String currentVersion = "1.0.0";
   // Sign Wrangler Agreement
@@ -104,4 +106,17 @@ By checking the box, I confirm that:
 
 • ReAlly may suspend or terminate access to the platform if terms are violated or work does not meet quality or professionalism expectations.
 ''';
+
+  static String getForType(UserType type) {
+    switch (type) {
+      case UserType.broker:
+        return brokerAgreement;
+      case UserType.ally:
+        return allyAgreement;
+      case UserType.signWrangler:
+        return signWranglerAgreement;
+      default:
+        return "";
+    }
+  }
 }

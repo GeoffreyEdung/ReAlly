@@ -7,6 +7,7 @@ import 'package:really/screens/broker/others/home/schedule_service.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/images.dart';
+import 'package:really/components/layout/desktop_container.dart';
 
 class SelectProperty extends StatefulWidget {
   const SelectProperty({super.key});
@@ -54,11 +55,12 @@ class _SelectPropertyScreenState extends State<SelectProperty> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-      ),
+    return DesktopContainer(
+      child: Scaffold(
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+        ),
       body: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
         child: Column(
@@ -83,10 +85,6 @@ class _SelectPropertyScreenState extends State<SelectProperty> {
                     description: property["description"],
                     squareFootage: property["squareFootage"],
                     onTap: () {
-                      // Wrap in post-frame to avoid build conflict
-                      // WidgetsBinding.instance.addPostFrameCallback((_) {
-                      //   openNewScreen(context, const ChooseServiceScreen());
-                      // });
                       context.read<AppProvider>().propertyId = property["id"];
                       openNewScreen(context, ScheduleServiceScreen());
                     },
@@ -97,7 +95,8 @@ class _SelectPropertyScreenState extends State<SelectProperty> {
           ],
         ),
       ),
-    );
+    ),
+   );
   }
 
   Widget _buildPropertyTile({

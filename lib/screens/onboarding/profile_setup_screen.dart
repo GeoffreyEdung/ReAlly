@@ -1,0 +1,204 @@
+import 'dart:io';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:really/components/primary/action_button.dart';
+import 'package:really/components/primary/input_field.dart';
+import 'package:really/components/constants/user_type.dart';
+import 'package:really/utils/functions.dart';
+import 'package:really/screens/onboarding/compliance_screen.dart';
+import 'package:really/components/constants/compliance_agreements.dart';
+import 'package:really/components/layout/desktop_container.dart';
+import 'package:really/utils/sanitizer.dart';
+import 'package:really/utils/really_colors.dart';
+
+class ProfileSetupScreen extends StatefulWidget {
+  final UserType userType;
+  const ProfileSetupScreen({super.key, required this.userType});
+
+  @override
+  State<ProfileSetupScreen> createState() => _ProfileSetupScreenState();
+}
+
+class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
+  File? _image;
+  final TextEditingController _brokerageController = TextEditingController();
+  final TextEditingController _licenseController = TextEditingController();
+  final TextEditingController _aboutController = TextEditingController();
+
+  @override
+  Widget build(BuildContext context) {
+    bool isBroker = widget.userType == UserType.broker;
+
+    return DesktopContainer(
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text("Complete Your Profile"),
+          automaticallyImplyLeading: false,
+        ),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 30),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                const Text(
+                  "Final Step!",
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  "To maintain a professional and safe network, we require all members to have an identifiable profile photo and valid professional details.",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.grey, fontSize: 14),
+                ),
+                const SizedBox(height: 40),
+
+                // Profile Photo Picker
+                GestureDetector(
+                  onTap: _pickImage,
+                  child: Stack(
+                    children: [
+                      CircleAvatar(
+                        radius: 65,
+                        backgroundColor: ReallyColors.lightGray4,
+                        backgroundImage: _image != null ? FileImage(_image!) : null,
+                        child: _image == null
+                            ? const Icon(Icons.person_add_alt_1, size: 50, color: Colors.grey)
+                            : null,
+                      ),
+                      Positioned(
+                        bottom: 0,
+                        right: 0,
+                        child: CircleAvatar(
+                          backgroundColor: Theme.of(context).colorScheme.primary,
+                          radius: 18,
+                          child: const Icon(Icons.camera_alt, size: 18, color: Colors.white),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text("Tap to upload photo (Required)", style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+
+                const SizedBox(height: 40),
+
+                if (isBroker) ...[
+                  InputField(
+                    controller: _brokerageController,
+                    fieldName: "Brokerage Name",
+                    hintText: "Enter your real estate brokerage",
+                  ),
+                  InputField(
+                    controller: _licenseController,
+                    fieldName: "Real Estate License #",
+                    hintText: "Your official license number",
+                  ),
+                ],
+
+                InputField(
+                  controller: _aboutController,
+                  fieldName: "About (Brief Bio)",
+                  hintText: "Tell us a bit about your experience...",
+                  maxLines: 3,
+                ),
+
+                const SizedBox(height: 40),
+
+                ActionButton(
+                  title: "Confirm & Continue",
+                  onPressed: _submitProfile,
+                ),
+                const SizedBox(height: 20),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickImage() async {
+    final pickedFile = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 70,
+    );
+    if (pickedFile != null) {
+      setState(() {
+        _image = File(pickedFile.path);
+      });
+    }
+  }
+
+  void _submitProfile() async {
+    // 1. Validation
+    if (_image == null) {
+      EasyLoading.showError("A profile photo is required");
+      return;
+    }
+
+    if (widget.userType == UserType.broker) {
+      if (_brokerageController.text.trim().isEmpty || _licenseController.text.trim().isEmpty) {
+        EasyLoading.showError("Brokerage name and license are required");
+        return;
+      }
+    }
+
+    EasyLoading.show(status: "Finalizing profile...");
+
+    try {
+      final userId = _auth.currentUser!.uid;
+      String? photoURL;
+
+      // 2. Upload Photo
+      final ref = FirebaseStorage.instance
+          .ref()
+          .child('users')
+          .child(userId)
+          .child('profile_main.jpg');
+      
+      await ref.putFile(_image!);
+      photoURL = await ref.getDownloadURL();
+
+      // 3. Update User Document
+      final profileData = {
+        'photoURL': photoURL,
+        'about': _aboutController.text.trim(),
+        'profileCompleted': true,
+      };
+
+      if (widget.userType == UserType.broker) {
+        profileData['brokerageName'] = _brokerageController.text.trim();
+        profileData['licenseNumber'] = _licenseController.text.trim();
+      }
+
+      await _firestore.collection('users').doc(userId).update(Sanitizer.sanitizeMap(profileData));
+
+      EasyLoading.dismiss();
+
+      // 4. Navigate to Compliance
+      if (!mounted) return;
+      
+      // Determine if documents are required for the next screen (Wranglers only)
+      bool needsDocs = widget.userType == UserType.signWrangler;
+      
+      openNewScreen(
+        context, 
+        ComplianceScreen(
+          agreementText: ComplianceAgreements.getForType(widget.userType), 
+          userType: widget.userType,
+          requiresDocuments: needsDocs,
+        )
+      );
+    } catch (e) {
+      EasyLoading.showError("Something went wrong. Please try again.");
+    }
+  }
+}
