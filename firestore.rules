@@ -83,8 +83,9 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Settings (pricing, config) are public read — app reads these before login
     match /settings/{docId} {
-      allow read: if request.auth != null;
+      allow read: if true;
       allow write: if isAdmin();
     }
     
