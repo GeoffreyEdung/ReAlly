@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:really/components/primary/settings_card.dart';
 import 'package:really/utils/app_provider.dart';
-import 'package:really/screens/sign_wrangler/others/settings/payment_info.dart';
 import 'package:really/screens/sign_wrangler/others/settings/profile.dart';
 import 'package:really/screens/sign_wrangler/others/settings/support.dart';
 import 'package:really/utils/functions.dart';
@@ -36,13 +35,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 icon: Icons.person_outline,
                 onPressed: () {
                   openNewScreen(context, const SignWranglerProfileScreen());
-                },
-              ),
-              SettingsCard(
-                cardText: "Payment Info",
-                icon: Icons.payment_outlined,
-                onPressed: () {
-                  openNewScreen(context, PaymentInfoScreen());
                 },
               ),
               SettingsCard(

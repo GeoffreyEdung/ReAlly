@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:really/components/primary/settings_card.dart';
 import 'package:really/utils/app_provider.dart';
-import 'package:really/screens/broker/others/settings/payment_info.dart';
 import 'package:really/screens/broker/others/settings/profile.dart';
 import 'package:really/screens/broker/others/settings/support.dart';
 import 'package:really/screens/broker/others/settings/inventory.dart';
@@ -44,13 +43,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 icon: Icons.inventory_2_outlined,
                 onPressed: () {
                   openNewScreen(context, const InventoryScreen());
-                },
-              ),
-              SettingsCard(
-                cardText: "Payment Info",
-                icon: Icons.payment_outlined,
-                onPressed: () {
-                  openNewScreen(context, const PaymentInfoScreen());
                 },
               ),
               SettingsCard(
