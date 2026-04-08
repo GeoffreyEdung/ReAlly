@@ -43,11 +43,15 @@ void main() async {
   await PricingCalculator.initialize();
 
   const String stripeKey = String.fromEnvironment('STRIPE_PUBLISHABLE_KEY');
-  
-  if (stripeKey.isEmpty) {}
 
-  Stripe.publishableKey = stripeKey;
-  await Stripe.instance.applySettings();
+  if (stripeKey.isNotEmpty) {
+    Stripe.publishableKey = stripeKey;
+    await Stripe.instance.applySettings();
+  } else {
+    if (kDebugMode) {
+      print('Warning: STRIPE_PUBLISHABLE_KEY is not set. Stripe payments will not work.');
+    }
+  }
 
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   await NotificationService().initialize();
@@ -201,7 +205,9 @@ class _HomeRouterState extends State<_HomeRouter> {
         });
 
         final bool profileCompleted = data['profileCompleted'] ?? false;
-        if (userType != UserType.admin && userType != UserType.none && !profileCompleted) {
+        if (userType != UserType.admin &&
+            userType != UserType.none &&
+            !profileCompleted) {
           return DesktopContainer(
             child: ProfileSetupScreen(userType: userType),
           );
@@ -217,7 +223,8 @@ class _HomeRouterState extends State<_HomeRouter> {
           case UserType.ally:
             return const DesktopContainer(child: AllyBottomTabsScreen());
           case UserType.signWrangler:
-            return const DesktopContainer(child: SignWranglerBottomTabsScreen());
+            return const DesktopContainer(
+                child: SignWranglerBottomTabsScreen());
           case UserType.admin:
             return const DesktopContainer(child: AdminHomeScreen());
           case UserType.adSalesRep:
