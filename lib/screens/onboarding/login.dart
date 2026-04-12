@@ -63,7 +63,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      "Login in to view and search your images",
+                      "Sign in to manage your properties, bookings, and team.",
                       style: TextStyle(
                         fontSize: 14,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -262,7 +262,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void login(BuildContext context) async {
-    EasyLoading.show();
+    // Validate before showing loader — avoids a flash of the spinner on bad input
     if (isInValid(emailController) || isInValid(passwordController)) {
       EasyLoading.showError("Please complete all fields");
       return;
@@ -270,6 +270,7 @@ class _LoginScreenState extends State<LoginScreen> {
       EasyLoading.showError("Please enter a valid email address");
       return;
     }
+    EasyLoading.show();
 
     final appProvider = context.read<AppProvider>();
     final nav = Navigator.of(context);

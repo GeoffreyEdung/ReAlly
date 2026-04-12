@@ -41,3 +41,5 @@ doc/api/
 .DS_Store
 *.zip
 build_log*.txt
+# Secrets
+dart-defines.env

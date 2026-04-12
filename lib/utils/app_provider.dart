@@ -73,18 +73,19 @@ class AppProvider extends ChangeNotifier {
     freelancerType = "";
     freelancerId = "";
     propertyId = "";
+    propertyAddress = "";
+    propertyType = "";
+    propertySquareFootage = "";
+    propertyDescription = "";
     serviceDate = null;
     serviceTime = null;
     serviceAddress = "";
     serviceTitle = "";
     serviceDescription = "";
     servicePrice = 0;
-    propertyId = "";
-    propertyAddress = "";
-    propertyType = "";
-    propertySquareFootage = "";
-    propertyDescription = "";
+    bookingId = "";
     isMyAlly = false;
     needsSignService = false;
+    notifyListeners();
   }
 }

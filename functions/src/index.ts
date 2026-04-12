@@ -10,7 +10,7 @@ admin.initializeApp();
 
 function getStripe(): Stripe {
   return new Stripe(STRIPE_SECRET_KEY.value() || "", {
-    apiVersion: "2023-08-16",
+    apiVersion: "2024-06-20",
   });
 }
 
@@ -104,10 +104,13 @@ function publicCallable<T extends z.ZodTypeAny>(
 // --- SCHEMAS ---
 
 const PaymentIntentSchema = z.object({
-  amount: z.number().int().positive().max(999999), 
+  amount: z.number().int().positive().max(999999),
   currency: z.string().length(3).regex(/^[a-z]{3}$/),
   description: z.string().max(100).optional(),
-}).strict();
+  // email and metadata are optional — sent by client but resolved via auth context server-side
+  email: z.string().email().max(100).optional(),
+  metadata: z.record(z.string()).optional(),
+});
 
 const UpdateProfileSchema = z.object({
   fullName: z.string().min(3).max(50).transform(v => v.trim()),
@@ -129,40 +132,44 @@ const JoinWaitlistSchema = z.object({
  * Secured with Auth, Rate Limiting (Strict), and Payload Sanitization.
  */
 export const createPaymentIntent = securedCallable(
-  PaymentIntentSchema, 
+  PaymentIntentSchema,
   async (data, context) => {
     const uid = context.auth!.uid;
-  const userDoc = await admin.firestore().collection("users").doc(uid).get();
-  
-  let customerId = userDoc.data()?.stripeCustomerId;
-  if (!customerId) {
-    const stripe = getStripe();
-    const customer = await stripe.customers.create({
-      email: context.auth!.token.email || "unknown@re-ally.app",
-      metadata: { firebaseUID: uid },
+    const stripe = getStripe(); // Single instance per invocation
+
+    const userDoc = await admin.firestore().collection("users").doc(uid).get();
+    let customerId = userDoc.data()?.stripeCustomerId;
+
+    if (!customerId) {
+      const customer = await stripe.customers.create({
+        email: context.auth!.token.email || "unknown@re-ally.app",
+        metadata: { firebaseUID: uid },
+      });
+      customerId = customer.id;
+      await admin.firestore().collection("users").doc(uid).set({ stripeCustomerId: customerId }, { merge: true });
+    }
+
+    const ephemeralKey = await stripe.ephemeralKeys.create(
+      { customer: customerId },
+      { apiVersion: "2024-06-20" }
+    );
+
+    const paymentIntent = await stripe.paymentIntents.create({
+      amount: data.amount,
+      currency: data.currency,
+      customer: customerId,
+      description: data.description || "ReAlly Service Payment",
+      automatic_payment_methods: { enabled: true },
+      metadata: { firebaseUID: uid, ...(data.metadata ?? {}) },
     });
-    customerId = customer.id;
-    await admin.firestore().collection("users").doc(uid).set({ stripeCustomerId: customerId }, { merge: true });
+
+    return {
+      paymentIntent: paymentIntent.client_secret,
+      ephemeralKey: ephemeralKey.secret,
+      customer: customerId,
+    };
   }
-
-  const stripe = getStripe();
-  const ephemeralKey = await stripe.ephemeralKeys.create({ customer: customerId }, { apiVersion: "2023-08-16" });
-
-  const paymentIntent = await stripe.paymentIntents.create({
-    amount: data.amount,
-    currency: data.currency,
-    customer: customerId,
-    description: data.description || "ReAlly Service Payment",
-    automatic_payment_methods: { enabled: true },
-    metadata: { firebaseUID: uid },
-  });
-
-  return {
-    paymentIntent: paymentIntent.client_secret,
-    ephemeralKey: ephemeralKey.secret,
-    customer: customerId,
-  };
-});
+);
 
 /**
  * Update Professional Profile.

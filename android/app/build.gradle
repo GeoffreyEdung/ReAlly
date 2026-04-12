@@ -14,13 +14,13 @@ android {
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_1_8
-        targetCompatibility = JavaVersion.VERSION_1_8
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_1_8
-    }
+        jvmTarget = "17"
+    }    }
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
@@ -43,6 +43,10 @@ android {
 
     buildTypes {
         release {
+            // ⚠️  IMPORTANT: Replace with a real release keystore before submitting to Google Play.
+            // Using the debug keystore here is acceptable for internal/sideload builds ONLY.
+            // Google Play will reject an APK signed with the debug certificate.
+            // See: https://developer.android.com/studio/publish/app-signing
             signingConfig = signingConfigs.debug
             minifyEnabled false
             shrinkResources false
@@ -54,9 +58,9 @@ configurations.all {
     resolutionStrategy {
         force 'androidx.core:core:1.13.1'
         force 'androidx.core:core-ktx:1.13.1'
-        force 'org.jetbrains.kotlin:kotlin-stdlib:2.1.10'
-        force 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.1.10'
-        force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.1.10'
+        force 'org.jetbrains.kotlin:kotlin-stdlib:2.3.0'
+        force 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.3.0'
+        force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.3.0'
     }
 }
 
