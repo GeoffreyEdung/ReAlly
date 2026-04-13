@@ -8,6 +8,7 @@ import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/screens/ally/others/home/job_pending.dart';
 import 'package:really/screens/ally/others/home/job_in_progress.dart';
+import 'package:really/utils/availability_service.dart';
 
 class FreelancerBookingOverviewScreen extends StatefulWidget {
   const FreelancerBookingOverviewScreen({super.key});
@@ -28,6 +29,9 @@ class _FreelancerBookingOverviewScreenState
 
   // View toggle
   bool _isCalendarView = true; // Default to calendar for freelancers
+  bool _isManageAvailabilityMode = false;
+  final AvailabilityService _availabilityService = AvailabilityService();
+  List<String> _blockedDates = [];
 
   @override
   void initState() {
@@ -104,6 +108,35 @@ class _FreelancerBookingOverviewScreenState
                   ),
                 ],
               ),
+              if (_isCalendarView) ...[
+                const SizedBox(height: 15),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Text(
+                      _isManageAvailabilityMode
+                          ? "TAP DATES TO BLOCK"
+                          : "MANAGE AVAILABILITY",
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: _isManageAvailabilityMode
+                            ? Colors.red
+                            : ReallyColors.deepBlue,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Switch(
+                      value: _isManageAvailabilityMode,
+                      activeColor: Colors.red,
+                      onChanged: (val) {
+                        setState(() => _isManageAvailabilityMode = val);
+                      },
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 30),
 
               // Content
@@ -125,11 +158,19 @@ class _FreelancerBookingOverviewScreenState
 
                     final allBookings = snapshot.data!.docs;
 
-                    if (_isCalendarView) {
-                      return _buildCalendarView(allBookings);
-                    } else {
-                      return _buildListView(allBookings);
-                    }
+                    return StreamBuilder<List<String>>(
+                      stream: _availabilityService.getBlockedDates(
+                          FirebaseAuth.instance.currentUser?.uid ?? ""),
+                      builder: (context, availSnapshot) {
+                        _blockedDates = availSnapshot.data ?? [];
+
+                        if (_isCalendarView) {
+                          return _buildCalendarView(allBookings);
+                        } else {
+                          return _buildListView(allBookings);
+                        }
+                      },
+                    );
                   },
                 ),
               ),
@@ -194,11 +235,18 @@ class _FreelancerBookingOverviewScreenState
             focusedDay: _focusedDay,
             calendarFormat: _calendarFormat,
             selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
-            onDaySelected: (selectedDay, focusedDay) {
-              setState(() {
-                _selectedDay = selectedDay;
-                _focusedDay = focusedDay;
-              });
+            onDaySelected: (selectedDay, focusedDay) async {
+              if (_isManageAvailabilityMode) {
+                final uid = FirebaseAuth.instance.currentUser?.uid;
+                if (uid != null) {
+                  await _availabilityService.toggleAvailability(uid, selectedDay);
+                }
+              } else {
+                setState(() {
+                  _selectedDay = selectedDay;
+                  _focusedDay = focusedDay;
+                });
+              }
             },
             onFormatChanged: (format) {
               setState(() {
@@ -211,6 +259,27 @@ class _FreelancerBookingOverviewScreenState
             eventLoader: (day) {
               return _getBookingsForDay(day, allBookings);
             },
+            calendarBuilders: CalendarBuilders(
+              defaultBuilder: (context, day, focusedDay) {
+                final dayStr = DateFormat('yyyy-MM-dd').format(day);
+                if (_blockedDates.contains(dayStr)) {
+                  return Container(
+                    margin: const EdgeInsets.all(4.0),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: Colors.red.withValues(alpha: 0.1),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.red, width: 1),
+                    ),
+                    child: Text(
+                      '${day.day}',
+                      style: const TextStyle(color: Colors.red),
+                    ),
+                  );
+                }
+                return null;
+              },
+            ),
             calendarStyle: CalendarStyle(
               todayDecoration: BoxDecoration(
                 color: ReallyColors.deepBlue.withValues(alpha: 0.3),

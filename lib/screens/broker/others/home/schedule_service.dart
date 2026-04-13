@@ -7,6 +7,7 @@ import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
 import 'package:table_calendar/table_calendar.dart';
+import 'package:really/utils/availability_service.dart';
 
 class ScheduleServiceScreen extends StatefulWidget {
   const ScheduleServiceScreen({super.key});
@@ -22,6 +23,23 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
   final TextEditingController titleController = TextEditingController();
   final TextEditingController addressController = TextEditingController();
   final TextEditingController instructionsController = TextEditingController();
+
+  final AvailabilityService _availabilityService = AvailabilityService();
+  bool _isAvailable = true;
+  bool _isCheckingAvailability = false;
+
+  Future<void> _checkAvailability(DateTime date) async {
+    final provider = context.read<AppProvider>();
+    if (provider.freelancerId.isEmpty) return;
+
+    setState(() => _isCheckingAvailability = true);
+    final available =
+        await _availabilityService.isAvailable(provider.freelancerId, date);
+    setState(() {
+      _isAvailable = available;
+      _isCheckingAvailability = false;
+    });
+  }
 
   void _pickTime() async {
     final TimeOfDay? picked = await showTimePicker(
@@ -53,6 +71,8 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
     if (provider.bookingMode == "add") {
       needSignInstalled = true;
     }
+
+    _checkAvailability(selectedDate);
   }
 
   @override
@@ -93,6 +113,7 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
                         setState(() {
                           selectedDate = selected;
                         });
+                        _checkAvailability(selected);
                       },
                       headerStyle: const HeaderStyle(
                         formatButtonVisible: false,
@@ -139,6 +160,33 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
                         ),
                       ),
                     ),
+                    const SizedBox(height: 15),
+                    if (!_isAvailable && !_isCheckingAvailability)
+                      const Row(
+                        children: [
+                          Icon(Icons.error_outline, color: Colors.red, size: 16),
+                          SizedBox(width: 8),
+                          Text(
+                            "Ally is not available on this date.",
+                            style: TextStyle(color: Colors.red, fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    if (_isCheckingAvailability)
+                      const Row(
+                        children: [
+                          SizedBox(
+                            width: 12,
+                            height: 12,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            "Checking availability...",
+                            style: TextStyle(color: Colors.grey, fontSize: 12),
+                          ),
+                        ],
+                      ),
                     const SizedBox(height: 30),
                     InputField2(
                       label: "Address",
@@ -187,21 +235,23 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
               ),
               // Continue Button
               ActionButton(
-                title: "Continue",
-                onPressed: () {
-                  context.read<AppProvider>().serviceDate = selectedDate;
-                  context.read<AppProvider>().serviceTime = selectedTime;
-                  context.read<AppProvider>().serviceAddress =
-                      addressController.text;
-                  context.read<AppProvider>().serviceTitle =
-                      titleController.text;
-                  context.read<AppProvider>().serviceDescription =
-                      instructionsController.text;
-                  context.read<AppProvider>().needsSignService =
-                      needSignInstalled;
+                title: _isCheckingAvailability ? "Checking..." : "Continue",
+                onPressed: (_isAvailable && !_isCheckingAvailability)
+                    ? () {
+                        context.read<AppProvider>().serviceDate = selectedDate;
+                        context.read<AppProvider>().serviceTime = selectedTime;
+                        context.read<AppProvider>().serviceAddress =
+                            addressController.text;
+                        context.read<AppProvider>().serviceTitle =
+                            titleController.text;
+                        context.read<AppProvider>().serviceDescription =
+                            instructionsController.text;
+                        context.read<AppProvider>().needsSignService =
+                            needSignInstalled;
 
-                  openNewScreen(context, const PaymentSummaryScreen());
-                },
+                        openNewScreen(context, const PaymentSummaryScreen());
+                      }
+                    : null,
               )
             ],
           ),

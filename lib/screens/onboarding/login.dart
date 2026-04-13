@@ -21,6 +21,7 @@ import 'package:really/utils/images.dart';
 import 'package:really/components/primary/message_dialog.dart';
 import 'package:really/utils/text_validator.dart';
 import 'package:really/utils/sanitizer.dart';
+import 'package:really/components/layout/desktop_container.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -235,24 +236,30 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (userType == UserType.broker) {
         nav.pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const BrokerBottomTabsScreen()),
+          MaterialPageRoute(
+              builder: (_) =>
+                  const DesktopContainer(child: BrokerBottomTabsScreen())),
           (route) => false,
         );
       } else if (userType == UserType.ally) {
         nav.pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const AllyBottomTabsScreen()),
+          MaterialPageRoute(
+              builder: (_) =>
+                  const DesktopContainer(child: AllyBottomTabsScreen())),
           (route) => false,
         );
       } else if (userType == UserType.signWrangler) {
         nav.pushAndRemoveUntil(
           MaterialPageRoute(
-              builder: (_) => const SignWranglerBottomTabsScreen()),
+              builder: (_) => const DesktopContainer(
+                  child: SignWranglerBottomTabsScreen())),
           (route) => false,
         );
       } else if (userType == UserType.adSalesRep) {
         nav.pushAndRemoveUntil(
           MaterialPageRoute(
-              builder: (_) => const AdRepBottomTabsScreen()),
+              builder: (_) =>
+                  const DesktopContainer(child: AdRepBottomTabsScreen())),
           (route) => false,
         );
       }
@@ -312,32 +319,40 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (userType == UserType.admin) {
         nav.pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => AdminHomeScreen()),
+          MaterialPageRoute(
+              builder: (_) => const DesktopContainer(child: AdminHomeScreen())),
           (route) => false,
         );
       } else if (userType == UserType.broker) {
         nav.pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const BrokerBottomTabsScreen()),
+          MaterialPageRoute(
+              builder: (_) =>
+                  const DesktopContainer(child: BrokerBottomTabsScreen())),
           (route) => false,
         );
       } else if (userType == UserType.ally) {
         nav.pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const AllyBottomTabsScreen()),
+          MaterialPageRoute(
+              builder: (_) =>
+                  const DesktopContainer(child: AllyBottomTabsScreen())),
           (route) => false,
         );
       } else if (userType == UserType.signWrangler) {
         nav.pushAndRemoveUntil(
           MaterialPageRoute(
-              builder: (_) => const SignWranglerBottomTabsScreen()),
+              builder: (_) => const DesktopContainer(
+                  child: SignWranglerBottomTabsScreen())),
           (route) => false,
         );
       } else if (userType == UserType.adSalesRep) {
         nav.pushAndRemoveUntil(
           MaterialPageRoute(
-              builder: (_) => const AdRepBottomTabsScreen()),
+              builder: (_) =>
+                  const DesktopContainer(child: AdRepBottomTabsScreen())),
           (route) => false,
         );
-      } else {
+      }
+ else {
         EasyLoading.showError("Invalid user type.");
         await auth.signOut();
       }
