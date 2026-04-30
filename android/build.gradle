@@ -1,30 +1,12 @@
-buildscript {
-    repositories {
-        google()
-        mavenCentral()
-    }
-    dependencies {
-    }
-    ext.kotlin_version = '2.3.0'
-}
-
-subprojects {
-    configurations.all {
-        resolutionStrategy {
-            force "org.jetbrains.kotlin:kotlin-stdlib:2.3.0"
-            force "org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.3.0"
-            force "org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.3.0"
-            force "org.jetbrains.kotlin:kotlin-reflect:2.3.0"
-        }
-    }
-}
-
 allprojects {
     repositories {
         google()
         mavenCentral()
     }
 }
+
+// Ensure legacy plugins use the correct Kotlin version instead of falling back to incompatible old versions
+ext.kotlin_version = '2.3.10'
 
 rootProject.buildDir = "../build"
 subprojects {

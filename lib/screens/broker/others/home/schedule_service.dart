@@ -27,6 +27,7 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
   final AvailabilityService _availabilityService = AvailabilityService();
   bool _isAvailable = true;
   bool _isCheckingAvailability = false;
+  List<String> _blockedDates = [];
 
   Future<void> _checkAvailability(DateTime date) async {
     final provider = context.read<AppProvider>();
@@ -72,7 +73,21 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
       needSignInstalled = true;
     }
 
+    _fetchBlockedDates();
     _checkAvailability(selectedDate);
+  }
+
+  void _fetchBlockedDates() {
+    final provider = context.read<AppProvider>();
+    if (provider.freelancerId.isEmpty) return;
+
+    _availabilityService.getBlockedDates(provider.freelancerId).listen((dates) {
+      if (mounted) {
+        setState(() {
+          _blockedDates = dates;
+        });
+      }
+    });
   }
 
   @override
@@ -118,6 +133,27 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
                       headerStyle: const HeaderStyle(
                         formatButtonVisible: false,
                         titleCentered: true,
+                      ),
+                      calendarBuilders: CalendarBuilders(
+                        defaultBuilder: (context, day, focusedDay) {
+                          final dayStr =
+                              _availabilityService.normalizeDay(day);
+                          if (_blockedDates.contains(dayStr)) {
+                            return Container(
+                              margin: const EdgeInsets.all(4.0),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: Colors.red.withValues(alpha: 0.1),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Text(
+                                '${day.day}',
+                                style: const TextStyle(color: Colors.red),
+                              ),
+                            );
+                          }
+                          return null;
+                        },
                       ),
                       calendarStyle: const CalendarStyle(
                         todayDecoration: BoxDecoration(

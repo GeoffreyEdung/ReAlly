@@ -9,6 +9,7 @@ import 'package:really/components/primary/profile_image.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
+import 'package:really/utils/availability_service.dart';
 
 class SelectAllyScreen extends StatefulWidget {
   final String freelancerType;
@@ -23,6 +24,9 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
   FirebaseFirestore firestore = FirebaseFirestore.instance;
   List<Map<String, dynamic>> allys = [];
   Set<String> savedAllyIds = {};
+  final AvailabilityService _availabilityService = AvailabilityService();
+  Map<String, bool> _availabilityMap = {};
+  bool _isCheckingAvailability = false;
 
   @override
   void initState() {
@@ -78,10 +82,19 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
       return 0;
     });
 
-    allys = loadedAllys;
-    EasyLoading.dismiss();
+    // Batch fetch availability for the list
+    setState(() => _isCheckingAvailability = true);
+    final List<String> uids = loadedAllys.map((a) => a['id'] as String).toList();
+    final availabilities = await _availabilityService.getBatchAvailability(uids, DateTime.now());
 
-    if (mounted) setState(() {});
+    if (mounted) {
+      setState(() {
+        allys = loadedAllys;
+        _availabilityMap = availabilities;
+        _isCheckingAvailability = false;
+      });
+    }
+    EasyLoading.dismiss();
   }
 
   @override
@@ -175,9 +188,47 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                                                   fontSize: 15),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
+                                              ),
                                             ),
-                                          ),
-                                          if (isSaved)
+                                            const SizedBox(width: 8),
+                                            Builder(
+                                              builder: (context) {
+                                                final bool isAvailable =
+                                                    _availabilityMap[ally["id"]] ??
+                                                        true;
+                                                return Container(
+                                                  padding: const EdgeInsets.symmetric(
+                                                      horizontal: 6,
+                                                      vertical: 2),
+                                                  decoration: BoxDecoration(
+                                                    color: isAvailable
+                                                        ? Colors.green
+                                                            .withValues(
+                                                                alpha: 0.1)
+                                                        : Colors.red.withValues(
+                                                            alpha: 0.1),
+                                                    borderRadius:
+                                                        BorderRadius.circular(4),
+                                                  ),
+                                                  child: Text(
+                                                    _isCheckingAvailability
+                                                        ? "Checking..."
+                                                        : (isAvailable
+                                                            ? "Available"
+                                                            : "Busy Today"),
+                                                    style: TextStyle(
+                                                      color: isAvailable
+                                                          ? Colors.green
+                                                          : Colors.red,
+                                                      fontSize: 10,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                            if (isSaved)
                                             Container(
                                               padding:
                                                   const EdgeInsets.symmetric(

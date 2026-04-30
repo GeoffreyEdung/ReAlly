@@ -10,7 +10,7 @@ admin.initializeApp();
 
 function getStripe(): Stripe {
   return new Stripe(STRIPE_SECRET_KEY.value() || "", {
-    apiVersion: "2024-06-20",
+    apiVersion: "2023-08-16",
   });
 }
 
@@ -151,7 +151,7 @@ export const createPaymentIntent = securedCallable(
 
     const ephemeralKey = await stripe.ephemeralKeys.create(
       { customer: customerId },
-      { apiVersion: "2024-06-20" }
+      { apiVersion: "2023-08-16" }
     );
 
     const paymentIntent = await stripe.paymentIntents.create({

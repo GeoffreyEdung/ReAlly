@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ReAlly App - iOS & Android Platform for Brokers and Freelancers</title>
+    <meta name="description" content="ReAlly is the premier mobile application for iOS and Android that connects Real Estate Brokers with trusted Photographers and Sign Wranglers seamlessly.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-orange: #F97316;
+            --dark-orange: #EA580C;
+            --slate-dark: #0F172A;
+            --slate-medium: #1E293B;
+            --slate-soft: #94A3B8;
+            --slate-lightest: #F1F5F9;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--slate-dark);
+            color: var(--slate-lightest);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Navigation */
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 2rem 5%;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(10px);
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: white;
+            letter-spacing: -0.5px;
+        }
+
+        .logo span {
+            color: var(--primary-orange);
+        }
+
+        .nav-links a {
+            color: var(--slate-soft);
+            text-decoration: none;
+            margin-left: 2rem;
+            font-weight: 600;
+            transition: color 0.3s;
+        }
+
+        .nav-links a:hover {
+            color: white;
+        }
+
+        /* Hero Section */
+        header {
+            padding: 12rem 5% 8rem;
+            text-align: center;
+            background: radial-gradient(circle at 50% 0%, var(--slate-medium) 0%, var(--slate-dark) 70%);
+        }
+
+        .app-badge-container {
+            display: inline-block;
+            background: rgba(249, 115, 22, 0.1);
+            color: var(--primary-orange);
+            padding: 0.5rem 1rem;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid rgba(249, 115, 22, 0.2);
+        }
+
+        h1 {
+            font-size: 4rem;
+            font-weight: 800;
+            line-height: 1.1;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(to right, #fff, var(--slate-soft));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 1.25rem;
+            color: var(--slate-soft);
+            max-width: 600px;
+            margin: 0 auto 3rem;
+        }
+
+        .store-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+            margin-top: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .store-btn {
+            display: flex;
+            align-items: center;
+            background: white;
+            color: black;
+            padding: 0.8rem 1.5rem;
+            border-radius: 12px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: transform 0.3s;
+        }
+
+        .store-btn:hover {
+            transform: translateY(-3px);
+        }
+
+        .store-btn img {
+            height: 24px;
+            margin-right: 10px;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 1rem 2.5rem;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: none;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-orange);
+            color: white;
+            box-shadow: 0 10px 25px rgba(249, 115, 22, 0.3);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--dark-orange);
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px rgba(249, 115, 22, 0.4);
+        }
+
+        /* Features */
+        .section {
+            padding: 6rem 5%;
+        }
+
+        .section-title {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 4rem;
+            color: white;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .card {
+            background: var(--slate-medium);
+            padding: 2.5rem;
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.05);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-10px);
+            border-color: rgba(249, 115, 22, 0.3);
+        }
+
+        .card-icon {
+            font-size: 2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: white;
+        }
+
+        .card p {
+            color: var(--slate-soft);
+        }
+
+        /* Freelancer CTA */
+        .freelancer-banner {
+            background: linear-gradient(135deg, var(--primary-orange) 0%, var(--dark-orange) 100%);
+            padding: 5rem 5%;
+            text-align: center;
+            border-radius: 30px;
+            margin: 0 5%;
+        }
+
+        .freelancer-banner h2 {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .freelancer-banner .btn {
+            background: white;
+            color: var(--dark-orange);
+            margin-top: 2rem;
+        }
+
+        /* Contact */
+        .contact {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 1rem;
+            background: var(--slate-medium);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            color: white;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary-orange);
+        }
+
+        /* Footer */
+        footer {
+            border-top: 1px solid rgba(255,255,255,0.05);
+            padding: 3rem 5%;
+            text-align: center;
+            color: var(--slate-soft);
+            margin-top: 4rem;
+        }
+
+        .legal-links {
+            margin-top: 1.5rem;
+        }
+
+        .legal-links a {
+            color: var(--slate-soft);
+            text-decoration: none;
+            margin: 0 1rem;
+            font-size: 0.9rem;
+        }
+
+        .legal-links a:hover {
+            color: white;
+            text-decoration: underline;
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 2.5rem; }
+            .nav-links { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="logo">Re<span>Ally</span></div>
+        <div class="nav-links">
+            <a href="#about">App Features</a>
+            <a href="#freelancers">For Allys</a>
+            <a href="#contact">Contact Support</a>
+        </div>
+    </nav>
+
+    <header>
+        <div class="app-badge-container">Mobile App for iOS & Android</div>
+        <h1>Real Estate Services,<br>Simplified.</h1>
+        <p class="subtitle">The definitive mobile platform connecting Real Estate Brokers with vetted Photographers and Sign Wranglers on-demand.</p>
+        
+        <div class="store-buttons">
+            <a href="#contact" class="store-btn">
+                <div>
+                    <span style="font-size: 0.7rem; display:block; color:#666;">Coming soon to the</span>
+                    <strong style="font-size: 1.1rem;">App Store</strong>
+                </div>
+            </a>
+            <a href="#contact" class="store-btn">
+                <div>
+                    <span style="font-size: 0.7rem; display:block; color:#666;">Coming soon to</span>
+                    <strong style="font-size: 1.1rem;">Google Play</strong>
+                </div>
+            </a>
+        </div>
+        <div style="margin-top: 2rem;">
+            <a href="#freelancers" style="color: var(--slate-soft); text-decoration: underline;">Are you a freelancer? Apply to join here.</a>
+        </div>
+    </header>
+
+    <section id="about" class="section">
+        <h2 class="section-title">Everything Brokers Need In One App</h2>
+        <div class="grid">
+            <div class="card">
+                <div class="card-icon">📱</div>
+                <h3>Mobile-First Booking</h3>
+                <p>Manage your real estate listings from your pocket. Book vetted photographers and wranglers seamlessly through our iOS and Android apps.</p>
+            </div>
+            <div class="card">
+                <div class="card-icon">📸</div>
+                <h3>Professional Photography</h3>
+                <p>Instantly book vetted real estate photographers for your new listings. View portfolios, see transparent pricing, and schedule with a single tap.</p>
+            </div>
+            <div class="card">
+                <div class="card-icon">📅</div>
+                <h3>Smart Scheduling</h3>
+                <p>Our intelligent availability calendar ensures you never overbook. See exactly when an Ally is free and lock in your service instantly.</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="freelancers" class="section">
+        <div class="freelancer-banner">
+            <h2>Download the Ally App Today</h2>
+            <p>Join the ReAlly network. Set your own schedule, define your packages, and get booked by top local real estate brokers directly from your smartphone.</p>
+            <a href="mailto:support@yourreally.info?subject=Ally%20Application" class="btn">Apply for App Access</a>
+        </div>
+    </section>
+
+    <section id="contact" class="section">
+        <h2 class="section-title">Get In Touch</h2>
+        <form class="contact" onsubmit="event.preventDefault(); alert('Message sent! Our team will contact you shortly.');">
+            <div class="form-group">
+                <input type="text" placeholder="Your Name" required>
+            </div>
+            <div class="form-group">
+                <input type="email" placeholder="Email Address" required>
+            </div>
+            <div class="form-group">
+                <textarea rows="5" placeholder="How can we help?" required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%">Send Message</button>
+        </form>
+    </section>
+
+    <footer>
+        <div class="logo" style="margin-bottom: 1rem;">Re<span>Ally</span></div>
+        <p>&copy; 2026 ReAlly App. All rights reserved.</p>
+        <div class="legal-links">
+            <a href="privacy.html">Privacy Policy</a>
+            <a href="terms.html">Terms of Service</a>
+        </div>
+    </footer>
+
+</body>
+</html>

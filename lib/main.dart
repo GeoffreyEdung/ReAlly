@@ -117,7 +117,7 @@ class _HomeRouterState extends State<_HomeRouter> {
     super.initState();
     _loadUser();
   }
-
+   
   void _loadUser() {
     setState(() {
       _userFuture = FirebaseFirestore.instance

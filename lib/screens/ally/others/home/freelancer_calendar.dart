@@ -129,7 +129,7 @@ class _FreelancerBookingOverviewScreenState
                     const SizedBox(width: 8),
                     Switch(
                       value: _isManageAvailabilityMode,
-                      activeColor: Colors.red,
+                      activeThumbColor: Colors.red,
                       onChanged: (val) {
                         setState(() => _isManageAvailabilityMode = val);
                       },
@@ -239,7 +239,8 @@ class _FreelancerBookingOverviewScreenState
               if (_isManageAvailabilityMode) {
                 final uid = FirebaseAuth.instance.currentUser?.uid;
                 if (uid != null) {
-                  await _availabilityService.toggleAvailability(uid, selectedDay);
+                  await _availabilityService.toggleAvailability(
+                      uid, selectedDay);
                 }
               } else {
                 setState(() {
@@ -261,7 +262,7 @@ class _FreelancerBookingOverviewScreenState
             },
             calendarBuilders: CalendarBuilders(
               defaultBuilder: (context, day, focusedDay) {
-                final dayStr = DateFormat('yyyy-MM-dd').format(day);
+                final dayStr = _availabilityService.normalizeDay(day);
                 if (_blockedDates.contains(dayStr)) {
                   return Container(
                     margin: const EdgeInsets.all(4.0),
