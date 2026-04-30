@@ -110,7 +110,7 @@ const PaymentIntentSchema = z.object({
   // email and metadata are optional — sent by client but resolved via auth context server-side
   email: z.string().email().max(100).optional(),
   metadata: z.record(z.string()).optional(),
-});
+}).strict();
 
 const UpdateProfileSchema = z.object({
   fullName: z.string().min(3).max(50).transform(v => v.trim()),
