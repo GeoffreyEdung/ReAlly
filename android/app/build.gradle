@@ -8,6 +8,8 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
+apply from: project(':flutter_config').projectDir.getPath() + "/dotenv.gradle"
+
 android {
     namespace = "com.re_ally.app"
     compileSdk = 36
@@ -33,10 +35,7 @@ android {
         versionName = flutter.versionName
 
         // SECURITY: Inject Maps API key from secure environment context
-        // Try reading from local.properties for dev, or system property for production
-        def mapsKey = project.findProperty('GOOGLE_MAPS_API_KEY') ?: 
-                     project.rootProject.file('local.properties').with { it.exists() ? it.withInputStream { s -> new Properties().with { load(s); getProperty('google.maps.api.key') } } : null } ?:
-                     "EMPTY_KEY" // Fallback to avoid build failure
+        def mapsKey = project.env.get("GOOGLE_MAPS_API_KEY") ?: "EMPTY_KEY"
 
         manifestPlaceholders = [googleMapsApiKey: mapsKey]
     }

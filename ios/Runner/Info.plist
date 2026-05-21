@@ -62,5 +62,9 @@
 	<string>ReAlly requires access to your photo library to allow you to upload profile pictures and portfolio images for project verification.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>ReAlly uses your location to show you nearby inventory items and connect you with professional Allies and Sign Wranglers in your area.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>ReAlly uses your location to show you nearby inventory items and connect you with professional Allies and Sign Wranglers in your area.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>ReAlly uses your location to show you nearby inventory items and connect you with professional Allies and Sign Wranglers in your area.</string>
 </dict>
 </plist>

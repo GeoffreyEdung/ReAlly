@@ -63,7 +63,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '727648552961',
     projectId: 'really-7cf21',
     storageBucket: 'really-7cf21.firebasestorage.app',
-    iosBundleId: 'com.re_ally.app',
+    iosBundleId: 'com.re-ally.app',
   );
 
 }

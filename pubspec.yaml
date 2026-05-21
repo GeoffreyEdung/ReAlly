@@ -3,7 +3,7 @@ description: "ReAlly — The real estate marketplace connecting brokers with all
 
 publish_to: "none"
 
-version: 1.0.0+1
+version: 1.0.0+3
 
 environment:
   sdk: ^3.6.2
@@ -39,6 +39,7 @@ dependencies:
   geolocator: ^14.0.2
   geocoding: ^4.0.0
   dart_geohash: ^2.1.0
+  flutter_config: ^2.0.2
 
 dev_dependencies:
   flutter_test:

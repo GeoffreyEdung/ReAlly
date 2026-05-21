@@ -5,6 +5,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/input_field.dart';
 import 'package:really/components/constants/user_type.dart';
@@ -41,6 +42,13 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         appBar: AppBar(
           title: const Text("Complete Your Profile"),
           automaticallyImplyLeading: false,
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.logout),
+              tooltip: "Sign Out",
+              onPressed: () => showSignOutDialog(context),
+            ),
+          ],
         ),
         body: SafeArea(
           child: SingleChildScrollView(
@@ -197,8 +205,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           requiresDocuments: needsDocs,
         )
       );
-    } catch (e) {
-      EasyLoading.showError("Something went wrong. Please try again.");
+    } catch (e, stack) {
+      debugPrint("Error in _submitProfile: $e");
+      FirebaseCrashlytics.instance.recordError(e, stack, reason: 'Profile Setup Failure');
+      EasyLoading.showError("Error: ${e.toString()}");
     }
   }
 }

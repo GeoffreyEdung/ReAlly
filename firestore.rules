@@ -8,11 +8,20 @@ service cloud.firestore {
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'admin';
     }
 
+    // Helper: Validate user schema to prevent abuse (length limits, type checks)
+    function isValidUserUpdate(data) {
+      return (!('firstName' in data) || data.firstName is string && data.firstName.size() <= 100) &&
+             (!('lastName' in data) || data.lastName is string && data.lastName.size() <= 100) &&
+             (!('email' in data) || data.email is string && data.email.size() <= 255) &&
+             (!('bio' in data) || data.bio is string && data.bio.size() <= 1000) &&
+             (!('brokerageName' in data) || data.brokerageName is string && data.brokerageName.size() <= 150);
+    }
 
     // --- USER PROFILES ---
     match /users/{userId} {
       // Users can always read and write their own profile
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if request.auth != null && request.auth.uid == userId && 
+                         (request.method == 'read' || isValidUserUpdate(request.resource.data));
       
       // Public profile data (Name, Photo, Bio) is readable by all authenticated users
       allow read: if request.auth != null && (isAdmin() || request.auth.uid == userId);

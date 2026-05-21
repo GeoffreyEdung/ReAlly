@@ -1,6 +1,7 @@
 import Flutter
 import UIKit
 import GoogleMaps
+import flutter_config
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
@@ -9,8 +10,8 @@ import GoogleMaps
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     // SECURITY: Initialize Google Maps with API Key
-    // Note: Replaced with placeholder for secure build injection
-    GMSServices.provideAPIKey("YOUR_GOOGLE_MAPS_API_KEY_HERE")
+    let mapsKey = FlutterConfigPlugin.env(for: "GOOGLE_MAPS_API_KEY") ?? "EMPTY_KEY"
+    GMSServices.provideAPIKey(mapsKey)
     
     GeneratedPluginRegistrant.register(with: self)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)

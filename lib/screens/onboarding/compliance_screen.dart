@@ -6,6 +6,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:really/components/constants/user_type.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/utils/functions.dart';
@@ -41,6 +42,13 @@ class _ComplianceScreenState extends State<ComplianceScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Compliance Agreement'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            tooltip: "Sign Out",
+            onPressed: () => showSignOutDialog(context),
+          ),
+        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -257,8 +265,10 @@ class _ComplianceScreenState extends State<ComplianceScreen> {
       } else if (widget.userType == UserType.signWrangler) {
         openSignWranglerBottomTabsScreen(context);
       }
-    } catch (e) {
-      EasyLoading.showError('Failed to save compliance data');
+    } catch (e, stack) {
+      debugPrint("Error in _saveCompliance: $e");
+      FirebaseCrashlytics.instance.recordError(e, stack, reason: 'Compliance Save Failure');
+      EasyLoading.showError('Error: ${e.toString()}');
     }
   }
 
