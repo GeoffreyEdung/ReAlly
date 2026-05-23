@@ -36,65 +36,75 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
 
   void fetchAlly() async {
     EasyLoading.show();
-    final user = FirebaseAuth.instance.currentUser;
+    try {
+      final user = FirebaseAuth.instance.currentUser;
 
-    // 1. Fetch Saved Allies
-    if (user != null) {
-      final savedQuery = await firestore
+      // 1. Fetch Saved Allies
+      if (user != null) {
+        final savedQuery = await firestore
+            .collection("users")
+            .doc(user.uid)
+            .collection("saved_allies")
+            .get();
+        savedAllyIds = savedQuery.docs.map((e) => e.id).toSet();
+      }
+
+      // 2. Fetch All Allies of Type
+      final query = await firestore
           .collection("users")
-          .doc(user.uid)
-          .collection("saved_allies")
+          .where("userType", isEqualTo: widget.freelancerType)
           .get();
-      savedAllyIds = savedQuery.docs.map((e) => e.id).toSet();
-    }
 
-    // 2. Fetch All Allies of Type
-    final query = await firestore
-        .collection("users")
-        .where("userType", isEqualTo: widget.freelancerType)
-        .get();
+      List<Map<String, dynamic>> loadedAllys = [];
+      for (var element in query.docs) {
+        if (element.id == user?.uid) continue; // Don't show self
 
-    List<Map<String, dynamic>> loadedAllys = [];
-    for (var element in query.docs) {
-      if (element.id == user?.uid) continue; // Don't show self
+        var parsedUserInfo = element.data();
+        bool isSaved = savedAllyIds.contains(element.id);
 
-      var parsedUserInfo = element.data();
-      bool isSaved = savedAllyIds.contains(element.id);
+        loadedAllys.add(
+          {
+            "id": element.id,
+            "name": parsedUserInfo["fullName"] ?? "Unknown",
+            "status": parsedUserInfo["status"] ?? "Active",
+            "price": parsedUserInfo["servicePrice"] ?? 0,
+            "image": parsedUserInfo["profileImage"] ?? "",
+            "about": parsedUserInfo["about"] ?? "",
+            "packages": parsedUserInfo["packages"] ?? [], // Dynamic packages
+            "isSaved": isSaved,
+          },
+        );
+      }
 
-      loadedAllys.add(
-        {
-          "id": element.id,
-          "name": parsedUserInfo["fullName"] ?? "Unknown",
-          "status": parsedUserInfo["status"] ?? "Active",
-          "price": parsedUserInfo["servicePrice"] ?? 0,
-          "image": parsedUserInfo["profileImage"] ?? "",
-          "about": parsedUserInfo["about"] ?? "",
-          "packages": parsedUserInfo["packages"] ?? [], // Dynamic packages
-          "isSaved": isSaved,
-        },
-      );
-    }
-
-    // Sort: Saved Allies First
-    loadedAllys.sort((a, b) {
-      if (a['isSaved'] && !b['isSaved']) return -1;
-      if (!a['isSaved'] && b['isSaved']) return 1;
-      return 0;
-    });
-
-    // Batch fetch availability for the list
-    setState(() => _isCheckingAvailability = true);
-    final List<String> uids = loadedAllys.map((a) => a['id'] as String).toList();
-    final availabilities = await _availabilityService.getBatchAvailability(uids, DateTime.now());
-
-    if (mounted) {
-      setState(() {
-        allys = loadedAllys;
-        _availabilityMap = availabilities;
-        _isCheckingAvailability = false;
+      // Sort: Saved Allies First
+      loadedAllys.sort((a, b) {
+        if (a['isSaved'] && !b['isSaved']) return -1;
+        if (!a['isSaved'] && b['isSaved']) return 1;
+        return 0;
       });
+
+      // Batch fetch availability for the list
+      setState(() => _isCheckingAvailability = true);
+      final List<String> uids = loadedAllys.map((a) => a['id'] as String).toList();
+      final availabilities = await _availabilityService.getBatchAvailability(uids, DateTime.now());
+
+      if (mounted) {
+        setState(() {
+          allys = loadedAllys;
+          _availabilityMap = availabilities;
+          _isCheckingAvailability = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isCheckingAvailability = false;
+        });
+      }
+      EasyLoading.showError("Failed to fetch allies: $e");
+    } finally {
+      EasyLoading.dismiss();
     }
-    EasyLoading.dismiss();
   }
 
   @override

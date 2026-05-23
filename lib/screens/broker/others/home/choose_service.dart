@@ -56,7 +56,7 @@ class _ChooseServiceScreenState extends State<ChooseServiceScreen> {
                       openNewScreen(
                           context,
                           const SelectAllyScreen(
-                            freelancerType: "Photographer",
+                            freelancerType: "ally",
                           ));
                     },
                   ),
@@ -77,7 +77,7 @@ class _ChooseServiceScreenState extends State<ChooseServiceScreen> {
                   openNewScreen(
                       context,
                       const SelectAllyScreen(
-                        freelancerType: "Sign Wrangler",
+                        freelancerType: "signWrangler",
                       ));
                 },
               ),
@@ -91,7 +91,7 @@ class _ChooseServiceScreenState extends State<ChooseServiceScreen> {
                   openNewScreen(
                       context,
                       const SelectAllyScreen(
-                        freelancerType: "Sign Wrangler",
+                        freelancerType: "signWrangler",
                       ));
                 },
               ),

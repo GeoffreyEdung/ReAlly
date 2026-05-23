@@ -238,7 +238,6 @@ class _AddInventorySheetState extends State<AddInventorySheet> {
       EasyLoading.showError("Failed to save: $e");
     } finally {
       if (mounted) setState(() => _isLoading = false);
-      EasyLoading.dismiss();
     }
   }
 

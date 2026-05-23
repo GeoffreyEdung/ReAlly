@@ -225,7 +225,7 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
       );
     } catch (e) {
       EasyLoading.dismiss();
-      EasyLoading.showError("Unable to save booking. Please contact support.");
+      EasyLoading.showError("Unable to save booking: $e");
     }
   }
 }

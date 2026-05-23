@@ -80,8 +80,8 @@ class _BookingsScreenState extends State<BookingsScreen> {
                       .collection('bookings')
                       .where('freelancerType',
                           isEqualTo: tabs[selectedIndex] == 'Photographer'
-                              ? 'Photographer'
-                              : 'Sign Wrangler')
+                              ? 'ally'
+                              : 'signWrangler')
                       .snapshots(),
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {

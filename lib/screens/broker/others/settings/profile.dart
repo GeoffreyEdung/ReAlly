@@ -44,18 +44,25 @@ class _AgentsProfileScreenState extends State<AgentsProfileScreen> {
 
   void fetchUserInfo() async {
     EasyLoading.show();
-    var userInfo =
-        (await firestore.collection("users").doc(auth.currentUser!.uid).get())
-            .data();
-    EasyLoading.dismiss();
-    fullNameController.text = userInfo!["fullName"] ?? "";
-    emailController.text = userInfo["email"] ?? "";
-    addressController.text = userInfo["address"] ?? "";
-    phoneController.text = userInfo["phone"] ?? "";
-    brokerageNameController.text = userInfo["brokerageName"] ?? "";
-    licenseNumberController.text = userInfo["licenseNumber"] ?? "";
-    photoURL = userInfo["photoURL"];
-    setState(() {});
+    try {
+      var userInfo =
+          (await firestore.collection("users").doc(auth.currentUser!.uid).get())
+              .data();
+      if (userInfo != null) {
+        fullNameController.text = userInfo["fullName"] ?? "";
+        emailController.text = userInfo["email"] ?? "";
+        addressController.text = userInfo["address"] ?? "";
+        phoneController.text = userInfo["phone"] ?? "";
+        brokerageNameController.text = userInfo["brokerageName"] ?? "";
+        licenseNumberController.text = userInfo["licenseNumber"] ?? "";
+        photoURL = userInfo["photoURL"];
+      }
+      if (mounted) setState(() {});
+    } catch (e) {
+      EasyLoading.showError("Failed to load profile: $e");
+    } finally {
+      EasyLoading.dismiss();
+    }
   }
 
   @override
@@ -215,7 +222,9 @@ class _AgentsProfileScreenState extends State<AgentsProfileScreen> {
         _image = null;
       });
     } catch (e) {
-      EasyLoading.showError("Upload failed. Check storage configuration");
+      EasyLoading.showError("Upload failed: $e");
+    } finally {
+      EasyLoading.dismiss();
     }
   }
 

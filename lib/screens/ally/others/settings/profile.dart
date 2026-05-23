@@ -58,28 +58,33 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
 
   void fetchUserInfo() async {
     EasyLoading.show();
-    var userInfo =
-        (await firestore.collection("users").doc(auth.currentUser!.uid).get())
-            .data();
+    try {
+      var userInfo =
+          (await firestore.collection("users").doc(auth.currentUser!.uid).get())
+              .data();
 
-    if (userInfo != null) {
-      fullNameController.text = userInfo["fullName"] ?? "";
-      aboutController.text = userInfo["about"] ?? "";
-      priceController.text = userInfo["servicePrice"]?.toString() ?? "";
-      selectedTags.addAll(List<String>.from(userInfo["serviceTags"] ?? []));
-      customCategories
-          .addAll(List<String>.from(userInfo["customCategories"] ?? []));
-      portfolioURLs = List<String>.from(userInfo["portfolio"] ?? []);
-      photoURL = userInfo["photoURL"];
-      serviceAddressController.text = userInfo["serviceAddress"] ?? "";
-      serviceRadiusController.text = userInfo["serviceRadius"]?.toString() ?? "25";
-      packages.clear();
-      packages
-          .addAll(List<Map<String, dynamic>>.from(userInfo["packages"] ?? []));
+      if (userInfo != null) {
+        fullNameController.text = userInfo["fullName"] ?? "";
+        aboutController.text = userInfo["about"] ?? "";
+        priceController.text = userInfo["servicePrice"]?.toString() ?? "";
+        selectedTags.addAll(List<String>.from(userInfo["serviceTags"] ?? []));
+        customCategories
+            .addAll(List<String>.from(userInfo["customCategories"] ?? []));
+        portfolioURLs = List<String>.from(userInfo["portfolio"] ?? []);
+        photoURL = userInfo["photoURL"];
+        serviceAddressController.text = userInfo["serviceAddress"] ?? "";
+        serviceRadiusController.text = userInfo["serviceRadius"]?.toString() ?? "25";
+        packages.clear();
+        packages
+            .addAll(List<Map<String, dynamic>>.from(userInfo["packages"] ?? []));
+      }
+
+      if (mounted) setState(() {});
+    } catch (e) {
+      EasyLoading.showError("Failed to load profile: $e");
+    } finally {
+      EasyLoading.dismiss();
     }
-
-    EasyLoading.dismiss();
-    setState(() {});
   }
 
   @override
@@ -435,7 +440,9 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
         _image = null;
       });
     } catch (e) {
-      EasyLoading.showError("Upload failed. Check storage configuration");
+      EasyLoading.showError("Upload failed: $e");
+    } finally {
+      EasyLoading.dismiss();
     }
   }
 

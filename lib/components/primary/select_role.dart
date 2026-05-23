@@ -20,11 +20,16 @@ class SelectRoleDialog extends StatelessWidget {
       child: StreamBuilder<DocumentSnapshot>(
         stream: FirebaseFirestore.instance.collection("system").doc("stats").snapshots(),
         builder: (context, snapshot) {
+          // If the stats document doesn't exist yet (no Cloud Functions deployed,
+          // fresh database, etc.), treat all roles as OPEN so early users aren't
+          // locked out. The gate only activates once real data flows in.
+          final bool statsExist = snapshot.hasData && snapshot.data!.exists;
+
           int brokerCount = 0;
           int allyCount = 0;
           int wranglerCount = 0;
 
-          if (snapshot.hasData && snapshot.data!.exists) {
+          if (statsExist) {
             final data = snapshot.data!.data() as Map<String, dynamic>;
             brokerCount = data['brokerCount'] ?? 0;
             allyCount = data['allyCount'] ?? 0;
@@ -32,15 +37,24 @@ class SelectRoleDialog extends StatelessWidget {
           }
 
           // 🧠 Supply Regulation Logic (Milestone 12)
-          // Allies: 1 for every 5 brokers (Minimum 1 opening if at least 1 broker)
-          int maxAllies = (brokerCount / 5).floor();
-          if (brokerCount > 0 && maxAllies == 0) maxAllies = 1; 
-          bool allyAtCapacity = brokerCount == 0 || allyCount >= maxAllies;
+          // If stats don't exist yet, everything is open (bootstrapping phase).
+          // Once stats exist, enforce the ratio:
+          //   Allies:    1 slot per 5 brokers (min 1 if ≥1 broker)
+          //   Wranglers: 1 slot per 7 brokers (min 1 if ≥1 broker)
+          bool allyAtCapacity = false;
+          bool wranglerAtCapacity = false;
+          int maxAllies = 0;
+          int maxWranglers = 0;
 
-          // Wranglers: 1 for every 7 brokers (Minimum 1 opening if at least 1 broker)
-          int maxWranglers = (brokerCount / 7).floor();
-          if (brokerCount > 0 && maxWranglers == 0) maxWranglers = 1;
-          bool wranglerAtCapacity = brokerCount == 0 || wranglerCount >= maxWranglers;
+          if (statsExist) {
+            maxAllies = (brokerCount / 5).floor();
+            if (brokerCount > 0 && maxAllies == 0) maxAllies = 1;
+            allyAtCapacity = brokerCount == 0 || allyCount >= maxAllies;
+
+            maxWranglers = (brokerCount / 7).floor();
+            if (brokerCount > 0 && maxWranglers == 0) maxWranglers = 1;
+            wranglerAtCapacity = brokerCount == 0 || wranglerCount >= maxWranglers;
+          }
 
           return Padding(
             padding: const EdgeInsets.all(20),
@@ -70,7 +84,7 @@ class SelectRoleDialog extends StatelessWidget {
                   boxText: "Ally (Freelancer)",
                   subtitle: allyAtCapacity 
                       ? (brokerCount == 0 ? "Blocked - Brokers needed first" : "At Capacity - Join Waitlist")
-                      : "Open - ${maxAllies - allyCount} spots left",
+                      : (!statsExist ? "Open - Joining the network" : "Open - ${maxAllies - allyCount} spots left"),
                   isDisabled: allyAtCapacity,
                   onTap: () {
                     if (allyAtCapacity) {
@@ -86,7 +100,7 @@ class SelectRoleDialog extends StatelessWidget {
                   boxText: "Sign Wrangler",
                   subtitle: wranglerAtCapacity 
                       ? (brokerCount == 0 ? "Blocked - Brokers needed first" : "At Capacity - Join Waitlist")
-                      : "Open - ${maxWranglers - wranglerCount} spots left",
+                      : (!statsExist ? "Open - Joining the network" : "Open - ${maxWranglers - wranglerCount} spots left"),
                   isDisabled: wranglerAtCapacity,
                   onTap: () {
                     if (wranglerAtCapacity) {

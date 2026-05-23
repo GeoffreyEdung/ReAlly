@@ -103,13 +103,19 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       return;
     }
     EasyLoading.show();
-    await auth.sendPasswordResetEmail(email: emailController.text);
-    EasyLoading.dismiss();
-    if (!mounted) return;
-    showMessageDialog(
-      context: context,
-      title: "Email Sent",
-      message: "Please check your email for reset password instructions.",
-    );
+    try {
+      await auth.sendPasswordResetEmail(email: emailController.text);
+      EasyLoading.dismiss();
+      if (!mounted) return;
+      showMessageDialog(
+        context: context,
+        title: "Email Sent",
+        message: "Please check your email for reset password instructions.",
+      );
+    } catch (e) {
+      EasyLoading.showError("Failed to send reset email: $e");
+    } finally {
+      EasyLoading.dismiss();
+    }
   }
 }

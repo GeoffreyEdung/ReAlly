@@ -48,22 +48,27 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
 
   void fetchUserInfo() async {
     EasyLoading.show();
-    var userInfo =
-        (await firestore.collection("users").doc(auth.currentUser!.uid).get())
-            .data();
+    try {
+      var userInfo =
+          (await firestore.collection("users").doc(auth.currentUser!.uid).get())
+              .data();
 
-    if (userInfo != null) {
-      fullNameController.text = userInfo["fullName"] ?? "";
-      aboutController.text = userInfo["about"] ?? "";
-      priceController.text = userInfo["servicePrice"] ?? "";
-      portfolioURLs = List<String>.from(userInfo["portfolio"] ?? []);
-      photoURL = userInfo["photoURL"];
-      serviceAddressController.text = userInfo["serviceAddress"] ?? "";
-      serviceRadiusController.text = userInfo["serviceRadius"]?.toString() ?? "25";
+      if (userInfo != null) {
+        fullNameController.text = userInfo["fullName"] ?? "";
+        aboutController.text = userInfo["about"] ?? "";
+        priceController.text = userInfo["servicePrice"] ?? "";
+        portfolioURLs = List<String>.from(userInfo["portfolio"] ?? []);
+        photoURL = userInfo["photoURL"];
+        serviceAddressController.text = userInfo["serviceAddress"] ?? "";
+        serviceRadiusController.text = userInfo["serviceRadius"]?.toString() ?? "25";
+      }
+
+      if (mounted) setState(() {});
+    } catch (e) {
+      EasyLoading.showError("Failed to load profile: $e");
+    } finally {
+      EasyLoading.dismiss();
     }
-
-    EasyLoading.dismiss();
-    setState(() {});
   }
 
   @override
@@ -268,7 +273,9 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
         _image = null;
       });
     } catch (e) {
-      EasyLoading.showError("Upload failed. Check storage configuration");
+      EasyLoading.showError("Upload failed: $e");
+    } finally {
+      EasyLoading.dismiss();
     }
   }
 

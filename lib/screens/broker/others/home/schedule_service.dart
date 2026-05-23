@@ -8,6 +8,7 @@ import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:really/utils/availability_service.dart';
+import 'package:really/utils/pricing_calculator.dart';
 
 class ScheduleServiceScreen extends StatefulWidget {
   const ScheduleServiceScreen({super.key});
@@ -274,16 +275,19 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
                 title: _isCheckingAvailability ? "Checking..." : "Continue",
                 onPressed: (_isAvailable && !_isCheckingAvailability)
                     ? () {
-                        context.read<AppProvider>().serviceDate = selectedDate;
-                        context.read<AppProvider>().serviceTime = selectedTime;
-                        context.read<AppProvider>().serviceAddress =
-                            addressController.text;
-                        context.read<AppProvider>().serviceTitle =
-                            titleController.text;
-                        context.read<AppProvider>().serviceDescription =
-                            instructionsController.text;
-                        context.read<AppProvider>().needsSignService =
-                            needSignInstalled;
+                        final prov = context.read<AppProvider>();
+                        prov.serviceDate = selectedDate;
+                        prov.serviceTime = selectedTime;
+                        prov.serviceAddress = addressController.text;
+                        prov.serviceTitle = titleController.text;
+                        prov.serviceDescription = instructionsController.text;
+                        prov.needsSignService = needSignInstalled;
+
+                        // Ensure sign-only flow has Wrangler freelancerType and proper pricing
+                        if (prov.bookingMode == "add" || prov.bookingMode == "remove" || prov.bookingMode == "sign") {
+                          prov.servicePrice = PricingCalculator.signServiceCharge;
+                          prov.freelancerType = "signWrangler";
+                        }
 
                         openNewScreen(context, const PaymentSummaryScreen());
                       }

@@ -31,26 +31,36 @@ class _SelectPropertyScreenState extends State<SelectProperty> {
 
   void fetchProperties() async {
     EasyLoading.show();
-    final query = await firestore
-        .collection("properties")
-        .where("userId", isEqualTo: FirebaseAuth.instance.currentUser!.uid)
-        .get();
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        final query = await firestore
+            .collection("properties")
+            .where("agentId", isEqualTo: user.uid)
+            .get();
 
-    for (var element in query.docs) {
-      var parsePropertyInfo = element.data();
-      properties.add(
-        {
-          "id": element.id,
-          "address": parsePropertyInfo["address"],
-          "description": parsePropertyInfo["description"],
-          "squareFootage": parsePropertyInfo["squareFootage"],
-          "image": Images.house,
-        },
-      );
+        List<Map<String, dynamic>> loadedProperties = [];
+        for (var element in query.docs) {
+          var parsePropertyInfo = element.data();
+          loadedProperties.add(
+            {
+              "id": element.id,
+              "address": parsePropertyInfo["address"] ?? "No Address",
+              "description": parsePropertyInfo["description"] ?? "",
+              "squareFootage": parsePropertyInfo["squareFootage"] ?? "",
+              "image": Images.house,
+            },
+          );
+        }
+        setState(() {
+          properties = loadedProperties;
+        });
+      }
+    } catch (e) {
+      EasyLoading.showError("Failed to fetch properties: $e");
+    } finally {
+      EasyLoading.dismiss();
     }
-    EasyLoading.dismiss();
-
-    setState(() {});
   }
 
   @override

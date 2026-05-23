@@ -77,10 +77,10 @@ class _UserActivitiesScreenState extends State<UserActivitiesScreen> {
                       .collection('users')
                       .where('userType',
                           isEqualTo: tabs[selectedIndex] == 'Photographer'
-                              ? 'Photographer'
+                              ? 'ally'
                               : tabs[selectedIndex] == 'Installer'
-                                  ? 'Sign Wrangler'
-                                  : 'Ally')
+                                  ? 'signWrangler'
+                                  : 'broker')
                       .snapshots(),
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
