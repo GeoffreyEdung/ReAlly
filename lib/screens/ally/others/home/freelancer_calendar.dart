@@ -66,21 +66,37 @@ class _FreelancerBookingOverviewScreenState
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  Row(
                     children: [
-                      const Text(
-                        "My Calendar",
-                        style: TextStyle(
-                            fontSize: 18, fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        "View your scheduled services",
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: ReallyColors.semiTransparent2,
+                      GestureDetector(
+                        onTap: () => Navigator.pop(context),
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.arrow_back, size: 20),
                         ),
+                      ),
+                      const SizedBox(width: 15),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            "My Calendar",
+                            style: TextStyle(
+                                fontSize: 18, fontWeight: FontWeight.bold),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            "View your scheduled services",
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: ReallyColors.semiTransparent2,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -339,7 +355,7 @@ class _FreelancerBookingOverviewScreenState
     return FreelancerItemCard(
       type: data['serviceTitle'] ?? "Untitled Job",
       address: data['serviceAddress'] ?? "No Address",
-      price: "\$${(data['servicePrice'] ?? 0).toStringAsFixed(0)}",
+      price: "\$${(data['servicePrice'] ?? 0).toStringAsFixed(2)}",
       status: data['status'] ?? "Unknown",
       onTap: () {
         final bookingId = bookingDoc.id;

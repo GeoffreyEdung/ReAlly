@@ -117,7 +117,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       _buildStatBox("Ongoing jobs", ongoingCount.toString()),
                       const SizedBox(width: 10),
                       _buildStatBox("Total Spending",
-                          "\$${totalSpending.toStringAsFixed(0)}"),
+                          "\$${totalSpending.toStringAsFixed(2)}"),
                     ],
                   );
                 },

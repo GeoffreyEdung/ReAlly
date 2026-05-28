@@ -109,7 +109,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
                           name: data['serviceTitle'] ?? "Untitled Job",
                           status: data['status'] ?? "Pending",
                           fee:
-                              "\$${(data['servicePrice'] ?? 0).toStringAsFixed(0)}",
+                              "\$${(data['servicePrice'] ?? 0).toStringAsFixed(2)}",
                           tags: data['serviceAddress'] ?? "No Address",
                           imagePath: data['photoURL'], // Dynamic photo URL
                           onTap: () => openNewScreen(

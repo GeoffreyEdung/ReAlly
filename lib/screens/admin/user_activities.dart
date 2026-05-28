@@ -109,7 +109,7 @@ class _UserActivitiesScreenState extends State<UserActivitiesScreen> {
                           jobsCompleted:
                               (data['jobsCompleted'] ?? 0).toString(),
                           totalEarned:
-                              "\$${(data['totalEarned'] ?? 0).toStringAsFixed(0)}",
+                              "\$${(data['totalEarned'] ?? 0).toStringAsFixed(2)}",
                           ongoingJob:
                               (data['hasOngoingJob'] ?? false) ? "Yes" : "No",
                           photoURL: data['photoURL'],

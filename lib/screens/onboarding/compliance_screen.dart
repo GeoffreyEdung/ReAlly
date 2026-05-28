@@ -42,13 +42,6 @@ class _ComplianceScreenState extends State<ComplianceScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Compliance Agreement'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: "Sign Out",
-            onPressed: () => showSignOutDialog(context),
-          ),
-        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -73,7 +66,7 @@ class _ComplianceScreenState extends State<ComplianceScreen> {
                 child: SingleChildScrollView(
                   child: Text(
                     widget.agreementText,
-                    style: const TextStyle(fontSize: 14, height: 1.5),
+                    style: const TextStyle(fontSize: 14, height: 1.5, color: Colors.black87),
                   ),
                 ),
               ),
@@ -127,15 +120,18 @@ class _ComplianceScreenState extends State<ComplianceScreen> {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: Text(
-                      !_agreedToTerms 
-                          ? "Please accept the terms to continue" 
+                      !_agreedToTerms
+                          ? "Please accept the terms to continue"
                           : "Upload of all required documents is mandatory",
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.red, fontSize: 11, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                          color: Colors.red,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold),
                     ),
                   ),
                 ),
-                
+
               const SizedBox(height: 20),
 
               // Continue Button
@@ -251,7 +247,10 @@ class _ComplianceScreenState extends State<ComplianceScreen> {
         updateData['complianceDocsVerified'] = false; // Pending verification
       }
 
-      await _firestore.collection('users').doc(userId).update(Sanitizer.sanitizeMap(updateData));
+      await _firestore
+          .collection('users')
+          .doc(userId)
+          .update(Sanitizer.sanitizeMap(updateData));
 
       EasyLoading.dismiss();
 
@@ -267,7 +266,8 @@ class _ComplianceScreenState extends State<ComplianceScreen> {
       }
     } catch (e, stack) {
       debugPrint("Error in _saveCompliance: $e");
-      FirebaseCrashlytics.instance.recordError(e, stack, reason: 'Compliance Save Failure');
+      FirebaseCrashlytics.instance
+          .recordError(e, stack, reason: 'Compliance Save Failure');
       EasyLoading.showError('Error: ${e.toString()}');
     }
   }

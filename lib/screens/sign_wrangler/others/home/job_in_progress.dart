@@ -106,7 +106,7 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '\$${(data['servicePrice'] ?? 0).toStringAsFixed(0)}',
+                        '\$${(data['servicePrice'] ?? 0).toStringAsFixed(2)}',
                         style: const TextStyle(
                             color: ReallyColors.semiTransparent2),
                       ),

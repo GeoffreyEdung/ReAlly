@@ -99,7 +99,7 @@ class _JobsListScreenState extends State<JobsListScreen> {
                           type: data['serviceTitle'] ?? "Untitled Job",
                           address: data['serviceAddress'] ?? "No Address",
                           price:
-                              "\$${(data['servicePrice'] ?? 0).toStringAsFixed(0)}",
+                              "\$${(data['servicePrice'] ?? 0).toStringAsFixed(2)}",
                           status: data['status'] ?? "Unknown",
                           onTap: () => openNewScreen(
                             context,

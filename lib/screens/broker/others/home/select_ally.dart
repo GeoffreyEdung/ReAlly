@@ -27,6 +27,10 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
   final AvailabilityService _availabilityService = AvailabilityService();
   Map<String, bool> _availabilityMap = {};
   bool _isCheckingAvailability = false;
+  
+  // Search functionality
+  String _searchQuery = "";
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
@@ -134,12 +138,50 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                   fontSize: 13),
             ),
             const SizedBox(height: 20),
+            
+            // Search Bar
+            TextField(
+              controller: _searchController,
+              decoration: InputDecoration(
+                hintText: "Search by name or service...",
+                prefixIcon: const Icon(Icons.search),
+                filled: true,
+                fillColor: Theme.of(context).colorScheme.surface,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+                contentPadding: const EdgeInsets.symmetric(vertical: 0),
+              ),
+              onChanged: (value) {
+                setState(() {
+                  _searchQuery = value.toLowerCase();
+                });
+              },
+            ),
+            const SizedBox(height: 20),
+            
             Flexible(
-              child: ListView.separated(
-                itemCount: allys.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 20),
-                itemBuilder: (context, index) {
-                  final ally = allys[index];
+              child: Builder(
+                builder: (context) {
+                  // Apply filter
+                  final filteredAllys = allys.where((ally) {
+                    final nameMatch = ally['name'].toString().toLowerCase().contains(_searchQuery);
+                    final serviceMatch = (ally['packages'] as List).any((pkg) => 
+                      pkg['category'].toString().toLowerCase().contains(_searchQuery)
+                    );
+                    return nameMatch || serviceMatch;
+                  }).toList();
+
+                  if (filteredAllys.isEmpty && allys.isNotEmpty) {
+                     return const Center(child: Text("No allies found matching your search."));
+                  }
+
+                  return ListView.separated(
+                    itemCount: filteredAllys.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 20),
+                    itemBuilder: (context, index) {
+                      final ally = filteredAllys[index];
                   final bool isSaved = ally['isSaved'] as bool;
                   final double price = toDouble(ally['price']);
 
@@ -278,7 +320,7 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        "Price: \$${price.toStringAsFixed(0)}",
+                                        "Price: \$${price.toStringAsFixed(2)}",
                                         style: const TextStyle(
                                             fontWeight: FontWeight.w500),
                                       ),
@@ -334,6 +376,8 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                     ),
                   );
                 },
+              );
+                },
               ),
             ),
           ],
@@ -343,59 +387,104 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
   }
 
   void _showPackagePicker(BuildContext context, Map<String, dynamic> ally) {
+    Set<int> selectedIndices = {};
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Theme.of(context).colorScheme.surface,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (context) {
         final List<dynamic> packages = ally['packages'] ?? [];
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  "Select a package from ${ally['name']}",
-                  style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 20),
-                Flexible(
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: packages.length,
-                    itemBuilder: (context, index) {
-                      final package = packages[index] as Map<String, dynamic>;
-                      return ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(package['category'] ?? "Unknown"),
-                        subtitle: Text("\$${package['price']}"),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () {
-                          context.read<AppProvider>().freelancerType =
-                              widget.freelancerType;
-                          context.read<AppProvider>().freelancerId = ally["id"];
-                          context.read<AppProvider>().servicePrice =
-                              toDouble(package['price']);
-                          context.read<AppProvider>().serviceTitle =
-                              package['category'] ?? "Custom Package";
-                          context.read<AppProvider>().isMyAlly =
-                              ally['isSaved'];
+        return StatefulBuilder(
+          builder: (BuildContext context, StateSetter setModalState) {
+            double totalSelectedPrice = 0;
+            for (int i in selectedIndices) {
+              totalSelectedPrice += toDouble(packages[i]['price']);
+            }
 
-                          Navigator.pop(context);
-                          openNewScreen(context, const ScheduleServiceScreen());
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      "Select packages from ${ally['name']}",
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      "You can select multiple services for this job.",
+                      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13),
+                    ),
+                    const SizedBox(height: 20),
+                    Flexible(
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: packages.length,
+                        itemBuilder: (context, index) {
+                          final package = packages[index] as Map<String, dynamic>;
+                          final isSelected = selectedIndices.contains(index);
+                          return CheckboxListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(package['category'] ?? "Unknown", style: const TextStyle(fontWeight: FontWeight.w500)),
+                            subtitle: Text("\$${toDouble(package['price']).toStringAsFixed(2)}"),
+                            value: isSelected,
+                            activeColor: ReallyColors.primaryOrange,
+                            onChanged: (bool? value) {
+                              setModalState(() {
+                                if (value == true) {
+                                  selectedIndices.add(index);
+                                } else {
+                                  selectedIndices.remove(index);
+                                }
+                              });
+                            },
+                          );
                         },
-                      );
-                    },
-                  ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text("Total: \$${totalSelectedPrice.toStringAsFixed(2)}", style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: selectedIndices.isEmpty ? Colors.grey : ReallyColors.primaryOrange,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          onPressed: selectedIndices.isEmpty ? null : () {
+                            // Compile selected packages
+                            List<String> selectedTitles = [];
+                            for (int i in selectedIndices) {
+                              selectedTitles.add(packages[i]['category'] ?? "Unknown");
+                            }
+                            
+                            context.read<AppProvider>().freelancerType = widget.freelancerType;
+                            context.read<AppProvider>().freelancerId = ally["id"];
+                            context.read<AppProvider>().servicePrice = totalSelectedPrice;
+                            context.read<AppProvider>().serviceTitle = selectedTitles.join(" + ");
+                            context.read<AppProvider>().isMyAlly = ally['isSaved'];
+
+                            Navigator.pop(context);
+                            openNewScreen(context, const ScheduleServiceScreen());
+                          },
+                          child: const Text("Continue"),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
+              ),
+            );
+          }
         );
       },
     );

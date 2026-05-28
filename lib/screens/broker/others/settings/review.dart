@@ -102,7 +102,7 @@ class ReviewScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '\$${price.toStringAsFixed(0)}',
+                          '\$${price.toStringAsFixed(2)}',
                           style: const TextStyle(
                               color: ReallyColors.semiTransparent2),
                         ),

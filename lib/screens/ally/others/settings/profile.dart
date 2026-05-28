@@ -12,6 +12,7 @@ import 'package:really/screens/ally/others/settings/manage_packages.dart';
 import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/components/layout/desktop_container.dart';
+import 'package:really/screens/broker/others/home/profile_preview.dart';
 import 'package:really/utils/sanitizer.dart';
 import 'package:really/utils/text_validator.dart';
 import 'package:really/utils/location_service.dart';
@@ -340,6 +341,42 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
               },
             ),
             const SizedBox(height: 20),
+            ActionButton(
+              title: "Preview Profile",
+              onPressed: () {
+                final userId = FirebaseAuth.instance.currentUser?.uid;
+                if (userId != null) {
+                  openNewScreen(context, ProfilePreviewScreen(freelancerId: userId));
+                }
+              },
+            ),
+            const SizedBox(height: 20),
+            // Bank Info Placeholder
+            Container(
+              padding: const EdgeInsets.all(15),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.grey.shade300),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.account_balance, color: Theme.of(context).colorScheme.primary),
+                  const SizedBox(width: 15),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text("Bank Account Details", style: TextStyle(fontWeight: FontWeight.bold)),
+                        Text("Set up your Stripe account for direct deposits (Coming Soon)", style: TextStyle(fontSize: 12, color: Colors.grey)),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey),
+                ],
+              ),
+            ),
+            const SizedBox(height: 40),
             Center(
               child: TextButton(
                 onPressed: () => _showDeleteConfirmation(context),

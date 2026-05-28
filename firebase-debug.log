@@ -1,0 +1,91 @@
+[debug] [2026-05-28T11:26:49.361Z] ----------------------------------------------------------------------
+[debug] [2026-05-28T11:26:49.363Z] Command:       /Users/geoffreyedung/.nvm/versions/node/v20.19.5/bin/node /Users/geoffreyedung/.nvm/versions/node/v20.19.5/bin/firebase deploy --only functions
+[debug] [2026-05-28T11:26:49.363Z] CLI Version:   15.10.0
+[debug] [2026-05-28T11:26:49.363Z] Platform:      darwin
+[debug] [2026-05-28T11:26:49.363Z] Node Version:  v20.19.5
+[debug] [2026-05-28T11:26:49.363Z] Time:          Thu May 28 2026 12:26:49 GMT+0100 (West Africa Standard Time)
+[debug] [2026-05-28T11:26:49.364Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-05-28T11:26:50.155Z] Object "" in "firebase.json" has unknown property: {"additionalProperty":"flutter"}
+[debug] [2026-05-28T11:26:50.158Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-28T11:26:50.158Z] > authorizing via signed-in user (geoffreyedung69@gmail.com)
+[debug] [2026-05-28T11:26:50.158Z] [iam] checking project really-7cf21 for permissions ["cloudfunctions.functions.create","cloudfunctions.functions.delete","cloudfunctions.functions.get","cloudfunctions.functions.list","cloudfunctions.functions.update","cloudfunctions.operations.get","firebase.projects.get"]
+[debug] [2026-05-28T11:26:50.159Z] Checked if tokens are valid: true, expires at: 1779971195227
+[debug] [2026-05-28T11:26:50.159Z] Checked if tokens are valid: true, expires at: 1779971195227
+[debug] [2026-05-28T11:26:50.160Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/really-7cf21:testIamPermissions [none]
+[debug] [2026-05-28T11:26:50.160Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/really-7cf21:testIamPermissions  x-goog-user-project=really-7cf21
+[debug] [2026-05-28T11:26:50.160Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/really-7cf21:testIamPermissions {"permissions":["cloudfunctions.functions.create","cloudfunctions.functions.delete","cloudfunctions.functions.get","cloudfunctions.functions.list","cloudfunctions.functions.update","cloudfunctions.operations.get","firebase.projects.get"]}
+[debug] [2026-05-28T11:26:51.737Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/really-7cf21:testIamPermissions 200
+[debug] [2026-05-28T11:26:51.738Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/really-7cf21:testIamPermissions {"permissions":["cloudfunctions.functions.create","cloudfunctions.functions.delete","cloudfunctions.functions.get","cloudfunctions.functions.list","cloudfunctions.functions.update","cloudfunctions.operations.get","firebase.projects.get"]}
+[debug] [2026-05-28T11:26:51.738Z] Checked if tokens are valid: true, expires at: 1779971195227
+[debug] [2026-05-28T11:26:51.738Z] Checked if tokens are valid: true, expires at: 1779971195227
+[debug] [2026-05-28T11:26:51.738Z] >>> [apiv2][query] POST https://iam.googleapis.com/v1/projects/really-7cf21/serviceAccounts/really-7cf21@appspot.gserviceaccount.com:testIamPermissions [none]
+[debug] [2026-05-28T11:26:51.738Z] >>> [apiv2][body] POST https://iam.googleapis.com/v1/projects/really-7cf21/serviceAccounts/really-7cf21@appspot.gserviceaccount.com:testIamPermissions {"permissions":["iam.serviceAccounts.actAs"]}
+[debug] [2026-05-28T11:26:53.525Z] <<< [apiv2][status] POST https://iam.googleapis.com/v1/projects/really-7cf21/serviceAccounts/really-7cf21@appspot.gserviceaccount.com:testIamPermissions 200
+[debug] [2026-05-28T11:26:53.525Z] <<< [apiv2][body] POST https://iam.googleapis.com/v1/projects/really-7cf21/serviceAccounts/really-7cf21@appspot.gserviceaccount.com:testIamPermissions {"permissions":["iam.serviceAccounts.actAs"]}
+[info] 
+[info] === Deploying to 'really-7cf21'...
+[info] 
+[info] i  deploying functions 
+[info] Running command: npm --prefix "$RESOURCE_DIR" run build
+[info] ✔  functions: Finished running predeploy script. 
+[debug] [2026-05-28T11:26:56.037Z] Checked if tokens are valid: true, expires at: 1779971195227
+[debug] [2026-05-28T11:26:56.037Z] Checked if tokens are valid: true, expires at: 1779971195227
+[debug] [2026-05-28T11:26:56.037Z] >>> [apiv2][query] GET https://cloudresourcemanager.googleapis.com/v1/projects/really-7cf21 [none]
+[debug] [2026-05-28T11:26:56.445Z] <<< [apiv2][status] GET https://cloudresourcemanager.googleapis.com/v1/projects/really-7cf21 200
+[debug] [2026-05-28T11:26:56.445Z] <<< [apiv2][body] GET https://cloudresourcemanager.googleapis.com/v1/projects/really-7cf21 {"projectNumber":"727648552961","projectId":"really-7cf21","lifecycleState":"ACTIVE","name":"ReAlly","labels":{"firebase":"enabled","firebase-core":"disabled"},"createTime":"2025-08-18T17:03:36.663670Z"}
+[info] i  functions: preparing codebase default for deployment 
+[info] i  functions: ensuring required API cloudfunctions.googleapis.com is enabled... 
+[info] i  functions: ensuring required API cloudbuild.googleapis.com is enabled... 
+[info] i  artifactregistry: ensuring required API artifactregistry.googleapis.com is enabled... 
+[debug] [2026-05-28T11:26:56.448Z] Checked if tokens are valid: true, expires at: 1779971195227
+[debug] [2026-05-28T11:26:56.448Z] Checked if tokens are valid: true, expires at: 1779971195227
+[debug] [2026-05-28T11:26:56.449Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects/really-7cf21/adminSdkConfig [none]
+[debug] [2026-05-28T11:26:57.617Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects/really-7cf21/adminSdkConfig 200
+[debug] [2026-05-28T11:26:57.617Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects/really-7cf21/adminSdkConfig {"projectId":"really-7cf21","storageBucket":"really-7cf21.firebasestorage.app"}
+[debug] [2026-05-28T11:26:57.618Z] Checked if tokens are valid: true, expires at: 1779971195227
+[debug] [2026-05-28T11:26:57.618Z] Checked if tokens are valid: true, expires at: 1779971195227
+[debug] [2026-05-28T11:26:57.618Z] >>> [apiv2][query] GET https://runtimeconfig.googleapis.com/v1beta1/projects/really-7cf21/configs [none]
+[debug] [2026-05-28T11:26:58.782Z] <<< [apiv2][status] GET https://runtimeconfig.googleapis.com/v1beta1/projects/really-7cf21/configs 200
+[debug] [2026-05-28T11:26:58.782Z] <<< [apiv2][body] GET https://runtimeconfig.googleapis.com/v1beta1/projects/really-7cf21/configs {}
+[debug] [2026-05-28T11:26:58.784Z] Validating nodejs source
+[warn] ⚠  functions: Runtime Node.js 20 was deprecated on 2026-04-30 and will be decommissioned on 2026-10-30, after which you will not be able to deploy without upgrading. Consider upgrading now to avoid disruption. See https://cloud.google.com/functions/docs/runtime-support for full details on the lifecycle policy 
+[debug] [2026-05-28T11:27:00.091Z] > [functions] package.json contents: {
+  "name": "functions",
+  "scripts": {
+    "lint": "eslint --ext .js,.ts .",
+    "build": "tsc",
+    "build:watch": "tsc --watch",
+    "serve": "npm run build && firebase emulators:start --only functions",
+    "shell": "npm run build && firebase functions:shell",
+    "start": "npm run shell",
+    "deploy": "firebase deploy --only functions",
+    "logs": "firebase functions:log"
+  },
+  "engines": {
+    "node": "20"
+  },
+  "main": "lib/index.js",
+  "dependencies": {
+    "firebase-admin": "^13.7.0",
+    "firebase-functions": "^7.2.2",
+    "stripe": "^13.6.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@typescript-eslint/eslint-plugin": "^5.12.0",
+    "@typescript-eslint/parser": "^5.12.0",
+    "eslint": "^8.9.0",
+    "eslint-config-google": "^0.14.0",
+    "firebase-functions-test": "^3.0.0",
+    "typescript": "^4.5.4"
+  },
+  "private": true
+}
+[debug] [2026-05-28T11:27:00.091Z] Building nodejs source
+[info] i  functions: Loading and analyzing source code for codebase default to determine what to deploy 
+[debug] [2026-05-28T11:27:00.092Z] Could not find functions.yaml. Must use http discovery
+[debug] [2026-05-28T11:27:00.102Z] Found firebase-functions binary at '/Users/geoffreyedung/Documents/Apps/ReAlly/functions/node_modules/.bin/firebase-functions'
+[info] Serving at port 8769
+
+[debug] [2026-05-28T11:27:00.693Z] Got response from /__/functions.yaml {"endpoints":{"createPaymentIntent":{"platform":"gcfv1","labels":{},"availableMemoryMb":null,"timeoutSeconds":null,"minInstances":null,"maxInstances":null,"ingressSettings":null,"serviceAccountEmail":null,"vpc":null,"secretEnvironmentVariables":[{"key":"STRIPE_SECRET_KEY"}],"callableTrigger":{},"entryPoint":"createPaymentIntent"},"updateProfile":{"platform":"gcfv1","labels":{},"availableMemoryMb":null,"timeoutSeconds":null,"minInstances":null,"maxInstances":null,"ingressSettings":null,"serviceAccountEmail":null,"vpc":null,"secretEnvironmentVariables":[{"key":"STRIPE_SECRET_KEY"}],"callableTrigger":{},"entryPoint":"updateProfile"},"joinWaitlist":{"platform":"gcfv1","labels":{},"availableMemoryMb":null,"timeoutSeconds":null,"minInstances":null,"maxInstances":null,"ingressSettings":null,"serviceAccountEmail":null,"vpc":null,"callableTrigger":{},"entryPoint":"joinWaitlist"},"createStripeCustomer":{"platform":"gcfv1","availableMemoryMb":null,"timeoutSeconds":null,"minInstances":null,"maxInstances":null,"ingressSettings":null,"serviceAccountEmail":null,"vpc":null,"secretEnvironmentVariables":[{"key":"STRIPE_SECRET_KEY"}],"eventTrigger":{"eventType":"providers/firebase.auth/eventTypes/user.create","eventFilters":{"resource":"projects/really-7cf21"},"retry":false},"labels":{},"entryPoint":"createStripeCustomer"},"onUserCreated":{"platform":"gcfv1","availableMemoryMb":null,"timeoutSeconds":null,"minInstances":null,"maxInstances":null,"ingressSettings":null,"serviceAccountEmail":null,"vpc":null,"eventTrigger":{"eventType":"providers/cloud.firestore/eventTypes/document.create","eventFilters":{"resource":"projects/{{ params.PROJECT_ID }}/databases/(default)/documents/users/{userId}"},"retry":false},"labels":{},"entryPoint":"onUserCreated"},"onUserDeleted":{"platform":"gcfv1","availableMemoryMb":null,"timeoutSeconds":null,"minInstances":null,"maxInstances":null,"ingressSettings":null,"serviceAccountEmail":null,"vpc":null,"eventTrigger":{"eventType":"providers/cloud.firestore/eventTypes/document.delete","eventFilters":{"resource":"projects/{{ params.PROJECT_ID }}/databases/(default)/documents/users/{userId}"},"retry":false},"labels":{},"entryPoint":"onUserDeleted"},"syncUserStats":{"platform":"gcfv1","labels":{},"availableMemoryMb":null,"timeoutSeconds":null,"minInstances":null,"maxInstances":null,"ingressSettings":null,"serviceAccountEmail":null,"vpc":null,"secretEnvironmentVariables":[{"key":"STRIPE_SECRET_KEY"}],"callableTrigger":{},"entryPoint":"syncUserStats"}},"specVersion":"v1alpha1","requiredAPIs":[],"extensions":{},"params":[{"type":"secret","name":"STRIPE_SECRET_KEY"}]}

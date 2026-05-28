@@ -14,10 +14,6 @@ function getStripe(): Stripe {
   });
 }
 
-/**
- * OWASP-compliant Rate Limiter (UID + IP fallback).
- * Stores call counts in Firestore to prevent automated/bot attacks.
- */
 async function checkRateLimit(uid: string | null, ip: string | null, windowMs: number, maxCalls: number) {
   const now = Date.now();
   const identifier = uid || ip || "anonymous";
@@ -48,25 +44,18 @@ async function checkRateLimit(uid: string | null, ip: string | null, windowMs: n
   );
 }
 
-/**
- * High-Security Callable Wrapper.
- * Automatically enforces: Auth, Rate Limiting, and Zod Schema Validation.
- */
 function securedCallable<T extends z.ZodTypeAny>(
   schema: T, 
   handler: (data: z.infer<T>, context: functions.https.CallableContext) => Promise<any>,
-  rateLimit: { windowMs: number, maxCalls: number } = { windowMs: 60000, maxCalls: 10 } // Default: 10 calls/min
+  rateLimit: { windowMs: number, maxCalls: number } = { windowMs: 60000, maxCalls: 10 }
 ) {
   return functions.runWith({ secrets: ["STRIPE_SECRET_KEY"] }).https.onCall(async (data: any, context: functions.https.CallableContext) => {
-    // 1. Auth Guard
     if (!context.auth) {
       throw new functions.https.HttpsError("unauthenticated", "Login required.");
     }
 
-    // 2. Rate Limit
     await checkRateLimit(context.auth.uid, context.rawRequest?.ip || null, rateLimit.windowMs, rateLimit.maxCalls);
 
-    // 3. Schema Validation
     const parsed = schema.safeParse(data);
     if (!parsed.success) {
       throw new functions.https.HttpsError(
@@ -82,13 +71,11 @@ function securedCallable<T extends z.ZodTypeAny>(
 function publicCallable<T extends z.ZodTypeAny>(
   schema: T,
   handler: (data: z.infer<T>, context: functions.https.CallableContext) => Promise<any>,
-  rateLimit: { windowMs: number, maxCalls: number } = { windowMs: 60000, maxCalls: 5 } // Default: 5 calls/min for public
+  rateLimit: { windowMs: number, maxCalls: number } = { windowMs: 60000, maxCalls: 5 }
 ) {
   return functions.https.onCall(async (data: any, context: functions.https.CallableContext) => {
-    // 1. Rate Limit (IP only for public)
     await checkRateLimit(null, context.rawRequest?.ip || null, rateLimit.windowMs, rateLimit.maxCalls);
 
-    // 2. Schema Validation
     const parsed = schema.safeParse(data);
     if (!parsed.success) {
       throw new functions.https.HttpsError(
@@ -101,13 +88,10 @@ function publicCallable<T extends z.ZodTypeAny>(
   });
 }
 
-// --- SCHEMAS ---
-
 const PaymentIntentSchema = z.object({
   amount: z.number().int().positive().max(999999),
   currency: z.string().length(3).regex(/^[a-z]{3}$/),
   description: z.string().max(100).optional(),
-  // email and metadata are optional — sent by client but resolved via auth context server-side
   email: z.string().email().max(100).optional(),
   metadata: z.record(z.string()).optional(),
 }).strict();
@@ -125,17 +109,11 @@ const JoinWaitlistSchema = z.object({
   role: z.enum(["ally", "signWrangler"]),
 }).strict();
 
-// --- FUNCTIONS ---
-
-/**
- * Create Stripe Payment Intent.
- * Secured with Auth, Rate Limiting (Strict), and Payload Sanitization.
- */
 export const createPaymentIntent = securedCallable(
   PaymentIntentSchema,
   async (data, context) => {
     const uid = context.auth!.uid;
-    const stripe = getStripe(); // Single instance per invocation
+    const stripe = getStripe();
 
     const userDoc = await admin.firestore().collection("users").doc(uid).get();
     let customerId = userDoc.data()?.stripeCustomerId;
@@ -171,20 +149,12 @@ export const createPaymentIntent = securedCallable(
   }
 );
 
-/**
- * Update Professional Profile.
- * Ensures that identity data is sanitized and validated on the server.
- */
 export const updateProfile = securedCallable(UpdateProfileSchema, async (data, context) => {
   const uid = context.auth!.uid;
   await admin.firestore().collection("users").doc(uid).set(data, { merge: true });
   return { success: true };
 });
 
-/**
- * Join the Waitlist (Public Endpoint).
- * Enforces strict rate limiting and schema validation to prevent spam.
- */
 export const joinWaitlist = publicCallable(JoinWaitlistSchema, async (data, context) => {
   await admin.firestore().collection("waitlist").add({
     email: data.email.toLowerCase(),
@@ -194,11 +164,8 @@ export const joinWaitlist = publicCallable(JoinWaitlistSchema, async (data, cont
     ip: context.rawRequest?.ip || "unknown",
   });
   return { success: true };
-}, { windowMs: 3600000, maxCalls: 3 }); // Strict: 3 requests per hour per IP
+}, { windowMs: 3600000, maxCalls: 3 });
 
-/**
- * Auth Trigger: Create Stripe Customer on signup.
- */
 export const createStripeCustomer = functions.runWith({ secrets: ["STRIPE_SECRET_KEY"] }).auth.user().onCreate(async (user) => {
   try {
     const stripe = getStripe();
@@ -209,10 +176,6 @@ export const createStripeCustomer = functions.runWith({ secrets: ["STRIPE_SECRET
   }
 });
 
-/**
- * Firestore Trigger: Maintain aggregate user counts for ratio regulation.
- * Increments the role counter when a new user document is created.
- */
 export const onUserCreated = functions.firestore
   .document("users/{userId}")
   .onCreate(async (snapshot) => {
@@ -233,10 +196,6 @@ export const onUserCreated = functions.firestore
     }
   });
 
-/**
- * Firestore Trigger: Maintain aggregate user counts for ratio regulation.
- * Decrements the role counter when a user document is deleted.
- */
 export const onUserDeleted = functions.firestore
   .document("users/{userId}")
   .onDelete(async (snapshot) => {
@@ -257,12 +216,7 @@ export const onUserDeleted = functions.firestore
     }
   });
 
-/**
- * Manual/Admin trigger: Sync all user counts.
- * Useful for initializing or correcting the stats document.
- */
 export const syncUserStats = securedCallable(z.any(), async (data, context) => {
-  // 1. Double-check Admin role
   const adminDoc = await admin.firestore().collection("users").doc(context.auth!.uid).get();
   if (adminDoc.data()?.userType !== "admin") {
     throw new functions.https.HttpsError("permission-denied", "Access denied.");
@@ -288,4 +242,4 @@ export const syncUserStats = securedCallable(z.any(), async (data, context) => {
   });
 
   return { success: true, counts: { brokers, allies, wranglers } };
-}, { windowMs: 300000, maxCalls: 2 }); // Admin only, 2 times / 5 mins
+}, { windowMs: 300000, maxCalls: 2 });

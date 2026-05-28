@@ -87,7 +87,7 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text("Offer: \$${price.toStringAsFixed(0)}", style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold, fontSize: 16)),
+                            Text("Offer: \$${price.toStringAsFixed(2)}", style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold, fontSize: 16)),
                             if (status != 'Completed')
                               TextButton.icon(
                                 onPressed: () => _showOverrideDialog(price),
@@ -158,7 +158,7 @@ class _JobDetailsScreenState extends State<JobDetailsScreen> {
   }
 
   void _showOverrideDialog(double currentPrice) {
-    _priceController.text = currentPrice.toStringAsFixed(0);
+    _priceController.text = currentPrice.toStringAsFixed(2);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(

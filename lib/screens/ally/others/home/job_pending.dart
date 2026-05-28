@@ -113,7 +113,7 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '\$${(data['servicePrice'] ?? 0).toStringAsFixed(0)}',
+                        '\$${(data['servicePrice'] ?? 0).toStringAsFixed(2)}',
                         style: const TextStyle(
                             color: ReallyColors.semiTransparent2),
                       ),

@@ -109,7 +109,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                               }),
                               _buildStatBox("Users", userCount.toString()),
                               _buildStatBox("Total Volume",
-                                  "\$${totalRevenue.toStringAsFixed(0)}"),
+                                  "\$${totalRevenue.toStringAsFixed(2)}"),
                             ],
                           ),
                           const SizedBox(height: 12),
@@ -180,6 +180,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                     allies = data['allyCount'] ?? 0;
                     wranglers = data['wranglerCount'] ?? 0;
                   }
+                  
+                  final data = (snapshot.hasData && snapshot.data!.exists) ? snapshot.data!.data() as Map<String, dynamic> : {};
+                  bool forceOpenAllies = data['forceOpenAllies'] == true;
+                  bool forceLockAllies = data['forceLockAllies'] == true;
+                  bool forceOpenWranglers = data['forceOpenWranglers'] == true;
+                  bool forceLockWranglers = data['forceLockWranglers'] == true;
 
                   int maxAllies = (brokers / 5).floor();
                   if (brokers > 0 && maxAllies == 0) maxAllies = 1;
@@ -201,12 +207,26 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                           maxAllies, 
                           Theme.of(context).colorScheme.primary
                         ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            _buildOverrideToggle("Force Open", forceOpenAllies, (val) => _setOverride('forceOpenAllies', val, 'forceLockAllies')),
+                            _buildOverrideToggle("Force Lock", forceLockAllies, (val) => _setOverride('forceLockAllies', val, 'forceOpenAllies')),
+                          ],
+                        ),
                         const Divider(height: 30),
                         _buildRatioIndicator(
                           "Wrangler Ratio (1:7)", 
                           wranglers, 
                           maxWranglers, 
                           Colors.orange
+                        ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            _buildOverrideToggle("Force Open", forceOpenWranglers, (val) => _setOverride('forceOpenWranglers', val, 'forceLockWranglers')),
+                            _buildOverrideToggle("Force Lock", forceLockWranglers, (val) => _setOverride('forceLockWranglers', val, 'forceOpenWranglers')),
+                          ],
                         ),
                         const SizedBox(height: 20),
                         TextButton.icon(
@@ -226,6 +246,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 5),
+              FunctionButton(
+                label: "User Management",
+                onPressed: () {
+                  openNewScreen(context, UserActivitiesScreen());
+                },
+              ),
               FunctionButton(
                 label: "Bookings",
                 onPressed: () {
@@ -339,7 +365,33 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         );
       }
     } catch (e) {
-      EasyLoading.showError("Audit failed. Contact system engineer.");
+      EasyLoading.showError("Failed to sync stats: $e");
+    }
+  }
+
+  Widget _buildOverrideToggle(String title, bool value, Function(bool) onChanged) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(title, style: const TextStyle(fontSize: 11)),
+        Switch(
+          value: value,
+          onChanged: onChanged,
+          activeThumbColor: title == "Force Lock" ? Colors.red : Colors.green,
+        ),
+      ],
+    );
+  }
+
+  void _setOverride(String fieldToSet, bool value, String fieldToClear) async {
+    try {
+      Map<String, dynamic> update = {fieldToSet: value};
+      if (value == true) {
+        update[fieldToClear] = false; // Mutually exclusive
+      }
+      await FirebaseFirestore.instance.collection("system").doc("stats").set(update, SetOptions(merge: true));
+    } catch (e) {
+      EasyLoading.showError("Failed to update override");
     }
   }
 

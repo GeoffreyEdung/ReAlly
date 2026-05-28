@@ -54,6 +54,13 @@ class SelectRoleDialog extends StatelessWidget {
             maxWranglers = (brokerCount / 7).floor();
             if (brokerCount > 0 && maxWranglers == 0) maxWranglers = 1;
             wranglerAtCapacity = brokerCount == 0 || wranglerCount >= maxWranglers;
+            
+            // Apply Manual Admin Overrides
+            final data = snapshot.data!.data() as Map<String, dynamic>;
+            if (data['forceOpenAllies'] == true) allyAtCapacity = false;
+            if (data['forceLockAllies'] == true) allyAtCapacity = true;
+            if (data['forceOpenWranglers'] == true) wranglerAtCapacity = false;
+            if (data['forceLockWranglers'] == true) wranglerAtCapacity = true;
           }
 
           return Padding(

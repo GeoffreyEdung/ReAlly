@@ -14,24 +14,60 @@ service cloud.firestore {
              (!('lastName' in data) || data.lastName is string && data.lastName.size() <= 100) &&
              (!('email' in data) || data.email is string && data.email.size() <= 255) &&
              (!('bio' in data) || data.bio is string && data.bio.size() <= 1000) &&
-             (!('brokerageName' in data) || data.brokerageName is string && data.brokerageName.size() <= 150);
+             (!('brokerageName' in data) || data.brokerageName is string && data.brokerageName.size() <= 150) &&
+             (!('fullName' in data) || data.fullName is string && data.fullName.size() <= 100) &&
+             (!('about' in data) || data.about is string && data.about.size() <= 500) &&
+             (!('licenseNumber' in data) || data.licenseNumber is string && data.licenseNumber.size() <= 50) &&
+             (!('photoURL' in data) || data.photoURL is string && data.photoURL.size() <= 500) &&
+             (!('vehicleMakeModel' in data) || data.vehicleMakeModel is string && data.vehicleMakeModel.size() <= 100) &&
+             (!('licensePlate' in data) || data.licensePlate is string && data.licensePlate.size() <= 50) &&
+             (!('selfieUrl' in data) || data.selfieUrl is string && data.selfieUrl.size() <= 500);
+    }
+
+    // Helper: Validate booking schema to prevent NoSQL injection or arbitrary fields
+    function isValidBooking(data) {
+      return data.agentId is string && data.agentId.size() <= 100 &&
+             data.freelancerId is string && data.freelancerId.size() <= 100 &&
+             data.freelancerType is string && data.freelancerType.size() <= 50 &&
+             (!('propertyId' in data) || data.propertyId is string && data.propertyId.size() <= 100) &&
+             data.status is string && data.status.size() <= 50 &&
+             data.paymentStatus is string && data.paymentStatus.size() <= 50 &&
+             data.serviceAddress is string && data.serviceAddress.size() <= 255 &&
+             data.serviceTitle is string && data.serviceTitle.size() <= 100 &&
+             (!('serviceDescription' in data) || data.serviceDescription is string && data.serviceDescription.size() <= 1000) &&
+             data.servicePrice is number && data.servicePrice >= 0 &&
+             data.payoutAmount is number && data.payoutAmount >= 0;
+    }
+
+    // Helper: Validate property schema
+    function isValidProperty(data) {
+      return data.agentId is string && data.agentId.size() <= 100 &&
+             data.address is string && data.address.size() <= 255 &&
+             (!('type' in data) || data.type is string && data.type.size() <= 100) &&
+             (!('squareFootage' in data) || data.squareFootage is string && data.squareFootage.size() <= 50) &&
+             (!('description' in data) || data.description is string && data.description.size() <= 1000);
+    }
+
+    // Helper: Validate ad schema
+    function isValidAd(data) {
+      return data.title is string && data.title.size() <= 100 &&
+             data.imageUrl is string && data.imageUrl.size() <= 500 &&
+             (!('destinationUrl' in data) || data.destinationUrl is string && data.destinationUrl.size() <= 500) &&
+             data.clicks is int && data.clicks >= 0 &&
+             data.impressions is int && data.impressions >= 0 &&
+             data.active is bool &&
+             data.ownerId is string && data.ownerId.size() <= 100;
     }
 
     // --- USER PROFILES ---
     match /users/{userId} {
-      // Users can always read and write their own profile
       allow read, write: if request.auth != null && request.auth.uid == userId && 
                          (request.method == 'read' || isValidUserUpdate(request.resource.data));
       
-      // Public profile data (Name, Photo, Bio) is readable by all authenticated users
       allow read: if request.auth != null && (isAdmin() || request.auth.uid == userId);
-      
-      // Cross-user visibility: Protected. Only Admins can list the full users collection.
       allow list: if isAdmin();
 
       // --- USER SUB-COLLECTIONS ---
-      // Firestore rules do NOT cascade. Sub-collections must be explicitly permitted.
-      // A user has full control over their own nested data (inventory, packages, bank details, etc.)
       match /{subCollection}/{docId} {
         allow read, write: if request.auth != null && request.auth.uid == userId;
       }
@@ -44,17 +80,16 @@ service cloud.firestore {
         request.auth.uid == resource.data.freelancerId || 
         isAdmin()
       );
-      // Ensure the creator is either the agent or freelancer listed in the booking
       allow create: if request.auth != null && (
         request.auth.uid == request.resource.data.agentId || 
         request.auth.uid == request.resource.data.freelancerId ||
         isAdmin()
-      );
+      ) && isValidBooking(request.resource.data);
       allow update: if request.auth != null && (
         request.auth.uid == resource.data.agentId || 
         request.auth.uid == resource.data.freelancerId || 
         isAdmin()
-      );
+      ) && isValidBooking(request.resource.data);
     }
 
     // --- PROPERTIES ---
@@ -66,7 +101,7 @@ service cloud.firestore {
       allow create, update: if request.auth != null && (
         request.auth.uid == request.resource.data.agentId || 
         isAdmin()
-      );
+      ) && isValidProperty(request.resource.data);
     }
 
     // --- NOTIFICATIONS ---
@@ -78,9 +113,8 @@ service cloud.firestore {
 
     // --- WAITLIST ---
     match /waitlist/{entryId} {
-      // SECURITY: Public writes are disabled. Waitlist must be joined via secure Cloud Function.
       allow create: if false; 
-      allow read, update, delete: if isAdmin(); // Admin only
+      allow read, update, delete: if isAdmin(); 
     }
 
     // --- RATE LIMITS & STATS ---
@@ -92,20 +126,24 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Settings (pricing, config) are public read — app reads these before login
+    // Settings (pricing, config) are public read
     match /settings/{docId} {
       allow read: if true;
       allow write: if isAdmin();
     }
     
+    // --- ADS ---
     match /ads/{adId} {
       allow read: if request.auth != null;
       allow create: if request.auth != null && (
         (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'adSalesRep' && 
          request.resource.data.ownerId == request.auth.uid) || 
         isAdmin()
-      );
-      allow update: if request.auth != null && (resource.data.ownerId == request.auth.uid || isAdmin());
+      ) && isValidAd(request.resource.data);
+      allow update: if request.auth != null && (
+        resource.data.ownerId == request.auth.uid || 
+        isAdmin()
+      ) && isValidAd(request.resource.data);
     }
   }
 }
