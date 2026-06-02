@@ -279,8 +279,8 @@ export const createConnectOnboardingLink = securedCallable(
     // 2. Create an Account Link for onboarding
     const accountLink = await stripe.accountLinks.create({
       account: stripeAccountId,
-      refresh_url: "https://re-ally.app/payouts/refresh", // Replace with real app deep link or website url later
-      return_url: "https://re-ally.app/payouts/return",   // Replace with real app deep link or website url later
+      refresh_url: "https://re-ally.app/payouts/refresh",
+      return_url: "https://re-ally.app/payouts/return",
       type: "account_onboarding",
     });
 
