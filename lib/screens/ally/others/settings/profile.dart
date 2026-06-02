@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +18,8 @@ import 'package:really/utils/sanitizer.dart';
 import 'package:really/utils/text_validator.dart';
 import 'package:really/utils/location_service.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:really/services/auth_service.dart';
 
 class PhotographerProfileScreen extends StatefulWidget {
@@ -50,6 +53,8 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
   List<String> portfolioURLs = [];
   List<File> newPortfolioFiles = [];
   final List<Map<String, dynamic>> packages = [];
+  bool _stripeSetupComplete = false;
+  bool _isLaunchingStripe = false;
 
   @override
   void initState() {
@@ -78,6 +83,7 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
         packages.clear();
         packages
             .addAll(List<Map<String, dynamic>>.from(userInfo["packages"] ?? []));
+        _stripeSetupComplete = userInfo["stripeConnectSetupComplete"] ?? false;
       }
 
       if (mounted) setState(() {});
@@ -270,8 +276,24 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
               children: [
                 ...portfolioURLs.map((url) => ClipRRect(
                       borderRadius: BorderRadius.circular(6),
-                      child: Image.network(url,
-                          width: 80, height: 80, fit: BoxFit.cover),
+                      child: CachedNetworkImage(
+                        imageUrl: url,
+                        width: 80,
+                        height: 80,
+                        fit: BoxFit.cover,
+                        placeholder: (context, url) => Container(
+                          width: 80,
+                          height: 80,
+                          color: Colors.grey[200],
+                          child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                        ),
+                        errorWidget: (context, url, error) => Container(
+                          width: 80,
+                          height: 80,
+                          color: Colors.grey[300],
+                          child: const Icon(Icons.error),
+                        ),
+                      ),
                     )),
                 ...newPortfolioFiles.map((file) => ClipRRect(
                       borderRadius: BorderRadius.circular(6),
@@ -351,29 +373,54 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
               },
             ),
             const SizedBox(height: 20),
-            // Bank Info Placeholder
-            Container(
-              padding: const EdgeInsets.all(15),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade300),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.account_balance, color: Theme.of(context).colorScheme.primary),
-                  const SizedBox(width: 15),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text("Bank Account Details", style: TextStyle(fontWeight: FontWeight.bold)),
-                        Text("Set up your Stripe account for direct deposits (Coming Soon)", style: TextStyle(fontSize: 12, color: Colors.grey)),
-                      ],
-                    ),
+            // Bank Info Section
+            GestureDetector(
+              onTap: _isLaunchingStripe ? null : _launchStripeOnboarding,
+              child: Container(
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: _stripeSetupComplete 
+                        ? Colors.green.withValues(alpha: 0.5) 
+                        : Colors.orange.withValues(alpha: 0.5),
                   ),
-                  const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey),
-                ],
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.account_balance, 
+                      color: _stripeSetupComplete ? Colors.green : Colors.orange,
+                    ),
+                    const SizedBox(width: 15),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text("Bank Account Details", style: TextStyle(fontWeight: FontWeight.bold)),
+                          Text(
+                            _stripeSetupComplete 
+                                ? "Active • Ready for payouts"
+                                : "Action Required • Set up direct deposit", 
+                            style: TextStyle(
+                              fontSize: 12, 
+                              color: _stripeSetupComplete ? Colors.green.shade700 : Colors.orange.shade700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (_isLaunchingStripe)
+                      const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    else
+                      const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 40),
@@ -397,6 +444,32 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
     final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
     if (picked != null) {
       setState(() => _image = File(picked.path));
+    }
+  }
+
+  Future<void> _launchStripeOnboarding() async {
+    setState(() => _isLaunchingStripe = true);
+    EasyLoading.show(status: 'Preparing secure link...');
+    try {
+      final functions = FirebaseFunctions.instance;
+      final result = await functions.httpsCallable('createConnectOnboardingLink').call();
+      final urlStr = result.data['url'] as String?;
+      
+      if (urlStr != null) {
+        final url = Uri.parse(urlStr);
+        if (await canLaunchUrl(url)) {
+          await launchUrl(url, mode: LaunchMode.externalApplication);
+        } else {
+          EasyLoading.showError("Could not open link");
+        }
+      } else {
+        EasyLoading.showError("Failed to generate link");
+      }
+    } catch (e) {
+      EasyLoading.showError("Error: $e");
+    } finally {
+      EasyLoading.dismiss();
+      if (mounted) setState(() => _isLaunchingStripe = false);
     }
   }
 

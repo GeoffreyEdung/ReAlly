@@ -1,0 +1,335 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+import 'package:really/utils/app_provider.dart';
+import 'package:really/utils/really_colors.dart';
+import 'package:really/utils/sanitizer.dart';
+import 'package:really/utils/functions.dart';
+
+class WranglerJobBoardScreen extends StatelessWidget {
+  const WranglerJobBoardScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Available Jobs', style: TextStyle(fontSize: 18)),
+      ),
+      body: StreamBuilder<QuerySnapshot>(
+        stream: FirebaseFirestore.instance
+            .collection('signJobs')
+            .where('status', isEqualTo: 'open')
+            .orderBy('scheduledDateTime', descending: false)
+            .snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          final docs = snapshot.data?.docs ?? [];
+
+          if (docs.isEmpty) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.check_circle_outline,
+                      size: 64, color: Colors.grey.shade300),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'No open jobs right now',
+                    style: TextStyle(fontSize: 16, color: Colors.grey),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Check back soon — new jobs appear here\nas brokers post them.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13, color: Colors.grey.shade400),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          return ListView.separated(
+            padding: const EdgeInsets.all(20),
+            itemCount: docs.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 16),
+            itemBuilder: (context, index) {
+              final data = docs[index].data() as Map<String, dynamic>;
+              final jobId = docs[index].id;
+              return _SignJobCard(jobId: jobId, data: data);
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _SignJobCard extends StatefulWidget {
+  final String jobId;
+  final Map<String, dynamic> data;
+
+  const _SignJobCard({required this.jobId, required this.data});
+
+  @override
+  State<_SignJobCard> createState() => _SignJobCardState();
+}
+
+class _SignJobCardState extends State<_SignJobCard> {
+  bool _isClaiming = false;
+
+  Future<void> _claimJob() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    setState(() => _isClaiming = true);
+    EasyLoading.show(status: 'Claiming job...');
+
+    try {
+      final wranglerName =
+          context.read<AppProvider>().userName;
+
+      await FirebaseFirestore.instance
+          .collection('signJobs')
+          .doc(widget.jobId)
+          .update(Sanitizer.sanitizeMap({
+            'freelancerId': user.uid,
+            'wranglerName': wranglerName,
+            'status': 'claimed',
+            'claimedAt': FieldValue.serverTimestamp(),
+          }));
+
+      // Notify the Broker
+      final brokerId = widget.data['brokerId'] as String? ?? '';
+      if (brokerId.isNotEmpty) {
+        await sendNotification(
+          userId: brokerId,
+          title: '✅ Wrangler Claimed Your Sign Job',
+          message:
+              '$wranglerName has claimed your ${widget.data['jobType']} job at ${widget.data['address']}.',
+          type: 'sign_claimed',
+          bookingId: widget.jobId,
+        );
+      }
+
+      EasyLoading.dismiss();
+      if (!mounted) return;
+      EasyLoading.showSuccess('Job claimed! You\'ll see it in your jobs list.');
+    } catch (e) {
+      EasyLoading.dismiss();
+      EasyLoading.showError('Failed to claim job: $e');
+    } finally {
+      if (mounted) setState(() => _isClaiming = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isInstall = widget.data['isInstall'] as bool? ?? true;
+    final String address = widget.data['address'] as String? ?? 'No address';
+    final String brokerageName =
+        widget.data['brokerageName'] as String? ?? 'Unknown Brokerage';
+    final double payout =
+        (widget.data['wranglerPayout'] as num? ?? 0).toDouble();
+    final double charge =
+        (widget.data['charge'] as num? ?? 0).toDouble();
+
+    final DateTime? scheduledDateTime =
+        (widget.data['scheduledDateTime'] as Timestamp?)?.toDate();
+    final String formattedDate = scheduledDateTime != null
+        ? DateFormat('EEE, MMM d • h:mm a').format(scheduledDateTime)
+        : 'Date TBD';
+
+    final String notes = widget.data['notes'] as String? ?? '';
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isInstall
+              ? ReallyColors.primaryOrange.withValues(alpha: 0.3)
+              : ReallyColors.deepBlue.withValues(alpha: 0.3),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Job Type Badge + Payout
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: isInstall
+                        ? ReallyColors.primaryOrange.withValues(alpha: 0.1)
+                        : ReallyColors.deepBlue.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        isInstall
+                            ? Icons.home_work_outlined
+                            : Icons.remove_circle_outline,
+                        size: 14,
+                        color: isInstall
+                            ? ReallyColors.primaryOrange
+                            : ReallyColors.deepBlue,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        isInstall ? 'Sign Installation' : 'Sign Removal',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: isInstall
+                              ? ReallyColors.primaryOrange
+                              : ReallyColors.deepBlue,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      'Your Payout',
+                      style: TextStyle(
+                          fontSize: 11, color: Colors.grey.shade500),
+                    ),
+                    Text(
+                      '\$${payout.toStringAsFixed(2)}',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.green.shade600,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+
+            // Address
+            Row(
+              children: [
+                const Icon(Icons.location_on_outlined,
+                    size: 16, color: Colors.grey),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    address,
+                    style: const TextStyle(
+                        fontSize: 14, fontWeight: FontWeight.w500),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+
+            // Date
+            Row(
+              children: [
+                const Icon(Icons.calendar_today_outlined,
+                    size: 14, color: Colors.grey),
+                const SizedBox(width: 6),
+                Text(
+                  formattedDate,
+                  style: TextStyle(
+                      fontSize: 13, color: Colors.grey.shade600),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+
+            // Brokerage
+            Row(
+              children: [
+                const Icon(Icons.business_outlined,
+                    size: 14, color: Colors.grey),
+                const SizedBox(width: 6),
+                Text(
+                  brokerageName,
+                  style: TextStyle(
+                      fontSize: 13, color: Colors.grey.shade600),
+                ),
+              ],
+            ),
+
+            if (notes.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.notes_outlined,
+                      size: 14, color: Colors.grey),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      notes,
+                      style: TextStyle(
+                          fontSize: 13, color: Colors.grey.shade600),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+
+            const SizedBox(height: 16),
+            const Divider(height: 1),
+            const SizedBox(height: 12),
+
+            // Broker charge note
+            Text(
+              isInstall
+                  ? 'Broker is charged \$${charge.toStringAsFixed(2)} for this installation.'
+                  : 'This is a FREE pickup.',
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
+            ),
+            const SizedBox(height: 12),
+
+            // Claim Button
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: _isClaiming ? null : _claimJob,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: ReallyColors.deepBlue,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: Text(
+                  _isClaiming ? 'Claiming...' : 'Claim This Job',
+                  style: const TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

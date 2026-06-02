@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -104,10 +105,22 @@ class _ChatScreenState extends State<ChatScreen> {
                                 padding: const EdgeInsets.only(bottom: 4.0),
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(8),
-                                  child: Image.network(
-                                    data['imageUrl'],
+                                  child: CachedNetworkImage(
+                                    imageUrl: data['imageUrl'],
                                     width: 200,
                                     fit: BoxFit.cover,
+                                    placeholder: (context, url) => Container(
+                                      width: 200,
+                                      height: 150,
+                                      color: Colors.grey[200],
+                                      child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                                    ),
+                                    errorWidget: (context, url, error) => Container(
+                                      width: 200,
+                                      height: 150,
+                                      color: Colors.grey[300],
+                                      child: const Icon(Icons.error),
+                                    ),
                                   ),
                                 ),
                               ),

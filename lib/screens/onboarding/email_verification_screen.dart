@@ -92,116 +92,118 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
         ],
       ),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Image.asset(Images.logo, height: 120),
-              const SizedBox(height: 40),
-              const Icon(
-                Icons.mark_email_unread_outlined,
-                size: 80,
-                color: ReallyColors.deepBlue,
-              ),
-              const SizedBox(height: 30),
-              const Text(
-                'Verify Your Email',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 15),
-              Text(
-                'We sent a verification email to:',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey.shade600,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                user?.email ?? '',
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Image.asset(Images.logo, height: 120),
+                const SizedBox(height: 40),
+                const Icon(
+                  Icons.mark_email_unread_outlined,
+                  size: 80,
                   color: ReallyColors.deepBlue,
                 ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 30),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.blue.shade50,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.blue.shade200),
-                ),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Icon(Icons.info_outline,
-                            color: Colors.blue.shade700, size: 20),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Please check your email and click the verification link.',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: Colors.blue.shade900,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'The page will automatically refresh once you verify your email.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey.shade600,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 40),
-              ActionButton(
-                title:
-                    _isResending ? 'Sending...' : 'Resend Verification Email',
-                onPressed: _isResending ? null : _resendVerificationEmail,
-                buttonColor: ReallyColors.softBlueGrey,
-              ),
-              const SizedBox(height: 15),
-              TextButton(
-                onPressed: () async {
-                  await _auth.currentUser?.reload();
-                  final isVerified = _auth.currentUser?.emailVerified ?? false;
-                  if (!context.mounted) return;
-                  if (isVerified) {
-                    EasyLoading.showSuccess('Email verified!');
-                    Navigator.of(context).pushAndRemoveUntil(
-                      MaterialPageRoute(builder: (_) => const ReallyApp()),
-                      (route) => false,
-                    );
-                  } else {
-                    EasyLoading.showInfo('Email not verified yet');
-                  }
-                },
-                child: const Text(
-                  'I\'ve verified my email',
+                const SizedBox(height: 30),
+                const Text(
+                  'Verify Your Email',
                   style: TextStyle(
-                    color: ReallyColors.deepBlue,
+                    fontSize: 24,
                     fontWeight: FontWeight.bold,
                   ),
+                  textAlign: TextAlign.center,
                 ),
-              ),
-            ],
+                const SizedBox(height: 15),
+                Text(
+                  'We sent a verification email to:',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Colors.grey.shade600,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  user?.email ?? '',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: ReallyColors.deepBlue,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 30),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.shade50,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: Colors.blue.shade200),
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.info_outline,
+                              color: Colors.blue.shade700, size: 20),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Please check your email and click the verification link.',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Colors.blue.shade900,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'The page will automatically refresh once you verify your email.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey.shade600,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 40),
+                ActionButton(
+                  title:
+                      _isResending ? 'Sending...' : 'Resend Verification Email',
+                  onPressed: _isResending ? null : _resendVerificationEmail,
+                  buttonColor: ReallyColors.softBlueGrey,
+                ),
+                const SizedBox(height: 15),
+                TextButton(
+                  onPressed: () async {
+                    await _auth.currentUser?.reload();
+                    final isVerified = _auth.currentUser?.emailVerified ?? false;
+                    if (!context.mounted) return;
+                    if (isVerified) {
+                      EasyLoading.showSuccess('Email verified!');
+                      Navigator.of(context).pushAndRemoveUntil(
+                        MaterialPageRoute(builder: (_) => const ReallyApp()),
+                        (route) => false,
+                      );
+                    } else {
+                      EasyLoading.showInfo('Email not verified yet');
+                    }
+                  },
+                  child: const Text(
+                    'I\'ve verified my email',
+                    style: TextStyle(
+                      color: ReallyColors.deepBlue,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

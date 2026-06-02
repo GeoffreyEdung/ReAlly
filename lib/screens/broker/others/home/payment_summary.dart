@@ -33,66 +33,67 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
           style: TextStyle(fontSize: 18),
         ),
       ),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Summary Card
-            BookingSummaryCard(
-              title: provider.serviceTitle,
-              address: provider.serviceAddress,
-              dateTime:
-                  "${provider.serviceDate?.year}/${provider.serviceDate?.month}/${provider.serviceDate?.day} at ${provider.serviceTime?.hour}:${provider.serviceTime?.minute}",
-              type: provider.freelancerType,
-            ),
-            const SizedBox(height: 30),
-
-            const Text(
-              'Price',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
-
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text("Base", style: TextStyle(fontSize: 16)),
-                Text(
-                  "\$${provider.servicePrice.toStringAsFixed(2)}",
-                  style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w500),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            const Divider(height: 1),
-            const SizedBox(height: 12),
-
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  "Total",
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-                Text(
-                  "\$${provider.servicePrice.toStringAsFixed(2)}",
-                  style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 50),
-
-            ActionButton(
-              title: "Confirm",
-              onPressed: () {
-                bookService();
-              },
-            ),
-          ],
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              BookingSummaryCard(
+                title: provider.serviceTitle,
+                address: provider.serviceAddress,
+                dateTime:
+                    "${provider.serviceDate?.year}/${provider.serviceDate?.month}/${provider.serviceDate?.day} at ${provider.serviceTime?.hour}:${provider.serviceTime?.minute}",
+                type: provider.freelancerType,
+              ),
+              const SizedBox(height: 30),
+  
+              const Text(
+                'Order Summary',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 12),
+  
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text("Service", style: TextStyle(fontSize: 15)),
+                  Text(
+                    "\$${provider.servicePrice.toStringAsFixed(2)}",
+                    style: const TextStyle(
+                        fontSize: 15, fontWeight: FontWeight.w500),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              const Divider(height: 1),
+              const SizedBox(height: 12),
+  
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    "Total",
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                  Text(
+                    "\$${provider.servicePrice.toStringAsFixed(2)}",
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ),
+  
+              const SizedBox(height: 50),
+  
+              ActionButton(
+                title: "Confirm & Pay",
+                onPressed: () {
+                  bookService();
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );

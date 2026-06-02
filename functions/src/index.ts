@@ -243,3 +243,74 @@ export const syncUserStats = securedCallable(z.any(), async (data, context) => {
 
   return { success: true, counts: { brokers, allies, wranglers } };
 }, { windowMs: 300000, maxCalls: 2 });
+
+const ConnectOnboardingSchema = z.object({}).strict();
+
+export const createConnectOnboardingLink = securedCallable(
+  ConnectOnboardingSchema,
+  async (data, context) => {
+    const uid = context.auth!.uid;
+    const stripe = getStripe();
+
+    const userDocRef = admin.firestore().collection("users").doc(uid);
+    const userDoc = await userDocRef.get();
+    const userData = userDoc.data();
+
+    if (!userData) {
+      throw new functions.https.HttpsError("not-found", "User not found");
+    }
+
+    let stripeAccountId = userData.stripeAccountId;
+
+    // 1. Create a Stripe Express account if it doesn't exist
+    if (!stripeAccountId) {
+      const account = await stripe.accounts.create({
+        type: "express",
+        email: context.auth!.token.email,
+        metadata: { firebaseUID: uid },
+        capabilities: {
+          transfers: { requested: true },
+        },
+      });
+      stripeAccountId = account.id;
+      await userDocRef.set({ stripeAccountId }, { merge: true });
+    }
+
+    // 2. Create an Account Link for onboarding
+    const accountLink = await stripe.accountLinks.create({
+      account: stripeAccountId,
+      refresh_url: "https://re-ally.app/payouts/refresh", // Replace with real app deep link or website url later
+      return_url: "https://re-ally.app/payouts/return",   // Replace with real app deep link or website url later
+      type: "account_onboarding",
+    });
+
+    return { url: accountLink.url };
+  }
+);
+
+export const checkConnectStatus = securedCallable(
+  ConnectOnboardingSchema,
+  async (data, context) => {
+    const uid = context.auth!.uid;
+    const stripe = getStripe();
+
+    const userDocRef = admin.firestore().collection("users").doc(uid);
+    const userDoc = await userDocRef.get();
+    const userData = userDoc.data();
+
+    if (!userData || !userData.stripeAccountId) {
+      return { isSetupComplete: false };
+    }
+
+    // 3. Retrieve the Stripe Account to check status
+    const account = await stripe.accounts.retrieve(userData.stripeAccountId);
+    
+    // An account is fully onboarded if charges and payouts are enabled
+    const isSetupComplete = account.charges_enabled && account.payouts_enabled;
+
+    // Update Firestore so the client knows
+    await userDocRef.set({ stripeConnectSetupComplete: isSetupComplete }, { merge: true });
+
+    return { isSetupComplete };
+  }
+);

@@ -10,6 +10,7 @@ import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/availability_service.dart';
+import 'package:really/utils/pricing_calculator.dart';
 
 class SelectAllyScreen extends StatefulWidget {
   final String freelancerType;
@@ -400,10 +401,23 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
         final List<dynamic> packages = ally['packages'] ?? [];
         return StatefulBuilder(
           builder: (BuildContext context, StateSetter setModalState) {
-            double totalSelectedPrice = 0;
+            double totalServicePrice = 0;
+            bool anyNeedsSignFee = false;
+
             for (int i in selectedIndices) {
-              totalSelectedPrice += toDouble(packages[i]['price']);
+              final pkg = packages[i] as Map<String, dynamic>;
+              final double pkgPrice = toDouble(pkg['price']);
+              totalServicePrice += pkgPrice;
+              if (PricingCalculator.requiresSignFee(
+                  pkg['category'] as String? ?? '')) {
+                anyNeedsSignFee = true;
+              }
             }
+
+            // Broker total: service price + $49 sign fee (if applicable)
+            final double signFeeAdded =
+                anyNeedsSignFee ? PricingCalculator.signServiceCharge : 0;
+            final double brokerTotal = totalServicePrice + signFeeAdded;
 
             return SafeArea(
               child: Padding(
@@ -417,10 +431,14 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                       style: const TextStyle(
                           fontSize: 16, fontWeight: FontWeight.bold),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     Text(
-                      "You can select multiple services for this job.",
-                      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13),
+                      "Select one or more services for this job.",
+                      style: TextStyle(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurfaceVariant,
+                          fontSize: 13),
                     ),
                     const SizedBox(height: 20),
                     Flexible(
@@ -428,12 +446,42 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                         shrinkWrap: true,
                         itemCount: packages.length,
                         itemBuilder: (context, index) {
-                          final package = packages[index] as Map<String, dynamic>;
-                          final isSelected = selectedIndices.contains(index);
+                          final package =
+                              packages[index] as Map<String, dynamic>;
+                          final String category =
+                              package['category'] as String? ?? 'Unknown';
+                          final double pkgPrice =
+                              toDouble(package['price']);
+                          final bool hasSignFee =
+                              PricingCalculator.requiresSignFee(category);
+                          final double displayPrice = pkgPrice +
+                              (hasSignFee
+                                  ? PricingCalculator.signServiceCharge
+                                  : 0);
+                          final bool isSelected =
+                              selectedIndices.contains(index);
+
                           return CheckboxListTile(
                             contentPadding: EdgeInsets.zero,
-                            title: Text(package['category'] ?? "Unknown", style: const TextStyle(fontWeight: FontWeight.w500)),
-                            subtitle: Text("\$${toDouble(package['price']).toStringAsFixed(2)}"),
+                            title: Text(
+                              category,
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.w500),
+                            ),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                    '\$${displayPrice.toStringAsFixed(2)}'),
+                                if (hasSignFee)
+                                  Text(
+                                    'Includes sign service',
+                                    style: TextStyle(
+                                        fontSize: 11,
+                                        color: Colors.grey.shade500),
+                                  ),
+                              ],
+                            ),
                             value: isSelected,
                             activeColor: ReallyColors.primaryOrange,
                             onChanged: (bool? value) {
@@ -450,32 +498,79 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                       ),
                     ),
                     const SizedBox(height: 20),
+                    if (anyNeedsSignFee)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.info_outline,
+                                size: 14, color: Colors.grey),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Includes \$${PricingCalculator.signServiceCharge.toStringAsFixed(0)} sign service',
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey.shade600),
+                            ),
+                          ],
+                        ),
+                      ),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text("Total: \$${totalSelectedPrice.toStringAsFixed(2)}", style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                        Text(
+                          'Total: \$${brokerTotal.toStringAsFixed(2)}',
+                          style: const TextStyle(
+                              fontSize: 18, fontWeight: FontWeight.bold),
+                        ),
                         ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: selectedIndices.isEmpty ? Colors.grey : ReallyColors.primaryOrange,
+                            backgroundColor: selectedIndices.isEmpty
+                                ? Colors.grey
+                                : ReallyColors.primaryOrange,
                             foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12)),
                           ),
-                          onPressed: selectedIndices.isEmpty ? null : () {
-                            // Compile selected packages
-                            List<String> selectedTitles = [];
-                            for (int i in selectedIndices) {
-                              selectedTitles.add(packages[i]['category'] ?? "Unknown");
-                            }
-                            
-                            context.read<AppProvider>().freelancerType = widget.freelancerType;
-                            context.read<AppProvider>().freelancerId = ally["id"];
-                            context.read<AppProvider>().servicePrice = totalSelectedPrice;
-                            context.read<AppProvider>().serviceTitle = selectedTitles.join(" + ");
-                            context.read<AppProvider>().isMyAlly = ally['isSaved'];
+                          onPressed: selectedIndices.isEmpty
+                              ? null
+                              : () {
+                                  List<String> selectedTitles = [];
+                                  for (int i in selectedIndices) {
+                                    selectedTitles.add(
+                                        (packages[i]
+                                                as Map<String, dynamic>)[
+                                            'category'] ??
+                                            "Unknown");
+                                  }
 
-                            Navigator.pop(context);
-                            openNewScreen(context, const ScheduleServiceScreen());
-                          },
+                                  context
+                                      .read<AppProvider>()
+                                      .freelancerType = widget.freelancerType;
+                                  context
+                                      .read<AppProvider>()
+                                      .freelancerId = ally["id"];
+                                  // Store broker-facing total (service + sign fee)
+                                  context
+                                      .read<AppProvider>()
+                                      .servicePrice = brokerTotal;
+                                  context
+                                      .read<AppProvider>()
+                                      .serviceTitle =
+                                      selectedTitles.join(" + ");
+                                  context
+                                      .read<AppProvider>()
+                                      .isMyAlly = ally['isSaved'];
+                                  // Signal sign service is included
+                                  context
+                                      .read<AppProvider>()
+                                      .needsSignService = anyNeedsSignFee;
+
+                                  Navigator.pop(context);
+                                  openNewScreen(
+                                      context,
+                                      const ScheduleServiceScreen());
+                                },
                           child: const Text("Continue"),
                         ),
                       ],
@@ -484,9 +579,10 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                 ),
               ),
             );
-          }
+          },
         );
       },
     );
   }
 }
+

@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/screens/broker/others/settings/image_preview.dart';
 import 'package:really/screens/broker/others/settings/reject_reason.dart';
@@ -137,14 +138,18 @@ class ReviewScreen extends StatelessWidget {
                                         context,
                                         ImagePreviewScreen(imagePath: url),
                                       ),
-                                      child: Image.network(
-                                        url,
+                                      child: CachedNetworkImage(
+                                        imageUrl: url,
                                         width: 100,
                                         height: 80,
                                         fit: BoxFit.cover,
-                                        errorBuilder:
-                                            (context, error, stackTrace) =>
-                                                Container(
+                                        placeholder: (context, url) => Container(
+                                          width: 100,
+                                          height: 80,
+                                          color: Colors.grey[200],
+                                          child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                                        ),
+                                        errorWidget: (context, url, error) => Container(
                                           width: 100,
                                           height: 80,
                                           color: Colors.grey[300],

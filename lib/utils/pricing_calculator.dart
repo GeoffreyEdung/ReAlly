@@ -3,16 +3,25 @@ import 'package:really/utils/sanitizer.dart';
 
 class PricingCalculator {
   // Platform fee percentages
-  static double myAllyFeePercentage = 0.10; // 10%
-  static double standardFeePercentage = 0.20; // 20%
+  static double myAllyFeePercentage = 0.10;
+  static double standardFeePercentage = 0.20;
 
-  // Sign service charge
+  // Sign service charge added to Broker total for all jobs that involve sign work
   static double signServiceCharge = 49.00;
 
-  // Photographer and Wrangler splits (Milestone 8)
+  // Photographer and Wrangler splits
   static double photographerSignBonus = 15.00;
   static double wranglerInstallPayout = 20.00;
   static double wranglerPickupPayout = 20.00;
+
+  // Categories that do NOT trigger the $49 sign fee
+  static const List<String> noSignFeeCategories = [
+    'Headshots',
+    'Headshot',
+    'Social Media Videos',
+    'Social Media Video',
+    'Social Media',
+  ];
 
   /// Fetch configuration from Firestore
   static Future<void> initialize() async {
@@ -34,7 +43,6 @@ class PricingCalculator {
         wranglerPickupPayout =
             (data['wranglerPickupPayout'] ?? 20.00).toDouble();
       } else {
-        // Create document with default values if it doesn't exist
         await docRef.set(Sanitizer.sanitizeMap({
           'myAllyFeePercentage': myAllyFeePercentage,
           'standardFeePercentage': standardFeePercentage,
@@ -49,6 +57,27 @@ class PricingCalculator {
     }
   }
 
+  /// Returns true if this service category requires the $49 sign fee
+  static bool requiresSignFee(String category) {
+    final lower = category.toLowerCase();
+    return !noSignFeeCategories
+        .any((exempt) => exempt.toLowerCase() == lower);
+  }
+
+  /// Returns true if ANY of the selected package categories requires a sign fee
+  static bool selectedPackagesRequireSignFee(List<String> categories) {
+    return categories.any((c) => requiresSignFee(c));
+  }
+
+  /// Calculate what the Broker pays (service price + $49 if sign required)
+  /// The platform fee is invisible to the Broker — it's deducted from the payout
+  static double calculateBrokerTotal(
+    double baseServicePrice, {
+    bool includeSignFee = false,
+  }) {
+    return baseServicePrice + (includeSignFee ? signServiceCharge : 0);
+  }
+
   /// Calculate platform fee based on whether Ally is saved as "My Ally"
   static double calculatePlatformFee(double basePrice, bool isMyAlly) {
     final feePercentage =
@@ -56,28 +85,27 @@ class PricingCalculator {
     return basePrice * feePercentage;
   }
 
-  static double calculateBrokerTotal(double basePrice,
+  /// Calculate Ally payout after platform fees
+  /// The brokerTotal includes the $49 sign fee if `includeSignService` is true, 
+  /// so we must reverse it out to find the base service price.
+  static double calculateAllyPayout(double brokerTotal, bool isMyAlly,
       {bool includeSignService = false}) {
-    return basePrice;
-  }
+    final double baseServicePrice = includeSignService
+        ? (brokerTotal - signServiceCharge)
+        : brokerTotal;
 
-  /// Calculate Ally payout after platform fees and sign service charge
-  static double calculateAllyPayout(double basePrice, bool isMyAlly,
-      {bool includeSignService = false}) {
-    final platformFee = calculatePlatformFee(basePrice, isMyAlly);
-    double payout = basePrice - platformFee;
+    final platformFee = calculatePlatformFee(baseServicePrice, isMyAlly);
+    double payout = baseServicePrice - platformFee;
 
     if (includeSignService) {
       payout += photographerSignBonus;
-      payout -= signServiceCharge;
     }
 
     return payout;
   }
 
-  /// Calculate Wrangler payout based on specific task (pickup/install)
+  /// Calculate Wrangler payout based on task (install or pickup)
   static double calculateWranglerPayout({required bool isInstall}) {
-    // $20 for installation, $20 for pickup
     return isInstall ? wranglerInstallPayout : wranglerPickupPayout;
   }
 

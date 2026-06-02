@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:really/components/primary/role_options.dart';
-import 'package:really/screens/broker/others/home/select_ally.dart';
+import 'package:really/screens/broker/others/home/sign_dispatch_screen.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 
@@ -23,12 +23,12 @@ class SelectSignJobDialog extends StatelessWidget {
               onTap: () {
                 final prov = context.read<AppProvider>();
                 prov.setBookingMode("add");
-                prov.serviceTitle = "Add Sign";
+                prov.serviceTitle = "Sign Installation";
+                Navigator.pop(context);
                 openNewScreen(
-                    context,
-                    const SelectAllyScreen(
-                      freelancerType: "signWrangler",
-                    ));
+                  context,
+                  const SignDispatchScreen(isInstall: true),
+                );
               },
             ),
             RoleOptionsBox(
@@ -36,12 +36,12 @@ class SelectSignJobDialog extends StatelessWidget {
               onTap: () {
                 final prov = context.read<AppProvider>();
                 prov.setBookingMode("remove");
-                prov.serviceTitle = "Remove Sign";
+                prov.serviceTitle = "Sign Removal";
+                Navigator.pop(context);
                 openNewScreen(
-                    context,
-                    const SelectAllyScreen(
-                      freelancerType: "signWrangler",
-                    ));
+                  context,
+                  const SignDispatchScreen(isInstall: false),
+                );
               },
             ),
           ],
@@ -50,4 +50,3 @@ class SelectSignJobDialog extends StatelessWidget {
     );
   }
 }
-
