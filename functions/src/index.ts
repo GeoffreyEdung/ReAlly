@@ -244,7 +244,7 @@ export const syncUserStats = securedCallable(z.any(), async (data, context) => {
   return { success: true, counts: { brokers, allies, wranglers } };
 }, { windowMs: 300000, maxCalls: 2 });
 
-const ConnectOnboardingSchema = z.object({}).strict();
+const ConnectOnboardingSchema = z.any();
 
 export const createConnectOnboardingLink = securedCallable(
   ConnectOnboardingSchema,

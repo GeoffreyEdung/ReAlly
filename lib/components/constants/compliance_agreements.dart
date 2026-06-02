@@ -107,6 +107,21 @@ By checking the box, I confirm that:
 • ReAlly may suspend or terminate access to the platform if terms are violated or work does not meet quality or professionalism expectations.
 ''';
 
+  // Ad Sales Rep Agreement
+  static const String adSalesRepAgreement = '''
+By checking the box, I confirm that:
+
+• I am an independent contractor, not an employee of ReAlly.
+
+• I agree to represent ReAlly professionally when selling ad space.
+
+• I understand compensation is based on completed and verified ad sales through the platform.
+
+• ReAlly reserves the right to review and approve all advertisements before they are published.
+
+• ReAlly may update platform terms and continuing use means I accept those updates.
+''';
+
   static String getForType(UserType type) {
     switch (type) {
       case UserType.broker:
@@ -115,6 +130,8 @@ By checking the box, I confirm that:
         return allyAgreement;
       case UserType.signWrangler:
         return signWranglerAgreement;
+      case UserType.adSalesRep:
+        return adSalesRepAgreement;
       default:
         return "";
     }
