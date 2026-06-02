@@ -78,23 +78,22 @@ class PricingCalculator {
     return baseServicePrice + (includeSignFee ? signServiceCharge : 0);
   }
 
-  /// Calculate platform fee based on whether Ally is saved as "My Ally"
-  static double calculatePlatformFee(double basePrice, bool isMyAlly) {
-    final feePercentage =
-        isMyAlly ? myAllyFeePercentage : standardFeePercentage;
+  /// Calculate platform fee based on whether Ally is saved as "My Ally".
+  /// Pass [customFeePercentage] to override the global rate for specific users.
+  static double calculatePlatformFee(double basePrice, bool isMyAlly, {double? customFeePercentage}) {
+    final feePercentage = customFeePercentage ?? (isMyAlly ? myAllyFeePercentage : standardFeePercentage);
     return basePrice * feePercentage;
   }
 
-  /// Calculate Ally payout after platform fees
-  /// The brokerTotal includes the $49 sign fee if `includeSignService` is true, 
-  /// so we must reverse it out to find the base service price.
+  /// Calculate Ally payout after platform fees.
+  /// Pass [customFeePercentage] to apply a per-user admin-set rate instead of the global rate.
   static double calculateAllyPayout(double brokerTotal, bool isMyAlly,
-      {bool includeSignService = false}) {
+      {bool includeSignService = false, double? customFeePercentage}) {
     final double baseServicePrice = includeSignService
         ? (brokerTotal - signServiceCharge)
         : brokerTotal;
 
-    final platformFee = calculatePlatformFee(baseServicePrice, isMyAlly);
+    final platformFee = calculatePlatformFee(baseServicePrice, isMyAlly, customFeePercentage: customFeePercentage);
     double payout = baseServicePrice - platformFee;
 
     if (includeSignService) {

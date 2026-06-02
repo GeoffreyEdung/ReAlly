@@ -162,11 +162,21 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
         provider.serviceTime?.minute ?? 0,
       );
 
-      // 5. CALCULATE PAYOUT
+      // 5. CALCULATE PAYOUT — respects per-user custom fee if admin has set one
+      double? customFeePercentage;
+      if (provider.freelancerId.isNotEmpty) {
+        final allyDoc = await firestore.collection("users").doc(provider.freelancerId).get();
+        final customFee = allyDoc.data()?['customFeePercentage'];
+        if (customFee != null) {
+          customFeePercentage = (customFee as num).toDouble();
+        }
+      }
+
       final double payoutAmount = PricingCalculator.calculateAllyPayout(
         provider.servicePrice,
         provider.isMyAlly,
         includeSignService: provider.needsSignService,
+        customFeePercentage: customFeePercentage,
       );
 
       // 6. CREATE BOOKING (ALWAYS)

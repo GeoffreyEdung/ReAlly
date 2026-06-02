@@ -9,6 +9,7 @@ import 'package:really/screens/admin/fee_settings.dart';
 import 'package:really/screens/admin/jobs_list.dart';
 import 'package:really/screens/admin/revenue.dart';
 import 'package:really/screens/admin/user_activities.dart';
+import 'package:really/screens/admin/user_management.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/pricing_calculator.dart';
@@ -249,6 +250,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               FunctionButton(
                 label: "User Management",
                 onPressed: () {
+                  openNewScreen(context, const UserManagementScreen());
+                },
+              ),
+              FunctionButton(
+                label: "User Activity Logs",
+                onPressed: () {
                   openNewScreen(context, UserActivitiesScreen());
                 },
               ),
@@ -256,12 +263,6 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                 label: "Bookings",
                 onPressed: () {
                   openNewScreen(context, BookingsScreen());
-                },
-              ),
-              FunctionButton(
-                label: "User Activities",
-                onPressed: () {
-                  openNewScreen(context, UserActivitiesScreen());
                 },
               ),
               FunctionButton(
