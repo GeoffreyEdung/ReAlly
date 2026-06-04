@@ -208,8 +208,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                           maxAllies, 
                           Theme.of(context).colorScheme.primary
                         ),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        Wrap(
+                          alignment: WrapAlignment.spaceEvenly,
+                          spacing: 10,
                           children: [
                             _buildOverrideToggle("Force Open", forceOpenAllies, (val) => _setOverride('forceOpenAllies', val, 'forceLockAllies')),
                             _buildOverrideToggle("Force Lock", forceLockAllies, (val) => _setOverride('forceLockAllies', val, 'forceOpenAllies')),
@@ -222,8 +223,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                           maxWranglers, 
                           Colors.orange
                         ),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        Wrap(
+                          alignment: WrapAlignment.spaceEvenly,
+                          spacing: 10,
                           children: [
                             _buildOverrideToggle("Force Open", forceOpenWranglers, (val) => _setOverride('forceOpenWranglers', val, 'forceLockWranglers')),
                             _buildOverrideToggle("Force Lock", forceLockWranglers, (val) => _setOverride('forceLockWranglers', val, 'forceOpenWranglers')),

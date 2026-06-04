@@ -63,19 +63,48 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
         uploadedUrls.add(await ref.getDownloadURL());
       }
 
-      // NOTIFY BROKER
+      // SAVE TO DATABASE & NOTIFY BROKER
       final bookingDoc =
           await firestore.collection("bookings").doc(provider.bookingId).get();
-      final bookingData = bookingDoc.data() as Map<String, dynamic>;
-      if (bookingData['agentId'] != null) {
-        await sendNotification(
-          userId: bookingData['agentId'],
-          title: "Job Under Review",
-          message:
-              "The Wrangler has uploaded images for your job at ${bookingData['serviceAddress']}. Please review them.",
-          type: "review",
-          bookingId: provider.bookingId,
-        );
+          
+      if (bookingDoc.exists) {
+        await firestore.collection("bookings").doc(provider.bookingId).update({
+          'jobProofs': FieldValue.arrayUnion(uploadedUrls),
+          'status': 'Completed',
+        });
+        
+        final bookingData = bookingDoc.data() as Map<String, dynamic>;
+        if (bookingData['agentId'] != null) {
+          await sendNotification(
+            userId: bookingData['agentId'],
+            title: "Job Completed",
+            message:
+                "The Wrangler has uploaded proof images for your job at ${bookingData['serviceAddress']}.",
+            type: "review",
+            bookingId: provider.bookingId,
+          );
+        }
+      } else {
+        // Fallback: It might be an Uber-style signJob
+        final signJobDoc = await firestore.collection("signJobs").doc(provider.bookingId).get();
+        if (signJobDoc.exists) {
+          await firestore.collection("signJobs").doc(provider.bookingId).update({
+            'jobProofs': FieldValue.arrayUnion(uploadedUrls),
+            'status': 'Completed',
+          });
+          
+          final signJobData = signJobDoc.data() as Map<String, dynamic>;
+          if (signJobData['brokerId'] != null) {
+            await sendNotification(
+              userId: signJobData['brokerId'],
+              title: "Sign Job Completed",
+              message:
+                  "The Wrangler has uploaded proof images for your sign job at ${signJobData['address']}.",
+              type: "review",
+              bookingId: provider.bookingId,
+            );
+          }
+        }
       }
 
       EasyLoading.dismiss();

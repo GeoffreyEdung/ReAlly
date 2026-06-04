@@ -35,12 +35,23 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
     if (provider.freelancerId.isEmpty) return;
 
     setState(() => _isCheckingAvailability = true);
-    final available =
-        await _availabilityService.isAvailable(provider.freelancerId, date);
-    setState(() {
-      _isAvailable = available;
-      _isCheckingAvailability = false;
-    });
+    
+    try {
+      final available = await _availabilityService.isAvailable(provider.freelancerId, date);
+      if (mounted) {
+        setState(() {
+          _isAvailable = available;
+          _isCheckingAvailability = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isAvailable = true; // Fallback so they can at least proceed
+          _isCheckingAvailability = false;
+        });
+      }
+    }
   }
 
   void _pickTime() async {
