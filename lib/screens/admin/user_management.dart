@@ -183,13 +183,13 @@ class _UserCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(email, style: TextStyle(fontSize: 12, color: Colors.grey[600])),
                 const SizedBox(height: 6),
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
                   children: [
                     _buildJobChip(context, "Jobs: $totalJobs", Colors.blue),
-                    const SizedBox(width: 8),
                     _buildJobChip(context, "Completed: $completedJobs", Colors.green),
                     if (customFee != null) ...[
-                      const SizedBox(width: 8),
                       _buildJobChip(context, "Custom: ${(customFee * 100).toStringAsFixed(0)}%", Colors.orange),
                     ],
                   ],

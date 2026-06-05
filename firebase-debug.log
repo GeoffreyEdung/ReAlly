@@ -1,0 +1,88 @@
+[debug] [2026-06-05T18:06:09.372Z] ----------------------------------------------------------------------
+[debug] [2026-06-05T18:06:09.373Z] Command:       /Users/geoffreyedung/.nvm/versions/node/v20.19.5/bin/node /Users/geoffreyedung/.nvm/versions/node/v20.19.5/bin/firebase deploy
+[debug] [2026-06-05T18:06:09.373Z] CLI Version:   15.10.0
+[debug] [2026-06-05T18:06:09.373Z] Platform:      darwin
+[debug] [2026-06-05T18:06:09.374Z] Node Version:  v20.19.5
+[debug] [2026-06-05T18:06:09.374Z] Time:          Fri Jun 05 2026 19:06:09 GMT+0100 (West Africa Standard Time)
+[debug] [2026-06-05T18:06:09.374Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-06-05T18:06:10.301Z] Object "" in "firebase.json" has unknown property: {"additionalProperty":"flutter"}
+[debug] [2026-06-05T18:06:10.303Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-06-05T18:06:10.303Z] > authorizing via signed-in user (geoffreyedung69@gmail.com)
+[debug] [2026-06-05T18:06:10.304Z] [iam] checking project really-7cf21 for permissions ["cloudfunctions.functions.create","cloudfunctions.functions.delete","cloudfunctions.functions.get","cloudfunctions.functions.list","cloudfunctions.functions.update","cloudfunctions.operations.get","datastore.indexes.create","datastore.indexes.delete","datastore.indexes.list","datastore.indexes.update","firebase.projects.get","firebasehosting.sites.update","firebaserules.releases.create","firebaserules.releases.update","firebaserules.rulesets.create"]
+[debug] [2026-06-05T18:06:10.304Z] Checked if tokens are valid: false, expires at: 1780681876571
+[debug] [2026-06-05T18:06:10.304Z] Checked if tokens are valid: false, expires at: 1780681876571
+[debug] [2026-06-05T18:06:10.304Z] > refreshing access token with scopes: []
+[debug] [2026-06-05T18:06:10.306Z] >>> [apiv2][query] POST https://www.googleapis.com/oauth2/v3/token [none]
+[debug] [2026-06-05T18:06:10.306Z] >>> [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-06-05T18:06:11.307Z] <<< [apiv2][status] POST https://www.googleapis.com/oauth2/v3/token 200
+[debug] [2026-06-05T18:06:11.307Z] <<< [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-06-05T18:06:11.324Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/really-7cf21:testIamPermissions [none]
+[debug] [2026-06-05T18:06:11.324Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/really-7cf21:testIamPermissions  x-goog-user-project=really-7cf21
+[debug] [2026-06-05T18:06:11.324Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/really-7cf21:testIamPermissions {"permissions":["cloudfunctions.functions.create","cloudfunctions.functions.delete","cloudfunctions.functions.get","cloudfunctions.functions.list","cloudfunctions.functions.update","cloudfunctions.operations.get","datastore.indexes.create","datastore.indexes.delete","datastore.indexes.list","datastore.indexes.update","firebase.projects.get","firebasehosting.sites.update","firebaserules.releases.create","firebaserules.releases.update","firebaserules.rulesets.create"]}
+[debug] [2026-06-05T18:06:13.312Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/really-7cf21:testIamPermissions 200
+[debug] [2026-06-05T18:06:13.312Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/really-7cf21:testIamPermissions {"permissions":["cloudfunctions.functions.create","cloudfunctions.functions.delete","cloudfunctions.functions.get","cloudfunctions.functions.list","cloudfunctions.functions.update","cloudfunctions.operations.get","datastore.indexes.create","datastore.indexes.delete","datastore.indexes.list","datastore.indexes.update","firebase.projects.get","firebasehosting.sites.update","firebaserules.releases.create","firebaserules.releases.update","firebaserules.rulesets.create"]}
+[debug] [2026-06-05T18:06:13.312Z] Checked if tokens are valid: true, expires at: 1780686370307
+[debug] [2026-06-05T18:06:13.313Z] Checked if tokens are valid: true, expires at: 1780686370307
+[debug] [2026-06-05T18:06:13.313Z] >>> [apiv2][query] POST https://iam.googleapis.com/v1/projects/really-7cf21/serviceAccounts/really-7cf21@appspot.gserviceaccount.com:testIamPermissions [none]
+[debug] [2026-06-05T18:06:13.313Z] >>> [apiv2][body] POST https://iam.googleapis.com/v1/projects/really-7cf21/serviceAccounts/really-7cf21@appspot.gserviceaccount.com:testIamPermissions {"permissions":["iam.serviceAccounts.actAs"]}
+[debug] [2026-06-05T18:06:18.271Z] <<< [apiv2][status] POST https://iam.googleapis.com/v1/projects/really-7cf21/serviceAccounts/really-7cf21@appspot.gserviceaccount.com:testIamPermissions 200
+[debug] [2026-06-05T18:06:18.271Z] <<< [apiv2][body] POST https://iam.googleapis.com/v1/projects/really-7cf21/serviceAccounts/really-7cf21@appspot.gserviceaccount.com:testIamPermissions {"permissions":["iam.serviceAccounts.actAs"]}
+[debug] [2026-06-05T18:06:18.271Z] Checked if tokens are valid: true, expires at: 1780686370307
+[debug] [2026-06-05T18:06:18.272Z] Checked if tokens are valid: true, expires at: 1780686370307
+[debug] [2026-06-05T18:06:18.272Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects/really-7cf21 [none]
+[debug] [2026-06-05T18:06:19.777Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects/really-7cf21 200
+[debug] [2026-06-05T18:06:19.777Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects/really-7cf21 {"projectId":"really-7cf21","projectNumber":"727648552961","displayName":"ReAlly","name":"projects/really-7cf21","resources":{"hostingSite":"really-7cf21"},"state":"ACTIVE","etag":"1_670d5175-b108-47de-988d-0f7257ba0e28"}
+[info] 
+[info] === Deploying to 'really-7cf21'...
+[info] 
+[info] i  deploying storage, firestore, functions, hosting 
+[info] Running command: npm --prefix "$RESOURCE_DIR" run build
+[info] ✔  functions: Finished running predeploy script. 
+[info] i  storage: ensuring required API firebasestorage.googleapis.com is enabled... 
+[debug] [2026-06-05T18:06:21.577Z] Checked if tokens are valid: true, expires at: 1780686370307
+[debug] [2026-06-05T18:06:21.577Z] Checked if tokens are valid: true, expires at: 1780686370307
+[debug] [2026-06-05T18:06:21.577Z] >>> [apiv2][query] GET https://firebasestorage.googleapis.com/v1alpha/projects/really-7cf21/defaultBucket [none]
+[debug] [2026-06-05T18:06:24.931Z] <<< [apiv2][status] GET https://firebasestorage.googleapis.com/v1alpha/projects/really-7cf21/defaultBucket 200
+[debug] [2026-06-05T18:06:24.931Z] <<< [apiv2][body] GET https://firebasestorage.googleapis.com/v1alpha/projects/really-7cf21/defaultBucket {"name":"projects/really-7cf21/defaultBucket","location":"US-CENTRAL1","bucket":{"name":"projects/really-7cf21/buckets/really-7cf21.firebasestorage.app"},"storageClass":"REGIONAL"}
+[info] i  firebase.storage: checking storage.rules for compilation errors... 
+[debug] [2026-06-05T18:06:24.933Z] Checked if tokens are valid: true, expires at: 1780686370307
+[debug] [2026-06-05T18:06:24.933Z] Checked if tokens are valid: true, expires at: 1780686370307
+[debug] [2026-06-05T18:06:24.933Z] >>> [apiv2][query] POST https://firebaserules.googleapis.com/v1/projects/really-7cf21:test [none]
+[debug] [2026-06-05T18:06:24.933Z] >>> [apiv2][body] POST https://firebaserules.googleapis.com/v1/projects/really-7cf21:test [omitted]
+[debug] [2026-06-05T18:06:27.453Z] <<< [apiv2][status] POST https://firebaserules.googleapis.com/v1/projects/really-7cf21:test 200
+[debug] [2026-06-05T18:06:27.453Z] <<< [apiv2][body] POST https://firebaserules.googleapis.com/v1/projects/really-7cf21:test {}
+[info] ✔  firebase.storage: rules file storage.rules compiled successfully 
+[info] i  firestore: ensuring required API firestore.googleapis.com is enabled... 
+[info] i  firestore: ensuring required API firestore.googleapis.com is enabled... 
+[debug] [2026-06-05T18:06:27.454Z] Checked if tokens are valid: true, expires at: 1780686370307
+[debug] [2026-06-05T18:06:27.454Z] Checked if tokens are valid: true, expires at: 1780686370307
+[debug] [2026-06-05T18:06:27.454Z] >>> [apiv2][query] GET https://firestore.googleapis.com/v1/projects/really-7cf21/databases/(default) [none]
+[debug] [2026-06-05T18:06:29.287Z] <<< [apiv2][status] GET https://firestore.googleapis.com/v1/projects/really-7cf21/databases/(default) 200
+[debug] [2026-06-05T18:06:29.287Z] <<< [apiv2][body] GET https://firestore.googleapis.com/v1/projects/really-7cf21/databases/(default) {"name":"projects/really-7cf21/databases/(default)","uid":"3cddf12c-d24e-4efe-841c-6fa9d8e2a628","createTime":"2025-08-18T23:59:28.423170Z","updateTime":"2025-08-18T23:59:28.423170Z","locationId":"nam5","type":"FIRESTORE_NATIVE","concurrencyMode":"PESSIMISTIC","versionRetentionPeriod":"3600s","earliestVersionTime":"2026-06-05T17:06:29.470284Z","appEngineIntegrationMode":"DISABLED","keyPrefix":"s","pointInTimeRecoveryEnablement":"POINT_IN_TIME_RECOVERY_DISABLED","deleteProtectionState":"DELETE_PROTECTION_DISABLED","databaseEdition":"STANDARD","freeTier":true,"realtimeUpdatesMode":"REALTIME_UPDATES_MODE_ENABLED","etag":"II37/qjY8JQDMNPeuaS35pID"}
+[info] i  firestore: reading indexes from firestore.indexes.json... 
+[info] i  cloud.firestore: checking firestore.rules for compilation errors... 
+[debug] [2026-06-05T18:06:29.288Z] Checked if tokens are valid: true, expires at: 1780686370307
+[debug] [2026-06-05T18:06:29.288Z] Checked if tokens are valid: true, expires at: 1780686370307
+[debug] [2026-06-05T18:06:29.289Z] >>> [apiv2][query] POST https://firebaserules.googleapis.com/v1/projects/really-7cf21:test [none]
+[debug] [2026-06-05T18:06:29.289Z] >>> [apiv2][body] POST https://firebaserules.googleapis.com/v1/projects/really-7cf21:test [omitted]
+[debug] [2026-06-05T18:06:30.570Z] <<< [apiv2][status] POST https://firebaserules.googleapis.com/v1/projects/really-7cf21:test 200
+[debug] [2026-06-05T18:06:30.570Z] <<< [apiv2][body] POST https://firebaserules.googleapis.com/v1/projects/really-7cf21:test {}
+[info] ✔  cloud.firestore: rules file firestore.rules compiled successfully 
+[debug] [2026-06-05T18:06:30.572Z] Checked if tokens are valid: true, expires at: 1780686370307
+[debug] [2026-06-05T18:06:30.572Z] Checked if tokens are valid: true, expires at: 1780686370307
+[debug] [2026-06-05T18:06:30.572Z] >>> [apiv2][query] GET https://cloudresourcemanager.googleapis.com/v1/projects/really-7cf21 [none]
+[debug] [2026-06-05T18:06:32.238Z] <<< [apiv2][status] GET https://cloudresourcemanager.googleapis.com/v1/projects/really-7cf21 200
+[debug] [2026-06-05T18:06:32.238Z] <<< [apiv2][body] GET https://cloudresourcemanager.googleapis.com/v1/projects/really-7cf21 {"projectNumber":"727648552961","projectId":"really-7cf21","lifecycleState":"ACTIVE","name":"ReAlly","labels":{"firebase":"enabled","firebase-core":"disabled"},"createTime":"2025-08-18T17:03:36.663670Z"}
+[info] i  functions: preparing codebase default for deployment 
+[info] i  functions: ensuring required API cloudfunctions.googleapis.com is enabled... 
+[info] i  functions: ensuring required API cloudbuild.googleapis.com is enabled... 
+[info] i  artifactregistry: ensuring required API artifactregistry.googleapis.com is enabled... 
+[debug] [2026-06-05T18:06:32.239Z] Checked if tokens are valid: true, expires at: 1780686370307
+[debug] [2026-06-05T18:06:32.239Z] Checked if tokens are valid: true, expires at: 1780686370307
+[debug] [2026-06-05T18:06:32.239Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects/really-7cf21/adminSdkConfig [none]
+[debug] [2026-06-05T18:06:34.727Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects/really-7cf21/adminSdkConfig 200
+[debug] [2026-06-05T18:06:34.727Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects/really-7cf21/adminSdkConfig {"projectId":"really-7cf21","storageBucket":"really-7cf21.firebasestorage.app"}
+[debug] [2026-06-05T18:06:34.727Z] Checked if tokens are valid: true, expires at: 1780686370307
+[debug] [2026-06-05T18:06:34.727Z] Checked if tokens are valid: true, expires at: 1780686370307
+[debug] [2026-06-05T18:06:34.727Z] >>> [apiv2][query] GET https://runtimeconfig.googleapis.com/v1beta1/projects/really-7cf21/configs [none]

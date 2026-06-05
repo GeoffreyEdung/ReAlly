@@ -168,12 +168,12 @@ class RevenueScreen extends StatelessWidget {
                                 ],
                               ),
                               const SizedBox(height: 8),
-                              Row(
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
                                 children: [
                                   _buildMiniChip("Gross: \$${gross.toStringAsFixed(2)}", Colors.blue),
-                                  const SizedBox(width: 6),
                                   _buildMiniChip("Payout: \$${payout.toStringAsFixed(2)}", Colors.orange),
-                                  const SizedBox(width: 6),
                                   _buildMiniChip("Net: \$${net.toStringAsFixed(2)}", Colors.green),
                                 ],
                               ),
