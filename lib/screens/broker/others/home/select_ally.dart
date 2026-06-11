@@ -133,7 +133,7 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
             ),
             const SizedBox(height: 10),
             Text(
-              "Choose a partner for your job. Saved allies have lower fees.",
+              "Choose a partner for your job. Saved allies are outlined in orange.",
               style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 13),
@@ -173,6 +173,17 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                     );
                     return nameMatch || serviceMatch;
                   }).toList();
+
+                  // Sort saved allies to top automatically
+                  if (_searchQuery.isEmpty) {
+                    filteredAllys.sort((a, b) {
+                      bool aSaved = (a['isSaved'] as bool?) ?? false;
+                      bool bSaved = (b['isSaved'] as bool?) ?? false;
+                      if (aSaved && !bSaved) return -1;
+                      if (!aSaved && bSaved) return 1;
+                      return 0;
+                    });
+                  }
 
                   if (filteredAllys.isEmpty && allys.isNotEmpty) {
                      return const Center(child: Text("No allies found matching your search."));
@@ -305,25 +316,19 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                                             )
                                         ],
                                       ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        "Fee: 10% (My Ally) vs 20% (Standard)", // Explanatory text
-                                        style: TextStyle(
-                                            fontSize: 11,
-                                            color: isSaved
-                                                ? ReallyColors.deepBlue
-                                                : Theme.of(context)
-                                                    .colorScheme
-                                                    .onSurfaceVariant,
-                                            fontWeight: isSaved
-                                                ? FontWeight.bold
-                                                : FontWeight.normal),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        "Price: \$${price.toStringAsFixed(2)}",
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.w500),
+                                      Builder(
+                                        builder: (context) {
+                                          String activeSince = "Unknown";
+                                          if (ally["createdAt"] != null && ally["createdAt"] is Timestamp) {
+                                            final dt = (ally["createdAt"] as Timestamp).toDate();
+                                            final monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+                                            activeSince = "${monthNames[dt.month - 1]} ${dt.year}";
+                                          }
+                                          return Text(
+                                            "Active since $activeSince",
+                                            style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
+                                          );
+                                        }
                                       ),
                                       const SizedBox(height: 4),
                                       Text(

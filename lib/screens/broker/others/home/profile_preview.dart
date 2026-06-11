@@ -4,7 +4,11 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:really/components/primary/action_button.dart';
+import 'package:provider/provider.dart';
 import 'package:really/components/primary/profile_image.dart';
+import 'package:really/screens/common/chat_screen.dart';
+import 'package:really/utils/app_provider.dart';
+import 'package:really/utils/functions.dart';
 import 'package:really/utils/pricing_calculator.dart';
 import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/sanitizer.dart';
@@ -206,6 +210,45 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                     ],
                   ),
                 ],
+                const SizedBox(height: 20),
+
+                // Ask Question
+                ActionButton(
+                  title: 'Ask this Ally a Question',
+                  onPressed: () async {
+                    EasyLoading.show();
+                    try {
+                      final brokerId = _auth.currentUser!.uid;
+                      final allyId = widget.freelancerId;
+                      final inquiryId = "inquiry_${brokerId}_$allyId";
+                      final brokerName = context.read<AppProvider>().userData?['fullName'] ?? "Broker";
+
+                      await _firestore.collection('bookings').doc(inquiryId).set(Sanitizer.sanitizeMap({
+                        'agentId': brokerId,
+                        'freelancerId': allyId,
+                        'agentName': brokerName,
+                        'freelancerName': fullName,
+                        'serviceAddress': 'General Inquiry',
+                        'lastMessageTime': FieldValue.serverTimestamp(),
+                      }), SetOptions(merge: true));
+
+                      EasyLoading.dismiss();
+                      if (!context.mounted) return;
+                      
+                      openNewScreen(
+                          context,
+                          ChatScreen(
+                            jobId: inquiryId,
+                            otherPartyName: fullName,
+                          ));
+                    } catch (e) {
+                      EasyLoading.dismiss();
+                      EasyLoading.showError("Failed to open chat");
+                    }
+                  },
+                  buttonColor: Colors.white,
+                  buttonTextColor: ReallyColors.deepBlue,
+                ),
                 const SizedBox(height: 28),
 
                 // About

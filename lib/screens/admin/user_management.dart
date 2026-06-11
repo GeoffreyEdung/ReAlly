@@ -117,6 +117,7 @@ class _UserCard extends StatelessWidget {
     final String name = data['fullName'] ?? data['brokerageName'] ?? 'Unnamed User';
     final String email = data['email'] ?? '';
     final double? customFee = (data['customFeePercentage'] as num?)?.toDouble();
+    final bool emailVerified = data['emailVerified'] == true;
 
     return FutureBuilder<QuerySnapshot>(
       future: FirebaseFirestore.instance
@@ -181,7 +182,38 @@ class _UserCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 4),
-                Text(email, style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(email, style: TextStyle(fontSize: 12, color: Colors.grey[600]), overflow: TextOverflow.ellipsis),
+                    ),
+                    if (!emailVerified) ...[
+                      const SizedBox(width: 8),
+                      GestureDetector(
+                        onTap: () async {
+                          EasyLoading.show(status: 'Verifying...');
+                          try {
+                            await FirebaseFirestore.instance.collection('users').doc(uid).update({
+                              'emailVerified': true,
+                            });
+                            EasyLoading.showSuccess('Verified');
+                          } catch(e) {
+                            EasyLoading.showError('Error: $e');
+                          }
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: Colors.red.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
+                          ),
+                          child: const Text('Verify Email', style: TextStyle(color: Colors.red, fontSize: 10, fontWeight: FontWeight.bold)),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 8,

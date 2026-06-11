@@ -149,6 +149,45 @@ export const createPaymentIntent = securedCallable(
   }
 );
 
+const SetupIntentSchema = z.object({}).strict();
+
+export const createSetupIntent = securedCallable(
+  SetupIntentSchema,
+  async (data, context) => {
+    const uid = context.auth!.uid;
+    const stripe = getStripe();
+
+    const userDoc = await admin.firestore().collection("users").doc(uid).get();
+    let customerId = userDoc.data()?.stripeCustomerId;
+
+    if (!customerId) {
+      const customer = await stripe.customers.create({
+        email: context.auth!.token.email || "unknown@re-ally.app",
+        metadata: { firebaseUID: uid },
+      });
+      customerId = customer.id;
+      await admin.firestore().collection("users").doc(uid).set({ stripeCustomerId: customerId }, { merge: true });
+    }
+
+    const ephemeralKey = await stripe.ephemeralKeys.create(
+      { customer: customerId },
+      { apiVersion: "2023-08-16" }
+    );
+
+    const setupIntent = await stripe.setupIntents.create({
+      customer: customerId,
+      automatic_payment_methods: { enabled: true },
+      usage: "off_session",
+    });
+
+    return {
+      setupIntent: setupIntent.client_secret,
+      ephemeralKey: ephemeralKey.secret,
+      customer: customerId,
+    };
+  }
+);
+
 export const updateProfile = securedCallable(UpdateProfileSchema, async (data, context) => {
   const uid = context.auth!.uid;
   await admin.firestore().collection("users").doc(uid).set(data, { merge: true });

@@ -5,6 +5,7 @@ import 'package:really/utils/app_provider.dart';
 import 'package:really/screens/broker/others/settings/profile.dart';
 import 'package:really/screens/broker/others/settings/support.dart';
 import 'package:really/screens/broker/others/settings/inventory.dart';
+import 'package:really/screens/broker/others/settings/payment_methods.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/screens/common/others/delete_account.dart';
 
@@ -43,6 +44,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 icon: Icons.inventory_2_outlined,
                 onPressed: () {
                   openNewScreen(context, const InventoryScreen());
+                },
+              ),
+              SettingsCard(
+                cardText: "Payment Methods",
+                icon: Icons.credit_card_outlined,
+                onPressed: () {
+                  openNewScreen(context, const PaymentMethodsScreen());
                 },
               ),
               SettingsCard(

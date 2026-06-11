@@ -72,6 +72,41 @@ class StripePaymentService {
     }
   }
 
+  Future<bool> initSetupSheet() async {
+    try {
+      EasyLoading.show(status: 'Initializing...');
+
+      final HttpsCallable callable =
+          FirebaseFunctions.instance.httpsCallable('createSetupIntent');
+
+      final result = await callable.call({});
+
+      final data = result.data as Map<dynamic, dynamic>;
+
+      await Stripe.instance.initPaymentSheet(
+        paymentSheetParameters: SetupPaymentSheetParameters(
+          customFlow: false,
+          merchantDisplayName: 'ReAlly App',
+          setupIntentClientSecret: data['setupIntent'],
+          customerEphemeralKeySecret: data['ephemeralKey'],
+          customerId: data['customer'],
+          appearance: const PaymentSheetAppearance(
+            colors: PaymentSheetAppearanceColors(
+              primary: Color(0xFFE8762C),
+            ),
+          ),
+        ),
+      );
+
+      EasyLoading.dismiss();
+      return true;
+    } catch (e) {
+      EasyLoading.dismiss();
+      EasyLoading.showError('Setup initialisation failed: $e');
+      return false;
+    }
+  }
+
   Future<ValidatePaymentResult> presentPaymentSheet() async {
     try {
       await Stripe.instance.presentPaymentSheet();
