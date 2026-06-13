@@ -46,6 +46,7 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
       TextEditingController();
   final TextEditingController serviceRadiusController =
       TextEditingController();
+  final TextEditingController videoReelController = TextEditingController();
 
   final List<String> selectedTags = [];
   final List<String> customCategories = [];
@@ -80,6 +81,7 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
         photoURL = userInfo["photoURL"];
         serviceAddressController.text = userInfo["serviceAddress"] ?? "";
         serviceRadiusController.text = userInfo["serviceRadius"]?.toString() ?? "25";
+        videoReelController.text = userInfo["videoReel"] ?? "";
         packages.clear();
         packages
             .addAll(List<Map<String, dynamic>>.from(userInfo["packages"] ?? []));
@@ -474,6 +476,10 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
   }
 
   Future<void> _addPortfolioImage() async {
+    if ((portfolioURLs.length + newPortfolioFiles.length) >= 10) {
+      EasyLoading.showError("You can only upload up to 10 portfolio images.");
+      return;
+    }
     final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
     if (picked != null) {
       setState(() => newPortfolioFiles.add(File(picked.path)));
@@ -535,6 +541,7 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
         "customCategories": customCategories,
         "portfolio": portfolioURLs,
         "photoURL": photoURL,
+        "videoReel": videoReelController.text.trim(),
         "serviceAddress": serviceAddressController.text.trim(),
         "serviceRadius": double.tryParse(serviceRadiusController.text) ?? 25.0,
         "serviceLocation": serviceLocation,

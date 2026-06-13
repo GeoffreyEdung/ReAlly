@@ -28,6 +28,7 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
   final AvailabilityService _availabilityService = AvailabilityService();
   Map<String, bool> _availabilityMap = {};
   bool _isCheckingAvailability = false;
+  DateTime? _selectedFilterDate;
   
   // Search functionality
   String _searchQuery = "";
@@ -37,6 +38,22 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
   void initState() {
     super.initState();
     fetchAlly();
+  }
+
+  Future<void> _updateDateFilter(DateTime? date) async {
+    if (date == null) return;
+    setState(() {
+      _selectedFilterDate = date;
+      _isCheckingAvailability = true;
+    });
+    final List<String> uids = allys.map((a) => a['id'] as String).toList();
+    final availabilities = await _availabilityService.getBatchAvailability(uids, date);
+    if (mounted) {
+      setState(() {
+        _availabilityMap = availabilities;
+        _isCheckingAvailability = false;
+      });
+    }
   }
 
   void fetchAlly() async {
@@ -91,12 +108,14 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
       // Batch fetch availability for the list
       setState(() => _isCheckingAvailability = true);
       final List<String> uids = loadedAllys.map((a) => a['id'] as String).toList();
-      final availabilities = await _availabilityService.getBatchAvailability(uids, DateTime.now());
+      final targetDate = _selectedFilterDate ?? DateTime.now();
+      final availabilities = await _availabilityService.getBatchAvailability(uids, targetDate);
 
       if (mounted) {
         setState(() {
           allys = loadedAllys;
           _availabilityMap = availabilities;
+          _selectedFilterDate = targetDate;
           _isCheckingAvailability = false;
         });
       }
@@ -140,37 +159,103 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
             ),
             const SizedBox(height: 20),
             
-            // Search Bar
-            TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                hintText: "Search by name or service...",
-                prefixIcon: const Icon(Icons.search),
-                filled: true,
-                fillColor: Theme.of(context).colorScheme.surface,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
+            // Search Bar & Date Filter
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _searchController,
+                    decoration: InputDecoration(
+                      hintText: "Search by name or service...",
+                      prefixIcon: const Icon(Icons.search),
+                      filled: true,
+                      fillColor: Theme.of(context).colorScheme.surface,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 0),
+                    ),
+                    onChanged: (value) {
+                      setState(() {
+                        _searchQuery = value.toLowerCase();
+                      });
+                    },
+                  ),
                 ),
-                contentPadding: const EdgeInsets.symmetric(vertical: 0),
-              ),
-              onChanged: (value) {
-                setState(() {
-                  _searchQuery = value.toLowerCase();
-                });
-              },
+                const SizedBox(width: 10),
+                GestureDetector(
+                  onTap: () async {
+                    final date = await showDatePicker(
+                      context: context,
+                      initialDate: _selectedFilterDate ?? DateTime.now(),
+                      firstDate: DateTime.now(),
+                      lastDate: DateTime.now().add(const Duration(days: 365)),
+                    );
+                    if (date != null) {
+                      _updateDateFilter(date);
+                    }
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: _selectedFilterDate != null ? ReallyColors.deepBlue : Theme.of(context).colorScheme.surface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: _selectedFilterDate != null ? ReallyColors.deepBlue : Colors.transparent),
+                    ),
+                    child: Icon(
+                      Icons.calendar_month,
+                      color: _selectedFilterDate != null ? Colors.white : Colors.grey,
+                    ),
+                  ),
+                ),
+                if (_selectedFilterDate != null) ...[
+                  const SizedBox(width: 10),
+                  GestureDetector(
+                    onTap: () {
+                      setState(() => _selectedFilterDate = null);
+                      _updateDateFilter(DateTime.now());
+                      setState(() => _selectedFilterDate = null);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.red.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(Icons.close, color: Colors.red, size: 24),
+                    ),
+                  ),
+                ],
+              ],
             ),
+            if (_selectedFilterDate != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                "Showing availability for: ${_selectedFilterDate!.month}/${_selectedFilterDate!.day}/${_selectedFilterDate!.year}",
+                style: const TextStyle(fontSize: 12, color: ReallyColors.deepBlue, fontWeight: FontWeight.bold),
+              ),
+            ],
             const SizedBox(height: 20),
             
             Flexible(
               child: Builder(
                 builder: (context) {
+                  if (_isCheckingAvailability) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+
                   // Apply filter
                   final filteredAllys = allys.where((ally) {
+                    // Availability check
+                    final isAvail = _availabilityMap[ally['id']] ?? true;
+                    if (!isAvail) return false;
+
+                    // Search query check
                     final nameMatch = ally['name'].toString().toLowerCase().contains(_searchQuery);
-                    final serviceMatch = (ally['packages'] as List).any((pkg) => 
+                    final serviceMatch = (ally['packages'] as List?)?.any((pkg) => 
                       pkg['category'].toString().toLowerCase().contains(_searchQuery)
-                    );
+                    ) ?? false;
                     return nameMatch || serviceMatch;
                   }).toList();
 

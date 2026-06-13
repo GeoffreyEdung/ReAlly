@@ -41,6 +41,7 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
       TextEditingController();
   final TextEditingController serviceRadiusController =
       TextEditingController();
+  final TextEditingController videoReelController = TextEditingController();
 
   List<String> portfolioURLs = [];
   List<File> newPortfolioFiles = [];
@@ -68,6 +69,7 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
         photoURL = userInfo["photoURL"];
         serviceAddressController.text = userInfo["serviceAddress"] ?? "";
         serviceRadiusController.text = userInfo["serviceRadius"]?.toString() ?? "25";
+        videoReelController.text = userInfo["videoReel"] ?? "";
         _stripeSetupComplete = userInfo["stripeConnectSetupComplete"] ?? false;
       }
 
@@ -113,9 +115,13 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
               maxLines: 3,
             ),
             const SizedBox(height: 20),
+            InputField(
+              controller: videoReelController,
+              fieldName: 'Video Reel Link (YouTube, Vimeo, etc.)',
+            ),
             Align(
               alignment: Alignment.centerLeft,
-              child: const Text("Portfolio Images",
+              child: const Text("Portfolio Images (Max 10)",
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
             ),
             const SizedBox(height: 15),
@@ -314,6 +320,10 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
   }
 
   Future<void> _addPortfolioImage() async {
+    if ((portfolioURLs.length + newPortfolioFiles.length) >= 10) {
+      EasyLoading.showError("You can only upload up to 10 portfolio images.");
+      return;
+    }
     final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
     if (picked != null) {
       setState(() => newPortfolioFiles.add(File(picked.path)));
@@ -371,6 +381,7 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
         "about": aboutController.text,
         "portfolio": portfolioURLs,
         "photoURL": photoURL,
+        "videoReel": videoReelController.text.trim(),
         "serviceAddress": serviceAddressController.text,
         "serviceRadius": double.tryParse(serviceRadiusController.text) ?? 25.0,
         "serviceLocation": serviceLocation,

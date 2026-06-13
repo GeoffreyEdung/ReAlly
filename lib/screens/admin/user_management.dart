@@ -1,6 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:really/screens/broker/others/home/profile_preview.dart';
+import 'package:really/utils/functions.dart';
+import 'package:really/utils/app_provider.dart';
+import 'package:provider/provider.dart';
 
 class UserManagementScreen extends StatefulWidget {
   const UserManagementScreen({super.key});
@@ -141,6 +145,17 @@ class _UserCard extends StatelessWidget {
             ),
           ),
           child: ListTile(
+            onTap: () {
+              if (role == 'ally' || role == 'signWrangler') {
+                context.read<AppProvider>().freelancerId = uid;
+                context.read<AppProvider>().freelancerType = role;
+                openNewScreen(context, const ProfilePreviewScreen());
+              } else if (role == 'broker') {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text("Brokers do not have a public profile.")),
+                );
+              }
+            },
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             leading: CircleAvatar(
               backgroundColor: _roleColor(role, context).withValues(alpha: 0.12),

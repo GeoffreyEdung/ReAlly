@@ -126,32 +126,40 @@ class _FreelancerBookingOverviewScreenState
               ),
               if (_isCalendarView) ...[
                 const SizedBox(height: 15),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Text(
-                      _isManageAvailabilityMode
-                          ? "TAP DATES TO BLOCK"
-                          : "MANAGE AVAILABILITY",
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        color: _isManageAvailabilityMode
-                            ? Colors.red
-                            : ReallyColors.deepBlue,
-                        letterSpacing: 1.2,
+                GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _isManageAvailabilityMode = !_isManageAvailabilityMode;
+                    });
+                  },
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    decoration: BoxDecoration(
+                      color: _isManageAvailabilityMode ? Colors.red : Colors.red.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.red, width: _isManageAvailabilityMode ? 0 : 1),
+                    ),
+                    child: Center(
+                      child: Text(
+                        _isManageAvailabilityMode ? "DONE BLOCKING DATES" : "BLOCK OUT DATES",
+                        style: TextStyle(
+                          color: _isManageAvailabilityMode ? Colors.white : Colors.red,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Switch(
-                      value: _isManageAvailabilityMode,
-                      activeThumbColor: Colors.red,
-                      onChanged: (val) {
-                        setState(() => _isManageAvailabilityMode = val);
-                      },
-                    ),
-                  ],
+                  ),
                 ),
+                if (_isManageAvailabilityMode) ...[
+                  const SizedBox(height: 10),
+                  const Text(
+                    "Tap any date below to block it from being booked.",
+                    style: TextStyle(color: Colors.red, fontSize: 13),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
               ],
               const SizedBox(height: 30),
 
@@ -278,34 +286,16 @@ class _FreelancerBookingOverviewScreenState
             },
             calendarBuilders: CalendarBuilders(
               defaultBuilder: (context, day, focusedDay) {
-                final dayStr = _availabilityService.normalizeDay(day);
-                if (_blockedDates.contains(dayStr)) {
-                  return Container(
-                    margin: const EdgeInsets.all(4.0),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: Colors.red.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.red, width: 1),
-                    ),
-                    child: Text(
-                      '${day.day}',
-                      style: const TextStyle(color: Colors.red),
-                    ),
-                  );
-                }
-                return null;
+                return _buildDayContainer(day);
+              },
+              selectedBuilder: (context, day, focusedDay) {
+                return _buildDayContainer(day, isSelected: true);
+              },
+              todayBuilder: (context, day, focusedDay) {
+                return _buildDayContainer(day, isToday: true);
               },
             ),
             calendarStyle: CalendarStyle(
-              todayDecoration: BoxDecoration(
-                color: ReallyColors.deepBlue.withValues(alpha: 0.3),
-                shape: BoxShape.circle,
-              ),
-              selectedDecoration: BoxDecoration(
-                color: ReallyColors.deepBlue,
-                shape: BoxShape.circle,
-              ),
               markerDecoration: BoxDecoration(
                 color: ReallyColors.deepBlue,
                 shape: BoxShape.circle,
@@ -366,6 +356,45 @@ class _FreelancerBookingOverviewScreenState
           openNewScreen(context, JobInProgressScreen(bookingId: bookingId));
         }
       },
+    );
+  }
+
+  Widget _buildDayContainer(DateTime day, {bool isSelected = false, bool isToday = false}) {
+    final dayStr = _availabilityService.normalizeDay(day);
+    final isBlocked = _blockedDates.contains(dayStr);
+    
+    Color textColor = Theme.of(context).colorScheme.onSurface;
+    Color bgColor = Colors.transparent;
+    BoxBorder? border;
+
+    if (isBlocked) {
+      textColor = Colors.red;
+      bgColor = Colors.red.withValues(alpha: 0.1);
+      border = Border.all(color: Colors.red, width: 1.5);
+    } else if (isSelected) {
+      textColor = Colors.white;
+      bgColor = ReallyColors.deepBlue;
+    } else if (isToday) {
+      textColor = Colors.white;
+      bgColor = ReallyColors.deepBlue.withValues(alpha: 0.4);
+    }
+
+    return Container(
+      margin: const EdgeInsets.all(6.0),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: bgColor,
+        shape: BoxShape.circle,
+        border: border,
+      ),
+      child: Text(
+        '${day.day}',
+        style: TextStyle(
+          color: textColor,
+          fontWeight: (isBlocked || isSelected || isToday) ? FontWeight.bold : FontWeight.normal,
+          decoration: isBlocked ? TextDecoration.lineThrough : null,
+        ),
+      ),
     );
   }
 }

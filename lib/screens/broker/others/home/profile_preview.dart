@@ -12,6 +12,7 @@ import 'package:really/utils/functions.dart';
 import 'package:really/utils/pricing_calculator.dart';
 import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/sanitizer.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ProfilePreviewScreen extends StatefulWidget {
   final String freelancerId;
@@ -118,6 +119,7 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
             (data["serviceRadius"] as num? ?? 25).toDouble();
         final List<String> portfolioUrls =
             List<String>.from(data["portfolio"] ?? []);
+        final String videoReel = data["videoReel"] ?? "";
 
         return Scaffold(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -270,6 +272,24 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                               Theme.of(context).colorScheme.onSurface,
                           height: 1.6),
                     ),
+                  ),
+                  const SizedBox(height: 28),
+                ],
+
+                // Video Reel
+                if (videoReel.isNotEmpty) ...[
+                  ActionButton(
+                    title: 'Watch Video Reel',
+                    onPressed: () async {
+                      final url = Uri.parse(videoReel);
+                      if (await canLaunchUrl(url)) {
+                        await launchUrl(url, mode: LaunchMode.externalApplication);
+                      } else {
+                        EasyLoading.showError("Could not open link");
+                      }
+                    },
+                    buttonColor: Colors.red.withValues(alpha: 0.1),
+                    buttonTextColor: Colors.red,
                   ),
                   const SizedBox(height: 28),
                 ],
