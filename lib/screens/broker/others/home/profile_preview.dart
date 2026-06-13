@@ -121,6 +121,16 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
             List<String>.from(data["portfolio"] ?? []);
         final String videoReel = data["videoReel"] ?? "";
 
+        final createdAt = data["createdAt"];
+        String activeSince = "Recently";
+        if (createdAt is Timestamp) {
+          final date = createdAt.toDate();
+          final months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+          activeSince = "${months[date.month - 1]} ${date.year}";
+        } else if (createdAt is String) {
+          activeSince = createdAt.split('T')[0];
+        }
+
         return Scaffold(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           appBar: AppBar(
@@ -162,6 +172,14 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                   fullName,
                   style: const TextStyle(
                       fontSize: 22, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  "Active since $activeSince",
+                  style: TextStyle(
+                      fontSize: 13,
+                      color: Theme.of(context).colorScheme.primary,
+                      fontWeight: FontWeight.w500),
                 ),
                 const SizedBox(height: 12),
 
