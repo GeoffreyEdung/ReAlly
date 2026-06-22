@@ -6,6 +6,7 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:provider/provider.dart';
 import 'package:really/components/primary/profile_image.dart';
+import 'package:really/screens/broker/others/home/schedule_service.dart';
 import 'package:really/screens/common/chat_screen.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
@@ -100,9 +101,16 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
     return FutureBuilder<Map<String, dynamic>?>(
       future: _profileFuture,
       builder: (context, snapshot) {
-        if (!snapshot.hasData) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        if (!snapshot.hasData || snapshot.data == null) {
+          return Scaffold(
+            appBar: AppBar(),
+            body: const Center(child: Text("Profile not found.")),
           );
         }
 
@@ -130,6 +138,8 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
         } else if (createdAt is String) {
           activeSince = createdAt.split('T')[0];
         }
+
+        final bool isSelf = widget.freelancerId == _auth.currentUser?.uid;
 
         return Scaffold(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -233,42 +243,44 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                 const SizedBox(height: 20),
 
                 // Ask Question
-                ActionButton(
-                  title: 'Ask this Ally a Question',
-                  onPressed: () async {
-                    EasyLoading.show();
-                    try {
-                      final brokerId = _auth.currentUser!.uid;
-                      final allyId = widget.freelancerId;
-                      final inquiryId = "inquiry_${brokerId}_$allyId";
-                      final brokerName = context.read<AppProvider>().userData?['fullName'] ?? "Broker";
+                if (!isSelf)
+                  ActionButton(
+                    title: 'Ask this Ally a Question',
+                    onPressed: () async {
+                      EasyLoading.show();
+                      try {
+                        final brokerId = _auth.currentUser!.uid;
+                        final allyId = widget.freelancerId;
+                        final inquiryId = "inquiry_${brokerId}_$allyId";
+                        final String providerName = context.read<AppProvider>().userName;
+                        final brokerName = providerName.isNotEmpty ? providerName : "Broker";
 
-                      await _firestore.collection('bookings').doc(inquiryId).set(Sanitizer.sanitizeMap({
-                        'agentId': brokerId,
-                        'freelancerId': allyId,
-                        'agentName': brokerName,
-                        'freelancerName': fullName,
-                        'serviceAddress': 'General Inquiry',
-                        'lastMessageTime': FieldValue.serverTimestamp(),
-                      }), SetOptions(merge: true));
+                        await _firestore.collection('bookings').doc(inquiryId).set(Sanitizer.sanitizeMap({
+                          'agentId': brokerId,
+                          'freelancerId': allyId,
+                          'agentName': brokerName,
+                          'freelancerName': fullName,
+                          'serviceAddress': 'General Inquiry',
+                          'lastMessageTime': FieldValue.serverTimestamp(),
+                        }), SetOptions(merge: true));
 
-                      EasyLoading.dismiss();
-                      if (!context.mounted) return;
-                      
-                      openNewScreen(
-                          context,
-                          ChatScreen(
-                            jobId: inquiryId,
-                            otherPartyName: fullName,
-                          ));
-                    } catch (e) {
-                      EasyLoading.dismiss();
-                      EasyLoading.showError("Failed to open chat");
-                    }
-                  },
-                  buttonColor: Colors.white,
-                  buttonTextColor: ReallyColors.deepBlue,
-                ),
+                        EasyLoading.dismiss();
+                        if (!context.mounted) return;
+                        
+                        openNewScreen(
+                            context,
+                            ChatScreen(
+                              jobId: inquiryId,
+                              otherPartyName: fullName,
+                            ));
+                      } catch (e) {
+                        EasyLoading.dismiss();
+                        EasyLoading.showError("Failed to open chat");
+                      }
+                    },
+                    buttonColor: Colors.white,
+                    buttonTextColor: ReallyColors.deepBlue,
+                  ),
                 const SizedBox(height: 28),
 
                 // About
@@ -330,22 +342,27 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                           const SizedBox(width: 10),
                       itemBuilder: (ctx, i) => ClipRRect(
                         borderRadius: BorderRadius.circular(8),
-                        child: CachedNetworkImage(
-                          imageUrl: portfolioUrls[i],
+                        child: Image.network(
+                          portfolioUrls[i],
                           width: 90,
                           height: 90,
                           fit: BoxFit.cover,
-                          placeholder: (context, url) => Container(
-                            width: 90,
-                            height: 90,
-                            color: Colors.grey[200],
-                            child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-                          ),
-                          errorWidget: (context, url, error) => Container(
+                          loadingBuilder: (context, child, loadingProgress) {
+                            if (loadingProgress == null) return child;
+                            return Container(
+                              width: 90,
+                              height: 90,
+                              color: Colors.grey[200],
+                              child: const Center(
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                            );
+                          },
+                          errorBuilder: (context, error, stackTrace) => Container(
                             width: 90,
                             height: 90,
                             color: Colors.grey[300],
-                            child: const Icon(Icons.error),
+                            child: const Icon(Icons.error, color: Colors.grey),
                           ),
                         ),
                       ),
@@ -434,8 +451,38 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
 
                 const SizedBox(height: 36),
 
+                // Book this Ally button — stays on this profile screen
+                if (!isSelf)
+                  ActionButton(
+                    title: 'Select Packages & Book',
+                    onPressed: () {
+                      if (packages.isNotEmpty) {
+                        _showPackagePicker(
+                          context,
+                          allyId: widget.freelancerId,
+                          allyName: fullName,
+                          packages: packages,
+                          isSaved: _isSaved,
+                          freelancerType: data['userType'] ?? 'ally',
+                        );
+                      } else {
+                        // No packages — go straight to scheduling
+                        final provider = context.read<AppProvider>();
+                        provider.freelancerType = data['userType'] ?? 'ally';
+                        provider.freelancerId = widget.freelancerId;
+                        provider.servicePrice =
+                            (data['servicePrice'] as num? ?? 0).toDouble();
+                        provider.isMyAlly = _isSaved;
+                        openNewScreen(context, const ScheduleServiceScreen());
+                      }
+                    },
+                    buttonColor: ReallyColors.primaryOrange,
+                    buttonTextColor: Colors.white,
+                  ),
+                if (!isSelf) const SizedBox(height: 16),
+
                 // Save/Remove My Ally button
-                if (!_isLoading)
+                if (!isSelf && !_isLoading)
                   ActionButton(
                     title: _isSaved
                         ? 'Remove from My Allies'
@@ -448,6 +495,168 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
               ],
             ),
           ),
+        );
+      },
+    );
+  }
+
+  /// Shows an inline package picker bottom sheet — user stays on this profile.
+  void _showPackagePicker(
+    BuildContext context, {
+    required String allyId,
+    required String allyName,
+    required List<Map<String, dynamic>> packages,
+    required bool isSaved,
+    required String freelancerType,
+  }) {
+    Set<int> selectedIndices = {};
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (BuildContext ctx, StateSetter setModalState) {
+            double totalServicePrice = 0;
+            bool anyNeedsSignFee = false;
+
+            for (int i in selectedIndices) {
+              final pkg = packages[i];
+              final double pkgPrice = (pkg['price'] as num? ?? 0).toDouble();
+              totalServicePrice += pkgPrice;
+              if (PricingCalculator.requiresSignFee(pkg['category'] as String? ?? '')) {
+                anyNeedsSignFee = true;
+              }
+            }
+
+            final double signFeeAdded = anyNeedsSignFee ? PricingCalculator.signServiceCharge : 0;
+            final double brokerTotal = totalServicePrice + signFeeAdded;
+
+            return SafeArea(
+              child: Padding(
+                padding: EdgeInsets.only(
+                  left: 20,
+                  right: 20,
+                  top: 20,
+                  bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      "Select packages from $allyName",
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      "Select one or more services for this job.",
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Flexible(
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: packages.length,
+                        itemBuilder: (context, index) {
+                          final pkg = packages[index];
+                          final String category = pkg['category'] as String? ?? 'Unknown';
+                          final double pkgPrice = (pkg['price'] as num? ?? 0).toDouble();
+                          final bool hasSignFee = PricingCalculator.requiresSignFee(category);
+                          final double displayPrice = pkgPrice + (hasSignFee ? PricingCalculator.signServiceCharge : 0);
+                          final bool isSelected = selectedIndices.contains(index);
+
+                          return CheckboxListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(category, style: const TextStyle(fontWeight: FontWeight.w500)),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('\$${displayPrice.toStringAsFixed(2)}'),
+                                if (hasSignFee)
+                                  Text(
+                                    'Includes sign service',
+                                    style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                                  ),
+                              ],
+                            ),
+                            value: isSelected,
+                            activeColor: ReallyColors.primaryOrange,
+                            onChanged: (bool? value) {
+                              setModalState(() {
+                                if (value == true) {
+                                  selectedIndices.add(index);
+                                } else {
+                                  selectedIndices.remove(index);
+                                }
+                              });
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    if (anyNeedsSignFee)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.info_outline, size: 14, color: Colors.grey),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Includes \$${PricingCalculator.signServiceCharge.toStringAsFixed(0)} sign service',
+                              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                            ),
+                          ],
+                        ),
+                      ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Total: \$${brokerTotal.toStringAsFixed(2)}',
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        ),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: selectedIndices.isEmpty ? Colors.grey : ReallyColors.primaryOrange,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          onPressed: selectedIndices.isEmpty
+                              ? null
+                              : () {
+                                  final List<String> selectedTitles = selectedIndices
+                                      .map((i) => packages[i]['category'] as String? ?? 'Unknown')
+                                      .toList();
+
+                                  final provider = context.read<AppProvider>();
+                                  provider.freelancerType = freelancerType;
+                                  provider.freelancerId = allyId;
+                                  provider.servicePrice = brokerTotal;
+                                  provider.serviceTitle = selectedTitles.join(' + ');
+                                  provider.isMyAlly = isSaved;
+                                  provider.needsSignService = anyNeedsSignFee;
+
+                                  Navigator.pop(context); // close bottom sheet only
+                                  openNewScreen(context, const ScheduleServiceScreen());
+                                },
+                          child: const Text("Continue"),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
         );
       },
     );

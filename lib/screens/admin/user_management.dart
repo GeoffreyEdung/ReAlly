@@ -149,7 +149,7 @@ class _UserCard extends StatelessWidget {
               if (role == 'ally' || role == 'signWrangler') {
                 context.read<AppProvider>().freelancerId = uid;
                 context.read<AppProvider>().freelancerType = role;
-                openNewScreen(context, const ProfilePreviewScreen());
+                openNewScreen(context, ProfilePreviewScreen(freelancerId: uid));
               } else if (role == 'broker') {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text("Brokers do not have a public profile.")),

@@ -1,4 +1,5 @@
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
@@ -33,6 +34,16 @@ class StripePaymentService {
   }) async {
     try {
       EasyLoading.show(status: 'Initializing Payment...');
+
+      // Force-refresh the auth token so Firebase Functions recognizes the user.
+      // A stale / missing token is the most common cause of UNAUTHENTICATED errors.
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) {
+        EasyLoading.dismiss();
+        EasyLoading.showError('You must be logged in to make a payment.');
+        return false;
+      }
+      await user.getIdToken(true); // force refresh
 
       final HttpsCallable callable =
           FirebaseFunctions.instance.httpsCallable('createPaymentIntent');
@@ -75,6 +86,14 @@ class StripePaymentService {
   Future<bool> initSetupSheet() async {
     try {
       EasyLoading.show(status: 'Initializing...');
+
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) {
+        EasyLoading.dismiss();
+        EasyLoading.showError('You must be logged in to add a payment method.');
+        return false;
+      }
+      await user.getIdToken(true); // force refresh to prevent UNAUTHENTICATED
 
       final HttpsCallable callable =
           FirebaseFunctions.instance.httpsCallable('createSetupIntent');

@@ -276,27 +276,34 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
               spacing: 10,
               runSpacing: 10,
               children: [
-                ...portfolioURLs.map((url) => ClipRRect(
+                ...portfolioURLs.asMap().entries.map((entry) {
+                  final int i = entry.key;
+                  final String url = entry.value;
+                  return ClipRRect(
                       borderRadius: BorderRadius.circular(6),
-                      child: CachedNetworkImage(
-                        imageUrl: url,
-                        width: 80,
-                        height: 80,
+                      child: Image.network(
+                        url,
+                        width: 90,
+                        height: 90,
                         fit: BoxFit.cover,
-                        placeholder: (context, url) => Container(
-                          width: 80,
-                          height: 80,
-                          color: Colors.grey[200],
-                          child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-                        ),
-                        errorWidget: (context, url, error) => Container(
-                          width: 80,
-                          height: 80,
+                        loadingBuilder: (context, child, loadingProgress) {
+                          if (loadingProgress == null) return child;
+                          return Container(
+                            width: 90,
+                            height: 90,
+                            color: Colors.grey[200],
+                            child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                          );
+                        },
+                        errorBuilder: (context, error, stackTrace) => Container(
+                          width: 90,
+                          height: 90,
                           color: Colors.grey[300],
-                          child: const Icon(Icons.error),
+                          child: const Icon(Icons.error, color: Colors.grey),
                         ),
                       ),
-                    )),
+                    );
+                }),
                 ...newPortfolioFiles.map((file) => ClipRRect(
                       borderRadius: BorderRadius.circular(6),
                       child: Image.file(file,

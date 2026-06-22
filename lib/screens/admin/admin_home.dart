@@ -3,6 +3,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:provider/provider.dart';
+import 'package:rxdart/rxdart.dart';
 import 'package:really/components/primary/function_button.dart';
 import 'package:really/screens/admin/bookings.dart';
 import 'package:really/screens/admin/fee_settings.dart';
@@ -72,91 +73,90 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                 ],
               ),
               const SizedBox(height: 50),
-              StreamBuilder<QuerySnapshot>(
-                stream: FirebaseFirestore.instance
-                    .collection('bookings')
-                    .snapshots(),
-                builder: (context, jobSnapshot) {
-                  return StreamBuilder<QuerySnapshot>(
-                    stream: FirebaseFirestore.instance
-                        .collection('users')
-                        .snapshots(),
-                    builder: (context, userSnapshot) {
-                      int jobCount = jobSnapshot.data?.docs.length ?? 0;
-                      int userCount = userSnapshot.data?.docs.length ?? 0;
-                      double totalRevenue = 0;
-                      double platformEarnings = 0;
+              StreamBuilder<List<QuerySnapshot>>(
+                stream: Rx.combineLatest3<QuerySnapshot, QuerySnapshot, QuerySnapshot, List<QuerySnapshot>>(
+                  FirebaseFirestore.instance.collection('bookings').snapshots(),
+                  FirebaseFirestore.instance.collection('signJobs').snapshots(),
+                  FirebaseFirestore.instance.collection('users').snapshots(),
+                  (b, s, u) => [b, s, u],
+                ),
+                builder: (context, snapshot) {
+                  int jobCount = 0;
+                  int userCount = 0;
+                  double totalRevenue = 0;
+                  double platformEarnings = 0;
 
-                      if (jobSnapshot.hasData) {
-                        for (var doc in jobSnapshot.data!.docs) {
-                          final data = doc.data() as Map<String, dynamic>;
-                          final price = toDouble(data['servicePrice']);
-                          final isMyAlly = data['isMyAlly'] ?? false;
+                  if (snapshot.hasData) {
+                    final bookingDocs = snapshot.data![0].docs;
+                    final signJobDocs = snapshot.data![1].docs;
+                    final userDocs = snapshot.data![2].docs;
 
-                          totalRevenue += price;
-                          platformEarnings +=
-                              PricingCalculator.calculatePlatformFee(
-                                  price, isMyAlly);
-                        }
-                      }
+                    jobCount = bookingDocs.length + signJobDocs.length;
+                    userCount = userDocs.length;
 
-                      return Column(
+                    // Tally regular bookings
+                    for (var doc in bookingDocs) {
+                      final data = doc.data() as Map<String, dynamic>;
+                      final price = toDouble(data['servicePrice']);
+                      final isMyAlly = data['isMyAlly'] ?? false;
+                      totalRevenue += price;
+                      platformEarnings += PricingCalculator.calculatePlatformFee(price, isMyAlly);
+                    }
+
+                    // Tally sign jobs
+                    for (var doc in signJobDocs) {
+                      final data = doc.data() as Map<String, dynamic>;
+                      final charge = toDouble(data['charge']);
+                      final wranglerPayout = toDouble(data['wranglerPayout']);
+                      totalRevenue += charge;
+                      platformEarnings += (charge - wranglerPayout);
+                    }
+                  }
+
+                  return Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              _buildStatBox("Jobs", jobCount.toString(), () {
-                                openNewScreen(context, const JobsListScreen());
-                              }),
-                              _buildStatBox("Users", userCount.toString()),
-                              _buildStatBox("Total Volume",
-                                  "\$${totalRevenue.toStringAsFixed(2)}"),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.symmetric(
-                                vertical: 12, horizontal: 16),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .primary
-                                  .withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .primary
-                                      .withValues(alpha: 0.2)),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  "Platform Earnings",
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color:
-                                        Theme.of(context).colorScheme.primary,
-                                  ),
-                                ),
-                                Text(
-                                  "\$${platformEarnings.toStringAsFixed(2)}",
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                    color:
-                                        Theme.of(context).colorScheme.primary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                          _buildStatBox("Jobs", jobCount.toString(), () {
+                            openNewScreen(context, const JobsListScreen());
+                          }),
+                          _buildStatBox("Users", userCount.toString()),
+                          _buildStatBox("Total Volume", "\$${totalRevenue.toStringAsFixed(2)}"),
                         ],
-                      );
-                    },
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2)),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              "Platform Earnings",
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                            ),
+                            Text(
+                              "\$${platformEarnings.toStringAsFixed(2)}",
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   );
                 },
               ),

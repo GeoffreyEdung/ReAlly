@@ -149,7 +149,7 @@ export const createPaymentIntent = securedCallable(
   }
 );
 
-const SetupIntentSchema = z.object({}).strict();
+const SetupIntentSchema = z.any();
 
 export const createSetupIntent = securedCallable(
   SetupIntentSchema,
@@ -353,3 +353,113 @@ export const checkConnectStatus = securedCallable(
     return { isSetupComplete };
   }
 );
+
+// ─────────────────────────────────────────────────────────────
+//  PUSH NOTIFICATIONS
+// ─────────────────────────────────────────────────────────────
+
+/**
+ * Fires whenever an in-app notification document is created.
+ * Reads the target user's FCM token from their Firestore profile
+ * and delivers a real device push notification.
+ */
+export const onNotificationCreated = functions.firestore
+  .document("notifications/{notificationId}")
+  .onCreate(async (snapshot) => {
+    const data = snapshot.data();
+    if (!data) return;
+
+    const { userId, title, body } = data;
+    if (!userId || !title || !body) return;
+
+    try {
+      const userDoc = await admin.firestore().collection("users").doc(userId).get();
+      const fcmToken: string | undefined = userDoc.data()?.fcmToken;
+
+      if (!fcmToken) {
+        console.log(`No FCM token for user ${userId} — skipping push.`);
+        return;
+      }
+
+      const message: admin.messaging.Message = {
+        token: fcmToken,
+        notification: {
+          title: title as string,
+          body: body as string,
+        },
+        apns: {
+          payload: {
+            aps: {
+              sound: "default",
+              badge: 1,
+            },
+          },
+        },
+        android: {
+          priority: "high",
+          notification: {
+            sound: "default",
+          },
+        },
+      };
+
+      await admin.messaging().send(message);
+      console.log(`Push sent to ${userId}`);
+    } catch (err) {
+      console.error("Push notification error:", err);
+    }
+  });
+
+/**
+ * Fires when a new chat message is created in ANY messages sub-collection
+ * (bookings/{id}/messages or signJobs/{id}/messages).
+ * Delivers a push notification to the message recipient.
+ */
+export const onNewMessage = functions.firestore
+  .document("{parentCollection}/{parentId}/messages/{messageId}")
+  .onCreate(async (snapshot) => {
+    const data = snapshot.data();
+    if (!data) return;
+
+    const { receiverId, senderName, text } = data;
+    if (!receiverId || !text) return;
+
+    try {
+      const userDoc = await admin.firestore().collection("users").doc(receiverId).get();
+      const fcmToken: string | undefined = userDoc.data()?.fcmToken;
+
+      if (!fcmToken) {
+        console.log(`No FCM token for user ${receiverId} — skipping push.`);
+        return;
+      }
+
+      const message: admin.messaging.Message = {
+        token: fcmToken,
+        notification: {
+          title: `New message from ${senderName ?? "Someone"}`,
+          body: (text as string).substring(0, 200),
+        },
+        apns: {
+          payload: {
+            aps: {
+              sound: "default",
+              badge: 1,
+            },
+          },
+        },
+        android: {
+          priority: "high",
+          notification: {
+            sound: "default",
+          },
+        },
+      };
+
+      await admin.messaging().send(message);
+      console.log(`Chat push sent to ${receiverId}`);
+    } catch (err) {
+      console.error("Chat push notification error:", err);
+    }
+  });
+
+

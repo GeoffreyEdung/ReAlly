@@ -138,22 +138,23 @@ class ReviewScreen extends StatelessWidget {
                                         context,
                                         ImagePreviewScreen(imagePath: url),
                                       ),
-                                      child: CachedNetworkImage(
-                                        imageUrl: url,
+                                      child: SizedBox(
                                         width: 100,
                                         height: 80,
-                                        fit: BoxFit.cover,
-                                        placeholder: (context, url) => Container(
-                                          width: 100,
-                                          height: 80,
-                                          color: Colors.grey[200],
-                                          child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-                                        ),
-                                        errorWidget: (context, url, error) => Container(
-                                          width: 100,
-                                          height: 80,
-                                          color: Colors.grey[300],
-                                          child: const Icon(Icons.error),
+                                        child: Image.network(
+                                          url,
+                                          fit: BoxFit.cover,
+                                          loadingBuilder: (context, child, loadingProgress) {
+                                            if (loadingProgress == null) return child;
+                                            return Container(
+                                              color: Colors.grey[200],
+                                              child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                                            );
+                                          },
+                                          errorBuilder: (context, error, stackTrace) => Container(
+                                            color: Colors.grey[300],
+                                            child: const Icon(Icons.error, color: Colors.grey),
+                                          ),
                                         ),
                                       ),
                                     ),

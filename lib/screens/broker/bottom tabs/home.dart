@@ -57,17 +57,57 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   Row(
                     children: [
-                      InkWell(
-                        onTap: () {
-                          openNewScreen(context, const InboxScreen());
+                      StreamBuilder<QuerySnapshot>(
+                        stream: FirebaseFirestore.instance
+                            .collection('bookings')
+                            .where('agentId', isEqualTo: FirebaseAuth.instance.currentUser?.uid)
+                            .where('isRead', isEqualTo: false)
+                            .snapshots(),
+                        builder: (context, snap) {
+                          final uid = FirebaseAuth.instance.currentUser?.uid;
+                          final unread = snap.data?.docs.where((d) {
+                            final data = d.data() as Map<String, dynamic>;
+                            return data['lastMessageSenderId'] != uid;
+                          }).length ?? 0;
+                          return InkWell(
+                            onTap: () {
+                              openNewScreen(context, const InboxScreen());
+                            },
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                CircleAvatar(
+                                  backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                  radius: 20,
+                                  child: const Icon(Icons.chat_bubble_outline,
+                                      color: ReallyColors.semiTransparent2, size: 20),
+                                ),
+                                if (unread > 0)
+                                  Positioned(
+                                    top: -2,
+                                    right: -2,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(4),
+                                      decoration: const BoxDecoration(
+                                        color: Colors.red,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                                      child: Text(
+                                        unread > 9 ? '9+' : '$unread',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          );
                         },
-                        child: CircleAvatar(
-                          backgroundColor:
-                              Theme.of(context).colorScheme.surfaceContainerHighest,
-                          radius: 20,
-                          child: const Icon(Icons.chat_bubble_outline,
-                              color: ReallyColors.semiTransparent2, size: 20),
-                        ),
                       ),
                       const SizedBox(width: 10),
                       InkWell(

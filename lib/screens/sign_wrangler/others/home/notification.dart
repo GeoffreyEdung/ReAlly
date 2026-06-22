@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:really/screens/sign_wrangler/others/settings/reject_reason.dart';
 import 'package:really/screens/sign_wrangler/others/home/job_pending.dart';
+import 'package:really/screens/sign_wrangler/others/home/wrangler_job_board.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
 
@@ -62,22 +63,24 @@ class NotificationScreen extends StatelessWidget {
                       final data =
                           notifications[index].data() as Map<String, dynamic>;
                       final type = data['type'] ?? 'info';
-                      final bookingId = data['bookingId'];
+                      final String? relatedId = data['relatedId'] as String?;
 
                       return notificationCard(
                         context,
                         title: data['title'] ?? "Notification",
-                        message: data['message'] ?? "",
+                        message: data['body'] ?? "",
                         onTap: () {
-                          if (type == 'job_request' && bookingId != null) {
+                          if (type == 'job_request' && relatedId != null && relatedId.isNotEmpty) {
                             openNewScreen(
                                 context,
                                 JobPendingScreen(
-                                  bookingId: bookingId,
+                                  bookingId: relatedId,
                                 ));
-                          } else if (type == 'rejected' && bookingId != null) {
+                          } else if (type == 'rejected' && relatedId != null && relatedId.isNotEmpty) {
                             openNewScreen(context,
-                                RejectReasonScreen(bookingId: bookingId));
+                                RejectReasonScreen(bookingId: relatedId));
+                          } else if (type == 'new_sign_job') {
+                            openNewScreen(context, const WranglerJobBoardScreen());
                           }
                         },
                       );

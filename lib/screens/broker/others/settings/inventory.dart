@@ -118,16 +118,19 @@ class _InventoryScreenState extends State<InventoryScreen> {
                   children: [
                     Expanded(
                       child: data['imageUrl'] != null
-                          ? CachedNetworkImage(
-                              imageUrl: data['imageUrl'],
+                          ? Image.network(
+                              data['imageUrl'],
                               fit: BoxFit.cover,
-                              placeholder: (context, url) => Container(
-                                color: Colors.grey[200],
-                                child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-                              ),
-                              errorWidget: (context, url, error) => Container(
+                              loadingBuilder: (context, child, loadingProgress) {
+                                if (loadingProgress == null) return child;
+                                return Container(
+                                  color: Colors.grey[200],
+                                  child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                                );
+                              },
+                              errorBuilder: (context, error, stackTrace) => Container(
                                 color: Colors.grey[300],
-                                child: const Icon(Icons.error),
+                                child: const Icon(Icons.error, color: Colors.grey),
                               ),
                             )
                           : Container(

@@ -14,10 +14,16 @@ import 'package:really/utils/really_colors.dart';
 class ChatScreen extends StatefulWidget {
   final String jobId;
   final String otherPartyName;
+  /// Firestore collection where messages are stored. Defaults to 'bookings'.
+  final String collection;
+  /// The UID of the other party — used to deliver push notifications.
+  final String? receiverId;
 
   const ChatScreen({
     required this.jobId,
     required this.otherPartyName,
+    this.collection = 'bookings',
+    this.receiverId,
     super.key,
   });
 
@@ -50,13 +56,15 @@ class _ChatScreenState extends State<ChatScreen> {
       body: Builder(
         builder: (context) {
           if (currentUserId != null) {
-            _chatService.markAsRead(widget.jobId, currentUserId);
+            _chatService.markAsRead(widget.jobId, currentUserId,
+                collection: widget.collection);
           }
           return Column(
             children: [
           Expanded(
             child: StreamBuilder<QuerySnapshot>(
-              stream: _chatService.getMessages(widget.jobId),
+              stream: _chatService.getMessages(widget.jobId,
+                  collection: widget.collection),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
@@ -105,21 +113,25 @@ class _ChatScreenState extends State<ChatScreen> {
                                 padding: const EdgeInsets.only(bottom: 4.0),
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(8),
-                                  child: CachedNetworkImage(
-                                    imageUrl: data['imageUrl'],
-                                    width: 200,
+                                  child: Image.network(
+                                    data['imageUrl'],
                                     fit: BoxFit.cover,
-                                    placeholder: (context, url) => Container(
+                                    loadingBuilder: (context, child, loadingProgress) {
+                                      if (loadingProgress == null) return child;
+                                      return Container(
+                                        height: 200,
+                                        width: 200,
+                                        color: Colors.grey[200],
+                                        child: const Center(
+                                          child: CircularProgressIndicator(),
+                                        ),
+                                      );
+                                    },
+                                    errorBuilder: (context, error, stackTrace) => Container(
+                                      height: 200,
                                       width: 200,
-                                      height: 150,
-                                      color: Colors.grey[200],
-                                      child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-                                    ),
-                                    errorWidget: (context, url, error) => Container(
-                                      width: 200,
-                                      height: 150,
                                       color: Colors.grey[300],
-                                      child: const Icon(Icons.error),
+                                      child: const Icon(Icons.error, color: Colors.grey),
                                     ),
                                   ),
                                 ),
@@ -159,7 +171,11 @@ class _ChatScreenState extends State<ChatScreen> {
                         final ref = FirebaseStorage.instance.ref().child('chats/${widget.jobId}/${DateTime.now().millisecondsSinceEpoch}.jpg');
                         await ref.putFile(file);
                         final url = await ref.getDownloadURL();
-                        await _chatService.sendImage(widget.jobId, currentUserId, appProvider.userName, url);
+                        await _chatService.sendImage(
+                          widget.jobId, currentUserId, appProvider.userName, url,
+                          collection: widget.collection,
+                          receiverId: widget.receiverId,
+                        );
                         EasyLoading.dismiss();
                       } catch (e) {
                         EasyLoading.showError('Failed to send image');
@@ -198,6 +214,8 @@ class _ChatScreenState extends State<ChatScreen> {
                         currentUserId ?? "unknown",
                         appProvider.userName,
                         _messageController.text.trim(),
+                        collection: widget.collection,
+                        receiverId: widget.receiverId,
                       );
                       _messageController.clear();
                     },

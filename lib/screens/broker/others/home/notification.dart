@@ -61,16 +61,16 @@ class NotificationScreen extends StatelessWidget {
                       final data =
                           notifications[index].data() as Map<String, dynamic>;
                       final type = data['type'] ?? 'info';
-                      final bookingId = data['bookingId'];
+                      final String? relatedId = data['relatedId'] as String?;
 
                       return notificationCard(
                         context,
                         title: data['title'] ?? "Notification",
-                        message: data['message'] ?? "",
+                        message: data['body'] ?? "",
                         onTap: () {
-                          if (type == 'review' && bookingId != null) {
+                          if (type == 'review' && relatedId != null && relatedId.isNotEmpty) {
                             openNewScreen(
-                                context, ReviewScreen(bookingId: bookingId));
+                                context, ReviewScreen(bookingId: relatedId));
                           }
                         },
                       );

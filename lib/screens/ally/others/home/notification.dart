@@ -62,22 +62,22 @@ class NotificationScreen extends StatelessWidget {
                       final data =
                           notifications[index].data() as Map<String, dynamic>;
                       final type = data['type'] ?? 'info';
-                      final bookingId = data['bookingId'];
+                      final String? relatedId = data['relatedId'] as String?;
 
                       return notificationCard(
                         context,
                         title: data['title'] ?? "Notification",
-                        message: data['message'] ?? "",
+                        message: data['body'] ?? "",
                         onTap: () {
-                          if (type == 'job_request' && bookingId != null) {
+                          if (type == 'job_request' && relatedId != null && relatedId.isNotEmpty) {
                             openNewScreen(
                                 context,
                                 JobPendingScreen(
-                                  bookingId: bookingId,
+                                  bookingId: relatedId,
                                 ));
-                          } else if (type == 'rejected' && bookingId != null) {
+                          } else if (type == 'rejected' && relatedId != null && relatedId.isNotEmpty) {
                             openNewScreen(context,
-                                RejectReasonScreen(bookingId: bookingId));
+                                RejectReasonScreen(bookingId: relatedId));
                           }
                         },
                       );

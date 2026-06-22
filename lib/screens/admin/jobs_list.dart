@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:rxdart/rxdart.dart';
 import 'package:really/components/secondary/for-freelancer/item_card.dart';
 import 'package:really/screens/admin/job_details.dart';
 import 'package:really/utils/functions.dart';
@@ -69,18 +71,36 @@ class _JobsListScreenState extends State<JobsListScreen> {
               ),
               const SizedBox(height: 30),
               Expanded(
-                child: StreamBuilder<QuerySnapshot>(
-                  stream: FirebaseFirestore.instance
-                      .collection('bookings')
-                      .where('status', isEqualTo: tabStatuses[selectedIndex])
-                      .orderBy('createdAt', descending: true)
-                      .snapshots(),
+                child: StreamBuilder<List<QuerySnapshot>>(
+                  stream: Rx.combineLatest2<QuerySnapshot, QuerySnapshot, List<QuerySnapshot>>(
+                    FirebaseFirestore.instance
+                        .collection('bookings')
+                        .where('status', isEqualTo: tabStatuses[selectedIndex])
+                        .snapshots(),
+                    FirebaseFirestore.instance
+                        .collection('signJobs')
+                        .where('status', isEqualTo: tabStatuses[selectedIndex] == "Awaiting Approval" ? "open" : (tabStatuses[selectedIndex] == "Completed" ? "completed" : "in_progress"))
+                        .snapshots(),
+                    (a, b) => [a, b],
+                  ),
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
                       return const Center(child: CircularProgressIndicator());
                     }
 
-                    final docs = snapshot.data?.docs ?? [];
+                    final docs = [];
+                    if (snapshot.hasData) {
+                      docs.addAll(snapshot.data![0].docs);
+                      docs.addAll(snapshot.data![1].docs);
+                      docs.sort((a, b) {
+                        final ta = (a.data() as Map<String, dynamic>)['createdAt'] as Timestamp?;
+                        final tb = (b.data() as Map<String, dynamic>)['createdAt'] as Timestamp?;
+                        if (ta == null && tb == null) return 0;
+                        if (ta == null) return 1;
+                        if (tb == null) return -1;
+                        return tb.compareTo(ta);
+                      });
+                    }
 
                     if (docs.isEmpty) {
                       return const Center(
@@ -94,17 +114,28 @@ class _JobsListScreenState extends State<JobsListScreen> {
                     return ListView.builder(
                       itemCount: docs.length,
                       itemBuilder: (context, index) {
-                        final data = docs[index].data() as Map<String, dynamic>;
+                        final doc = docs[index];
+                        final data = doc.data() as Map<String, dynamic>;
+                        final isSignJob = doc.reference.parent.id == 'signJobs';
+                        
                         return FreelancerItemCard(
-                          type: data['serviceTitle'] ?? "Untitled Job",
-                          address: data['serviceAddress'] ?? "No Address",
-                          price:
-                              "\$${(data['servicePrice'] ?? 0).toStringAsFixed(2)}",
+                          type: isSignJob ? (data['jobType'] ?? "Sign Job") : (data['serviceTitle'] ?? "Untitled Job"),
+                          address: data['serviceAddress'] ?? data['address'] ?? "No Address",
+                          price: isSignJob 
+                              ? "\$${(data['charge'] ?? 0).toStringAsFixed(2)}"
+                              : "\$${(data['servicePrice'] ?? 0).toStringAsFixed(2)}",
                           status: data['status'] ?? "Unknown",
-                          onTap: () => openNewScreen(
-                            context,
-                            JobDetailsScreen(bookingId: docs[index].id),
-                          ),
+                          onTap: () {
+                            if (isSignJob) {
+                              // We don't have a signJob details screen for admin yet
+                              EasyLoading.showInfo("Sign Job: ${data['address']}");
+                            } else {
+                              openNewScreen(
+                                context,
+                                JobDetailsScreen(bookingId: doc.id),
+                              );
+                            }
+                          },
                         );
                       },
                     );

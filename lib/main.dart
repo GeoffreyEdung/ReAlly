@@ -42,7 +42,10 @@ void main() async {
 
   await PricingCalculator.initialize();
 
-  const String stripeKey = String.fromEnvironment('STRIPE_PUBLISHABLE_KEY');
+  String stripeKey = FlutterConfig.get('STRIPE_PUBLISHABLE_KEY') ?? '';
+  if (stripeKey.isEmpty) {
+    stripeKey = const String.fromEnvironment('STRIPE_PUBLISHABLE_KEY');
+  }
 
   if (stripeKey.isNotEmpty) {
     Stripe.publishableKey = stripeKey;

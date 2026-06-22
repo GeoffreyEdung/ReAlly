@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:really/screens/sign_wrangler/bottom%20tabs/billings.dart';
 import 'package:really/screens/sign_wrangler/bottom%20tabs/home.dart';
 import 'package:really/screens/sign_wrangler/bottom%20tabs/settings.dart';
+import 'package:really/screens/sign_wrangler/bottom%20tabs/calendar.dart';
 import 'package:really/utils/really_colors.dart';
 
 class SignWranglerBottomTabsScreen extends StatefulWidget {
@@ -23,6 +24,7 @@ class _SignWranglerBottomTabsScreenState
     currentIndex = widget.tabIndex;
     screens = [
       HomeScreen(),
+      const WranglerCalendarScreen(),
       BillingsScreen(),
       SettingsScreen(),
     ];
@@ -96,14 +98,19 @@ class _SignWranglerBottomTabsScreenState
               index: 0,
             ),
             buildNavItem(
+              iconData: Icons.calendar_month_outlined,
+              label: 'Calendar',
+              index: 1,
+            ),
+            buildNavItem(
               iconData: Icons.payments_outlined,
               label: 'Billings',
-              index: 1,
+              index: 2,
             ),
             buildNavItem(
               iconData: Icons.settings_outlined,
               label: 'Settings',
-              index: 2,
+              index: 3,
             ),
           ],
         ),

@@ -90,17 +90,57 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      InkWell(
-                        onTap: () {
-                          openNewScreen(context, const InboxScreen());
+                      StreamBuilder<QuerySnapshot>(
+                        stream: FirebaseFirestore.instance
+                            .collection('signJobs')
+                            .where('wranglerId', isEqualTo: FirebaseAuth.instance.currentUser?.uid)
+                            .where('isRead', isEqualTo: false)
+                            .snapshots(),
+                        builder: (context, snap) {
+                          final uid = FirebaseAuth.instance.currentUser?.uid;
+                          final unread = snap.data?.docs.where((d) {
+                            final data = d.data() as Map<String, dynamic>;
+                            return data['lastMessageSenderId'] != uid;
+                          }).length ?? 0;
+                          return InkWell(
+                            onTap: () {
+                              openNewScreen(context, const InboxScreen());
+                            },
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                CircleAvatar(
+                                  backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                  radius: 20,
+                                  child: const Icon(Icons.chat_bubble_outline,
+                                      color: ReallyColors.semiTransparent2, size: 20),
+                                ),
+                                if (unread > 0)
+                                  Positioned(
+                                    top: -2,
+                                    right: -2,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(4),
+                                      decoration: const BoxDecoration(
+                                        color: Colors.red,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                                      child: Text(
+                                        unread > 9 ? '9+' : '$unread',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          );
                         },
-                        child: CircleAvatar(
-                          backgroundColor:
-                              Theme.of(context).colorScheme.surfaceContainerHighest,
-                          radius: 20,
-                          child: const Icon(Icons.chat_bubble_outline,
-                              color: ReallyColors.semiTransparent2, size: 20),
-                        ),
                       ),
                       const SizedBox(width: 8),
                       InkWell(
@@ -121,6 +161,40 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 20),
               _buildRevenueDashboard(),
+              const SizedBox(height: 20),
+              
+              // Open Job Board CTA
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: ReallyColors.deepBlue.withValues(alpha: 0.05),
+                  side: const BorderSide(color: ReallyColors.deepBlue, width: 1.5),
+                  minimumSize: const Size(double.infinity, 55),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onPressed: () {
+                  openNewScreen(context, const WranglerJobBoardScreen());
+                },
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.work_outline, color: ReallyColors.deepBlue),
+                    SizedBox(width: 10),
+                    Text(
+                      "Browse Open Jobs",
+                      style: TextStyle(
+                        color: ReallyColors.deepBlue,
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    SizedBox(width: 10),
+                    Icon(Icons.arrow_forward_ios, color: ReallyColors.deepBlue, size: 14),
+                  ],
+                ),
+              ),
+
               const SizedBox(height: 30),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -155,15 +229,15 @@ class _HomeScreenState extends State<HomeScreen> {
               Expanded(
                 child: StreamBuilder<QuerySnapshot>(
                   stream: FirebaseFirestore.instance
-                      .collection('bookings')
+                      .collection('signJobs')
                       .where('freelancerId',
                           isEqualTo: FirebaseAuth.instance.currentUser?.uid)
                       .where('status',
                           isEqualTo: selectedIndex == 0
-                              ? 'Awaiting Approval'
+                              ? 'claimed'
                               : selectedIndex == 1
-                                  ? 'In Progress'
-                                  : 'Completed')
+                                  ? 'in_progress'
+                                  : 'completed')
                       .orderBy('createdAt', descending: true)
                       .snapshots(),
                   builder: (context, snapshot) {
@@ -187,10 +261,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       itemBuilder: (context, index) {
                         final data = docs[index].data() as Map<String, dynamic>;
                         return FreelancerItemCard(
-                          type: data['serviceTitle'] ?? "Untitled Job",
-                          address: data['serviceAddress'] ?? "No Address",
+                          type: data['jobType'] ?? "Sign Job",
+                          address: data['address'] ?? "No Address",
                           price:
-                              "\$${(data['servicePrice'] ?? 0).toStringAsFixed(2)}",
+                              "\$${(data['wranglerPayout'] ?? 0).toStringAsFixed(2)}",
                           status: data['status'] ?? "Unknown",
                           onTap: () {
                             final bookingId = docs[index].id;
@@ -223,9 +297,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance
-          .collection('bookings')
+          .collection('signJobs')
           .where('freelancerId', isEqualTo: user.uid)
-          .where('status', isEqualTo: 'Completed')
+          .where('status', isEqualTo: 'completed')
           .snapshots(),
       builder: (context, snapshot) {
         double totalRevenue = 0.0;
@@ -235,7 +309,7 @@ class _HomeScreenState extends State<HomeScreen> {
           completedJobs = snapshot.data!.docs.length;
           for (var doc in snapshot.data!.docs) {
             final data = doc.data() as Map<String, dynamic>;
-            final price = data['payoutAmount'] ?? data['servicePrice'];
+            final price = data['wranglerPayout'];
             if (price != null) {
               totalRevenue +=
                   (price is int) ? price.toDouble() : (price as double? ?? 0.0);

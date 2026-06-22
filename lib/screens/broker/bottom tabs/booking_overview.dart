@@ -2,9 +2,12 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:rxdart/rxdart.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:really/components/primary/message_dialog.dart';
 import 'package:really/components/secondary/for-broker/bookings_card.dart';
+import 'package:really/screens/common/chat_screen.dart';
+import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/sanitizer.dart';
 
@@ -37,9 +40,10 @@ class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
       DateTime day, List<QueryDocumentSnapshot> allBookings) {
     return allBookings.where((booking) {
       final data = booking.data() as Map<String, dynamic>;
-      if (data['serviceDateTime'] == null) return false;
+      
+      final Timestamp? ts = data['serviceDateTime'] ?? data['scheduledDateTime'];
+      if (ts == null) return false;
 
-      final Timestamp ts = data['serviceDateTime'];
       final DateTime bookingDate = ts.toDate();
 
       return isSameDay(bookingDate, day);
@@ -105,22 +109,32 @@ class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
 
               // Content
               Expanded(
-                child: StreamBuilder<QuerySnapshot>(
-                  stream: firestore
-                      .collection("bookings")
-                      .where("agentId",
-                          isEqualTo: FirebaseAuth.instance.currentUser?.uid)
-                      .snapshots(),
+                child: StreamBuilder<List<QueryDocumentSnapshot>>(
+                  stream: Rx.combineLatest2(
+                    firestore
+                        .collection("bookings")
+                        .where("agentId",
+                            isEqualTo: FirebaseAuth.instance.currentUser?.uid)
+                        .snapshots(),
+                    firestore
+                        .collection("signJobs")
+                        .where("brokerId",
+                            isEqualTo: FirebaseAuth.instance.currentUser?.uid)
+                        .snapshots(),
+                    (QuerySnapshot bookings, QuerySnapshot signJobs) {
+                      return [...bookings.docs, ...signJobs.docs];
+                    },
+                  ),
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
                       return const Center(child: CircularProgressIndicator());
                     }
 
-                    if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                    if (!snapshot.hasData || snapshot.data!.isEmpty) {
                       return const Center(child: Text("No bookings found"));
                     }
 
-                    final allBookings = snapshot.data!.docs;
+                    final allBookings = snapshot.data!;
 
                     if (_isCalendarView) {
                       return _buildCalendarView(allBookings);
@@ -262,19 +276,35 @@ class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
 
   Widget _buildBookingCard(QueryDocumentSnapshot bookingDoc) {
     final booking = bookingDoc.data() as Map<String, dynamic>;
-    final Timestamp ts = booking["serviceDateTime"];
+    final Timestamp ts = booking["serviceDateTime"] ?? booking["scheduledDateTime"];
     final DateTime date = ts.toDate();
+    final String type = booking["freelancerType"] ?? "Sign Wrangler";
+    final String address = booking["serviceAddress"] ?? booking["address"] ?? "No Address";
+    // Determine which Firestore collection this doc came from
+    final bool isSignJob = booking.containsKey("wranglerId") || booking.containsKey("brokerId") && !booking.containsKey("agentId");
+    final String chatCollection = isSignJob ? 'signJobs' : 'bookings';
+    final String? otherPartyId = booking["freelancerId"] ?? booking["wranglerId"];
+    final String otherPartyName = booking["freelancerName"] ?? booking["wranglerName"] ?? "Freelancer";
 
     return GestureDetector(
       onTap: () {
-        if (booking["status"] == "Completed" &&
-            booking["freelancerId"] != null) {
-          _showSaveAllyDialog(context, booking["freelancerId"]);
+        if (booking["status"] == "Completed" && otherPartyId != null) {
+          _showSaveAllyDialog(context, otherPartyId);
+        } else if (otherPartyId != null) {
+          openNewScreen(
+            context,
+            ChatScreen(
+              jobId: bookingDoc.id,
+              otherPartyName: otherPartyName,
+              collection: chatCollection,
+              receiverId: otherPartyId,
+            ),
+          );
         }
       },
       child: BookingsCard(
-        address: booking["serviceAddress"],
-        type: booking["freelancerType"],
+        address: address,
+        type: type,
         status: booking["status"],
         date: DateFormat("E, MMM d 'at' h a").format(date).toLowerCase(),
       ),

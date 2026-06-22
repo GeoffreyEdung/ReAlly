@@ -138,6 +138,32 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
         child: Column(
           children: [
+            Container(
+              padding: const EdgeInsets.all(16),
+              margin: const EdgeInsets.only(bottom: 20),
+              decoration: BoxDecoration(
+                color: ReallyColors.primaryOrange.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: ReallyColors.primaryOrange.withValues(alpha: 0.3)),
+              ),
+              child: const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.info_outline, color: ReallyColors.primaryOrange),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      "Please upload at least 2 photos:\n1. A photo of the sign at the pickup location.\n2. A photo of the sign installed at the property.",
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: ReallyColors.deepBlue,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
             GestureDetector(
               onTap: pickImages,
               child: Container(

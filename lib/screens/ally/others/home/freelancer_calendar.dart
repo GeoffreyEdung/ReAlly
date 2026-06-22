@@ -176,11 +176,7 @@ class _FreelancerBookingOverviewScreenState
                       return const Center(child: CircularProgressIndicator());
                     }
 
-                    if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-                      return const Center(child: Text("No bookings found"));
-                    }
-
-                    final allBookings = snapshot.data!.docs;
+                    final allBookings = snapshot.hasData ? snapshot.data!.docs : <QueryDocumentSnapshot>[];
 
                     return StreamBuilder<List<String>>(
                       stream: _availabilityService.getBlockedDates(

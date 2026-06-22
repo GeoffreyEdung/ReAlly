@@ -95,19 +95,23 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
             }),
           );
 
-      // Notify all available wranglers
+      // Notify wranglers who have job notifications enabled (default: true)
       final wranglers = await FirebaseFirestore.instance
           .collection('users')
           .where('userType', isEqualTo: 'signWrangler')
           .get();
 
       for (final doc in wranglers.docs) {
+        // Respect the wrangler's notification preference (default on)
+        final bool notificationsOn = doc.data()['jobNotificationsEnabled'] ?? true;
+        if (!notificationsOn) continue;
+
         await sendNotification(
           userId: doc.id,
           title: '📍 New Sign Job Available',
           message:
               '${widget.isInstall ? 'Installation' : 'Removal'} at ${addressController.text.trim()}. Tap to claim.',
-          type: 'sign_job',
+          type: 'new_sign_job',
           bookingId: '',
         );
       }

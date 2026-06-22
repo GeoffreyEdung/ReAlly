@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:rxdart/rxdart.dart';
 import 'package:really/screens/common/chat_screen.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
@@ -12,25 +13,53 @@ class InboxScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      return const Scaffold(
+        body: Center(child: Text("Please login to see messages")),
+      );
+    }
+
+    final uid = user.uid;
+
+    // Stream from regular ally bookings
+    final bookingsStream = FirebaseFirestore.instance
+        .collection('bookings')
+        .where(
+          Filter.or(
+            Filter('agentId', isEqualTo: uid),
+            Filter('freelancerId', isEqualTo: uid),
+          ),
+        )
+        .orderBy('lastMessageTime', descending: true)
+        .snapshots();
+
+    // Stream from sign wrangler jobs
+    final signJobsStream = FirebaseFirestore.instance
+        .collection('signJobs')
+        .where(
+          Filter.or(
+            Filter('brokerId', isEqualTo: uid),
+            Filter('wranglerId', isEqualTo: uid),
+          ),
+        )
+        .orderBy('lastMessageTime', descending: true)
+        .snapshots();
 
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+      backgroundColor:
+          Theme.of(context).colorScheme.surfaceContainerHighest,
       appBar: AppBar(
         title: const Text("Messages", style: TextStyle(fontSize: 18)),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance
-            .collection('bookings')
-            .where(
-              Filter.or(
-                Filter('agentId', isEqualTo: user?.uid),
-                Filter('freelancerId', isEqualTo: user?.uid),
-              ),
-            )
-            .orderBy('lastMessageTime', descending: true)
-            .snapshots(),
+      body: StreamBuilder<List<QuerySnapshot>>(
+        stream: Rx.combineLatest2<QuerySnapshot, QuerySnapshot,
+            List<QuerySnapshot>>(
+          bookingsStream,
+          signJobsStream,
+          (a, b) => [a, b],
+        ),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -40,9 +69,47 @@ class InboxScreen extends StatelessWidget {
             return Center(child: Text("Error: ${snapshot.error}"));
           }
 
-          final docs = snapshot.data?.docs ?? [];
+          // Merge both collections into a single list of (doc, collection) pairs
+          final List<_ThreadEntry> threads = [];
 
-          if (docs.isEmpty) {
+          if (snapshot.hasData) {
+            final bookingDocs = snapshot.data![0].docs;
+            final signJobDocs = snapshot.data![1].docs;
+
+            for (final doc in bookingDocs) {
+              final data = doc.data() as Map<String, dynamic>;
+              if (data['lastMessageTime'] != null) {
+                threads.add(_ThreadEntry(
+                  doc: doc,
+                  collection: 'bookings',
+                  uid: uid,
+                ));
+              }
+            }
+
+            for (final doc in signJobDocs) {
+              final data = doc.data() as Map<String, dynamic>;
+              if (data['lastMessageTime'] != null) {
+                threads.add(_ThreadEntry(
+                  doc: doc,
+                  collection: 'signJobs',
+                  uid: uid,
+                ));
+              }
+            }
+
+            // Sort all threads by most recent message
+            threads.sort((a, b) {
+              final tA = a.lastMessageTime;
+              final tB = b.lastMessageTime;
+              if (tA == null && tB == null) return 0;
+              if (tA == null) return 1;
+              if (tB == null) return -1;
+              return tB.compareTo(tA);
+            });
+          }
+
+          if (threads.isEmpty) {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 40),
@@ -52,12 +119,14 @@ class InboxScreen extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
-                        color: ReallyColors.softBlueGrey2.withValues(alpha: 0.5),
+                        color:
+                            ReallyColors.softBlueGrey2.withValues(alpha: 0.5),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(Icons.forum_outlined,
                           size: 48,
-                          color: ReallyColors.deepBlue.withValues(alpha: 0.6)),
+                          color:
+                              ReallyColors.deepBlue.withValues(alpha: 0.6)),
                     ),
                     const SizedBox(height: 24),
                     const Text(
@@ -70,11 +139,13 @@ class InboxScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      "Your messages with Allies and Brokers will appear here once a booking is initiated.",
+                      "Your messages with Allies, Brokers and Wranglers will appear here once a booking is made.",
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -85,40 +156,58 @@ class InboxScreen extends StatelessWidget {
 
           return ListView.separated(
             padding: const EdgeInsets.symmetric(vertical: 10),
-            itemCount: docs.length,
+            itemCount: threads.length,
             separatorBuilder: (context, index) =>
                 const Divider(height: 1, indent: 80),
             itemBuilder: (context, index) {
-              final data = docs[index].data() as Map<String, dynamic>;
-              final bookingId = docs[index].id;
-              final address = data['serviceAddress'] ?? "Unknown Address";
-              final lastMessage = data['lastMessage'] ?? "No messages yet";
+              final thread = threads[index];
+              final data = thread.doc.data() as Map<String, dynamic>;
+              final jobId = thread.doc.id;
+              final collection = thread.collection;
+
+              // Determine address label
+              final address = data['serviceAddress'] ??
+                  data['address'] ??
+                  "Unknown Address";
+
+              // Determine the other party's name
+              final String otherPartyName = thread.otherPartyName;
+
+              // Determine receiver ID (for push notifications on reply)
+              final String receiverId = thread.receiverId;
+
+              final lastMessage =
+                  data['lastMessage'] ?? "No messages yet";
               final lastTime = data['lastMessageTime'] as Timestamp?;
-              final freelancerName = data['freelancerName'] ?? "Ally";
-              final agentName = data['agentName'] ?? "Broker";
-
-              // Decide which name to show as the "Other Party"
-              final otherPartyName =
-                  (user?.uid == data['agentId']) ? freelancerName : agentName;
-
               final isRead = data['isRead'] ?? true;
-              final lastSenderId = data['lastMessageSenderId'] ?? "";
-              final bool hasUnread = !isRead && lastSenderId != user?.uid;
+              final lastSenderId =
+                  data['lastMessageSenderId'] ?? "";
+              final bool hasUnread =
+                  !isRead && lastSenderId != uid;
+
+              // Collection tag label
+              final String tag = collection == 'signJobs'
+                  ? 'Sign Job'
+                  : 'Ally Booking';
 
               return ListTile(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 20, vertical: 8),
                 leading: Stack(
                   children: [
                     CircleAvatar(
                       radius: 28,
-                      backgroundColor: ReallyColors.softBlueGrey2,
+                      backgroundColor: collection == 'signJobs'
+                          ? ReallyColors.primaryOrange.withValues(alpha: 0.15)
+                          : ReallyColors.softBlueGrey2,
                       child: Text(
                         otherPartyName.isNotEmpty
                             ? otherPartyName[0].toUpperCase()
                             : "?",
                         style: TextStyle(
-                          color: ReallyColors.deepBlue,
+                          color: collection == 'signJobs'
+                              ? ReallyColors.primaryOrange
+                              : ReallyColors.deepBlue,
                           fontWeight: FontWeight.bold,
                           fontSize: 18,
                         ),
@@ -134,19 +223,49 @@ class InboxScreen extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: Colors.red,
                             shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 2),
+                            border:
+                                Border.all(color: Colors.white, width: 2),
                           ),
                         ),
                       ),
                   ],
                 ),
-                title: Text(
-                  address,
-                  style: TextStyle(
-                      fontWeight: hasUnread ? FontWeight.w900 : FontWeight.bold,
-                      fontSize: 15),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                title: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        address,
+                        style: TextStyle(
+                            fontWeight: hasUnread
+                                ? FontWeight.w900
+                                : FontWeight.bold,
+                            fontSize: 15),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    Container(
+                      margin: const EdgeInsets.only(left: 6),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: collection == 'signJobs'
+                            ? ReallyColors.primaryOrange.withValues(alpha: 0.1)
+                            : ReallyColors.deepBlue.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        tag,
+                        style: TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.bold,
+                          color: collection == 'signJobs'
+                              ? ReallyColors.primaryOrange
+                              : ReallyColors.deepBlue,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 subtitle: Padding(
                   padding: const EdgeInsets.only(top: 4),
@@ -156,8 +275,12 @@ class InboxScreen extends StatelessWidget {
                       fontSize: 13,
                       color: hasUnread
                           ? Theme.of(context).colorScheme.onSurface
-                          : Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontWeight: hasUnread ? FontWeight.w600 : FontWeight.normal,
+                          : Theme.of(context)
+                              .colorScheme
+                              .onSurfaceVariant,
+                      fontWeight: hasUnread
+                          ? FontWeight.w600
+                          : FontWeight.normal,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -170,8 +293,8 @@ class InboxScreen extends StatelessWidget {
                     if (lastTime != null)
                       Text(
                         _formatDate(lastTime.toDate()),
-                        style:
-                            const TextStyle(fontSize: 11, color: Colors.grey),
+                        style: const TextStyle(
+                            fontSize: 11, color: Colors.grey),
                       ),
                     const SizedBox(height: 4),
                     const Icon(Icons.arrow_forward_ios,
@@ -182,8 +305,10 @@ class InboxScreen extends StatelessWidget {
                   openNewScreen(
                     context,
                     ChatScreen(
-                      jobId: bookingId,
+                      jobId: jobId,
                       otherPartyName: otherPartyName,
+                      collection: collection,
+                      receiverId: receiverId,
                     ),
                   );
                 },
@@ -203,5 +328,59 @@ class InboxScreen extends StatelessWidget {
       return DateFormat('h:mm a').format(date);
     }
     return DateFormat('MMM d').format(date);
+  }
+}
+
+/// Represents one conversation thread from either collection.
+class _ThreadEntry {
+  final QueryDocumentSnapshot doc;
+  final String collection;
+  final String uid;
+
+  _ThreadEntry({
+    required this.doc,
+    required this.collection,
+    required this.uid,
+  });
+
+  DateTime? get lastMessageTime {
+    final data = doc.data() as Map<String, dynamic>;
+    final ts = data['lastMessageTime'] as Timestamp?;
+    return ts?.toDate();
+  }
+
+  String get otherPartyName {
+    final data = doc.data() as Map<String, dynamic>;
+    if (collection == 'signJobs') {
+      // Broker sees wranglerName; wrangler sees brokerName
+      final myId = uid;
+      final brokerId = data['brokerId'] ?? '';
+      return myId == brokerId
+          ? (data['wranglerName'] ?? 'Wrangler')
+          : (data['brokerName'] ?? 'Broker');
+    } else {
+      final myId = uid;
+      final agentId = data['agentId'] ?? '';
+      return myId == agentId
+          ? (data['freelancerName'] ?? 'Ally')
+          : (data['agentName'] ?? 'Broker');
+    }
+  }
+
+  String get receiverId {
+    final data = doc.data() as Map<String, dynamic>;
+    if (collection == 'signJobs') {
+      final myId = uid;
+      final brokerId = data['brokerId'] ?? '';
+      return myId == brokerId
+          ? (data['wranglerId'] ?? '')
+          : brokerId;
+    } else {
+      final myId = uid;
+      final agentId = data['agentId'] ?? '';
+      return myId == agentId
+          ? (data['freelancerId'] ?? '')
+          : agentId;
+    }
   }
 }

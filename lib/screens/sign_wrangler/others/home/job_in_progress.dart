@@ -1,7 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:really/components/primary/action_button.dart';
+import 'package:really/screens/common/chat_screen.dart';
 import 'package:really/screens/sign_wrangler/others/home/upload_image.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
@@ -34,7 +36,7 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
       ),
       body: StreamBuilder<DocumentSnapshot>(
         stream: FirebaseFirestore.instance
-            .collection('bookings')
+            .collection('signJobs')
             .doc(widget.bookingId)
             .snapshots(),
         builder: (context, snapshot) {
@@ -76,13 +78,16 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        data['serviceAddress'] ?? 'No Address',
+                        data['address'] ?? 'No Address',
                         style: const TextStyle(
                             fontSize: 24, fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 5),
                       Text(
-                        data['serviceTime'] ?? 'No Time Specified',
+                        data['scheduledDateTime'] != null
+                            ? DateFormat('EEE, MMM d • h:mm a')
+                                .format((data['scheduledDateTime'] as Timestamp).toDate())
+                            : 'No Time Specified',
                         style: const TextStyle(
                             color: ReallyColors.semiTransparent2),
                       ),
@@ -94,7 +99,7 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        data['serviceDescription'] ?? 'No notes provided',
+                        data['notes'] ?? 'No notes provided',
                         style: const TextStyle(
                             color: ReallyColors.semiTransparent2),
                       ),
@@ -106,7 +111,7 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '\$${(data['servicePrice'] ?? 0).toStringAsFixed(2)}',
+                        '\$${(data['wranglerPayout'] ?? 0).toStringAsFixed(2)}',
                         style: const TextStyle(
                             color: ReallyColors.semiTransparent2),
                       ),
@@ -134,6 +139,45 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                   ],
                 ),
                 const SizedBox(height: 40),
+                if (data['brokerId'] != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 15),
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: ReallyColors.primaryOrange),
+                        minimumSize: const Size(double.infinity, 50),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: () {
+                        openNewScreen(
+                          context,
+                          ChatScreen(
+                            jobId: widget.bookingId,
+                            otherPartyName: data['brokerageName'] ?? "Broker",
+                            collection: 'signJobs',
+                            receiverId: data['brokerId'],
+                          ),
+                        );
+                      },
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.chat_bubble_outline, color: ReallyColors.primaryOrange),
+                          SizedBox(width: 10),
+                          Text(
+                            "Message Broker",
+                            style: TextStyle(
+                              color: ReallyColors.primaryOrange,
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ActionButton(
                   title: "Continue",
                   onPressed: () {

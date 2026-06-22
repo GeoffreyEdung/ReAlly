@@ -1,9 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/success.dart';
+import 'package:really/screens/common/chat_screen.dart';
 import 'package:really/utils/functions.dart';
-import 'package:really/utils/pricing_calculator.dart';
 import 'package:really/utils/really_colors.dart';
 
 class JobPendingScreen extends StatefulWidget {
@@ -31,7 +32,7 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
       ),
       body: StreamBuilder<DocumentSnapshot>(
         stream: FirebaseFirestore.instance
-            .collection('bookings')
+            .collection('signJobs')
             .doc(widget.bookingId)
             .snapshots(),
         builder: (context, snapshot) {
@@ -44,6 +45,12 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
           }
 
           final data = snapshot.data!.data() as Map<String, dynamic>;
+
+          final DateTime? scheduledDateTime =
+              (data['scheduledDateTime'] as Timestamp?)?.toDate();
+          final String formattedDate = scheduledDateTime != null
+              ? DateFormat('EEE, MMM d • h:mm a').format(scheduledDateTime)
+              : 'Date TBD';
 
           return Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
@@ -68,7 +75,7 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                       ),
                       const SizedBox(height: 5),
                       Text(
-                        "${data['brokerageName'] ?? 'Independent'} (Lic: ${data['brokerLicense'] ?? 'N/A'})",
+                        data['brokerageName'] ?? 'Independent',
                         style: const TextStyle(
                             fontWeight: FontWeight.bold, color: ReallyColors.deepBlue),
                       ),
@@ -80,7 +87,7 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                       ),
                       const SizedBox(height: 5),
                       Text(
-                        data['serviceAddress'] ?? 'No Address',
+                        data['address'] ?? 'No Address',
                         style: const TextStyle(
                             color: ReallyColors.semiTransparent2),
                       ),
@@ -92,7 +99,7 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                       ),
                       const SizedBox(height: 5),
                       Text(
-                        data['serviceTime'] ?? 'No Time Specified',
+                        formattedDate,
                         style: const TextStyle(
                             color: ReallyColors.semiTransparent2),
                       ),
@@ -104,7 +111,7 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                       ),
                       const SizedBox(height: 5),
                       Text(
-                        data['serviceDescription'] ?? 'No notes provided',
+                        data['notes'] ?? 'No notes provided',
                         style: const TextStyle(
                             color: ReallyColors.semiTransparent2),
                       ),
@@ -116,7 +123,7 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '\$${(data['servicePrice'] ?? 0).toStringAsFixed(2)}',
+                        '\$${(data['wranglerPayout'] ?? 0).toStringAsFixed(2)}',
                         style: const TextStyle(
                             color: ReallyColors.semiTransparent2),
                       ),
@@ -124,28 +131,61 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                   ),
                 ),
                 const SizedBox(height: 50),
-                Text(
-                  "A ${PricingCalculator.getFeePercentageText(data['isMyAlly'] ?? false)} fee will be charged if you accept this offer",
-                  style: const TextStyle(
-                      fontWeight: FontWeight.bold, fontSize: 12),
-                ),
-                const SizedBox(height: 10),
+                if (data['brokerId'] != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 15),
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: ReallyColors.primaryOrange),
+                        minimumSize: const Size(double.infinity, 50),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: () {
+                        openNewScreen(
+                          context,
+                          ChatScreen(
+                            jobId: widget.bookingId,
+                            otherPartyName: data['brokerageName'] ?? "Broker",
+                            collection: 'signJobs',
+                            receiverId: data['brokerId'],
+                          ),
+                        );
+                      },
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.chat_bubble_outline, color: ReallyColors.primaryOrange),
+                          SizedBox(width: 10),
+                          Text(
+                            "Message Broker",
+                            style: TextStyle(
+                              color: ReallyColors.primaryOrange,
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ActionButton(
-                    title: "Accept",
+                    title: "Start Job",
                     onPressed: () async {
                       await FirebaseFirestore.instance
-                          .collection('bookings')
+                          .collection('signJobs')
                           .doc(widget.bookingId)
-                          .update({'status': 'In Progress'});
+                          .update({'status': 'in_progress'});
 
                       // NOTIFY BROKER
-                      if (data['agentId'] != null) {
+                      if (data['brokerId'] != null) {
                         await sendNotification(
-                          userId: data['agentId'],
-                          title: "Job Accepted",
+                          userId: data['brokerId'],
+                          title: '✅ Wrangler Started Your Sign Job',
                           message:
-                              "Your job at ${data['serviceAddress']} has been accepted.",
-                          type: "status_update",
+                              'Your sign job at ${data['address']} is now in progress.',
+                          type: 'sign_in_progress',
                           bookingId: widget.bookingId,
                         );
                       }
@@ -154,7 +194,7 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                         showSuccessDialog(
                             context: context,
                             successMessage:
-                                "You have successfully accepted this offer",
+                                'Job started! Mark it complete when done.',
                             onTap: () {
                               openSignWranglerBottomTabsScreen(context);
                             });
@@ -162,23 +202,29 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                     }),
                 const SizedBox(height: 10),
                 ActionButton(
-                    title: "Reject",
+                    title: 'Release Job',
                     buttonColor: Colors.transparent,
                     buttonTextColor: ReallyColors.deepBlue,
                     onPressed: () async {
+                      // Release the job back to open pool
                       await FirebaseFirestore.instance
-                          .collection('bookings')
+                          .collection('signJobs')
                           .doc(widget.bookingId)
-                          .update({'status': 'Rejected'});
+                          .update({
+                        'status': 'open',
+                        'freelancerId': null,
+                        'wranglerName': null,
+                        'claimedAt': null,
+                      });
 
                       // NOTIFY BROKER
-                      if (data['agentId'] != null) {
+                      if (data['brokerId'] != null) {
                         await sendNotification(
-                          userId: data['agentId'],
-                          title: "Job Rejected",
+                          userId: data['brokerId'],
+                          title: '⚠️ Wrangler Released Your Sign Job',
                           message:
-                              "Your job at ${data['serviceAddress']} was rejected.",
-                          type: "status_update",
+                              'The wrangler released the sign job at ${data['address']}. It is back in the open pool.',
+                          type: 'sign_released',
                           bookingId: widget.bookingId,
                         );
                       }
@@ -187,7 +233,7 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                         showSuccessDialog(
                             context: context,
                             successMessage:
-                                "You have successfully rejected this offer",
+                                'Job released back to the job board.',
                             onTap: () {
                               openSignWranglerBottomTabsScreen(context);
                             });
