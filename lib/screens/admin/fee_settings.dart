@@ -52,18 +52,12 @@ class _FeeSettingsScreenState extends State<FeeSettingsScreen> {
     EasyLoading.show(status: "Saving config...");
 
     try {
-      final standardFee =
-          (double.tryParse(standardFeeController.text) ?? 20.0) / 100;
-      final myAllyFee =
-          (double.tryParse(myAllyFeeController.text) ?? 10.0) / 100;
-      final signServiceCharge =
-          double.tryParse(signServiceChargeController.text) ?? 49.00;
-      final photographerBonus =
-          double.tryParse(photographerBonusController.text) ?? 15.00;
-      final wranglerInstall =
-          double.tryParse(wranglerInstallController.text) ?? 20.00;
-      final wranglerPickup =
-          double.tryParse(wranglerPickupController.text) ?? 20.00;
+      final standardFee = (double.tryParse(standardFeeController.text) ?? 0.0) / 100;
+      final myAllyFee = (double.tryParse(myAllyFeeController.text) ?? 0.0) / 100;
+      final signServiceCharge = double.tryParse(signServiceChargeController.text) ?? 0.0;
+      final photographerBonus = double.tryParse(photographerBonusController.text) ?? 0.0;
+      final wranglerInstall = double.tryParse(wranglerInstallController.text) ?? 0.0;
+      final wranglerPickup = double.tryParse(wranglerPickupController.text) ?? 0.0;
 
       await FirebaseFirestore.instance
           .collection('settings')

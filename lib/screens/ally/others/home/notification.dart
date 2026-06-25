@@ -6,8 +6,32 @@ import 'package:really/screens/ally/others/home/job_pending.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
 
-class NotificationScreen extends StatelessWidget {
+class NotificationScreen extends StatefulWidget {
   const NotificationScreen({super.key});
+
+  @override
+  State<NotificationScreen> createState() => _NotificationScreenState();
+}
+
+class _NotificationScreenState extends State<NotificationScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _markAllAsRead();
+  }
+
+  Future<void> _markAllAsRead() async {
+    final userId = FirebaseAuth.instance.currentUser?.uid;
+    if (userId == null) return;
+    final unread = await FirebaseFirestore.instance
+        .collection('notifications')
+        .where('userId', isEqualTo: userId)
+        .where('isRead', isEqualTo: false)
+        .get();
+    for (var doc in unread.docs) {
+      doc.reference.update({'isRead': true});
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -276,8 +276,14 @@ class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
 
   Widget _buildBookingCard(QueryDocumentSnapshot bookingDoc) {
     final booking = bookingDoc.data() as Map<String, dynamic>;
-    final Timestamp ts = booking["serviceDateTime"] ?? booking["scheduledDateTime"];
-    final DateTime date = ts.toDate();
+    final Timestamp? ts = booking["serviceDateTime"] ?? booking["scheduledDateTime"];
+    
+    // Fallback date if null
+    final DateTime date = ts?.toDate() ?? DateTime.now();
+    final String dateString = ts != null 
+        ? DateFormat("E, MMM d 'at' h a").format(date).toLowerCase()
+        : "Pending Schedule";
+
     final String type = booking["freelancerType"] ?? "Sign Wrangler";
     final String address = booking["serviceAddress"] ?? booking["address"] ?? "No Address";
     // Determine which Firestore collection this doc came from
@@ -306,7 +312,7 @@ class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
         address: address,
         type: type,
         status: booking["status"],
-        date: DateFormat("E, MMM d 'at' h a").format(date).toLowerCase(),
+        date: dateString,
       ),
     );
   }

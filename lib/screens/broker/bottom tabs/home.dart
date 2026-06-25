@@ -110,17 +110,48 @@ class _HomeScreenState extends State<HomeScreen> {
                         },
                       ),
                       const SizedBox(width: 10),
-                      InkWell(
-                        onTap: () {
-                          openNewScreen(context, NotificationScreen());
+                      StreamBuilder<QuerySnapshot>(
+                        stream: FirebaseFirestore.instance
+                            .collection('notifications')
+                            .where('userId',
+                                isEqualTo: FirebaseAuth.instance.currentUser?.uid)
+                            .where('isRead', isEqualTo: false)
+                            .snapshots(),
+                        builder: (context, snapshot) {
+                          bool hasUnread = snapshot.hasData && snapshot.data!.docs.isNotEmpty;
+                          return InkWell(
+                            onTap: () {
+                              openNewScreen(context, const NotificationScreen());
+                            },
+                            child: Stack(
+                              children: [
+                                CircleAvatar(
+                                  backgroundColor: Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerHighest,
+                                  radius: 20,
+                                  child: const Icon(Icons.notifications_none,
+                                      color: ReallyColors.semiTransparent2),
+                                ),
+                                if (hasUnread)
+                                  Positioned(
+                                    right: 0,
+                                    top: 0,
+                                    child: Container(
+                                      width: 12,
+                                      height: 12,
+                                      decoration: BoxDecoration(
+                                        color: Colors.red,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                            color: Theme.of(context).scaffoldBackgroundColor, width: 2),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          );
                         },
-                        child: CircleAvatar(
-                          backgroundColor:
-                              Theme.of(context).colorScheme.surfaceContainerHighest,
-                          radius: 20,
-                          child: const Icon(Icons.notifications_none,
-                              color: ReallyColors.semiTransparent2),
-                        ),
                       ),
                     ],
                   ),

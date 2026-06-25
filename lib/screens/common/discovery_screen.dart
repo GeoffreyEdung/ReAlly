@@ -106,7 +106,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
     return DesktopContainer(
       child: Scaffold(
         appBar: AppBar(
-          title: const Text("Discovery", style: TextStyle(fontWeight: FontWeight.bold)),
+          title: const Text("Map", style: TextStyle(fontWeight: FontWeight.bold)),
           actions: [
           IconButton(
             icon: const Icon(Icons.refresh),

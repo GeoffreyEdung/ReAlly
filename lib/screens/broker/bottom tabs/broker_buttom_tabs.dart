@@ -112,7 +112,7 @@ class _AgentsBottomTabsScreenState extends State<BrokerBottomTabsScreen> {
             ),
             buildNavItem(
               iconData: Icons.map_outlined,
-              label: 'Discovery',
+              label: 'Map',
               index: 3,
             ),
             buildNavItem(
