@@ -461,5 +461,40 @@ export const onNewMessage = functions.firestore
       console.error("Chat push notification error:", err);
     }
   });
+export const sendNotifyOnNewSignJob = functions.firestore
+  .document("signJobs/{jobId}")
+  .onCreate(async (snap, context) => {
+    try {
+      const data = snap.data();
+      const address = data?.address || "A new location";
+      const isInstall = data?.isInstall ?? true;
+      const jobType = isInstall ? "Sign Install" : "Sign Removal";
 
+      const message: admin.messaging.Message = {
+        topic: "all_wranglers",
+        notification: {
+          title: `New ${jobType} Job Available!`,
+          body: `A new sign job is available at ${address}. Tap to claim it!`,
+        },
+        apns: {
+          payload: {
+            aps: {
+              sound: "default",
+              badge: 1,
+            },
+          },
+        },
+        android: {
+          priority: "high",
+          notification: {
+            sound: "default",
+          },
+        },
+      };
 
+      await admin.messaging().send(message);
+      console.log(`New sign job push sent to all_wranglers topic`);
+    } catch (err) {
+      console.error("Sign job push notification error:", err);
+    }
+  });

@@ -28,15 +28,57 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
 
   Future<void> pickImages() async {
     if (_isPicking) return;
+    
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) {
+        return SafeArea(
+          child: Wrap(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.camera_alt, color: ReallyColors.deepBlue),
+                title: const Text('Take a Photo'),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  await _pickImageSource(ImageSource.camera);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library, color: ReallyColors.deepBlue),
+                title: const Text('Choose from Gallery'),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  await _pickImageSource(ImageSource.gallery);
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _pickImageSource(ImageSource source) async {
+    if (_isPicking) return;
     _isPicking = true;
-
     try {
-      final pickedFiles = await _picker.pickMultiImage(imageQuality: 70);
-      if (!mounted) return;
-
-      setState(() {
-        _selectedImages = pickedFiles.map((xfile) => File(xfile.path)).toList();
-      });
+      if (source == ImageSource.camera) {
+        final pickedFile = await _picker.pickImage(source: source, imageQuality: 70);
+        if (pickedFile != null && mounted) {
+          setState(() {
+            _selectedImages.add(File(pickedFile.path));
+          });
+        }
+      } else {
+        final pickedFiles = await _picker.pickMultiImage(imageQuality: 70);
+        if (mounted) {
+          setState(() {
+            _selectedImages.addAll(pickedFiles.map((xfile) => File(xfile.path)));
+          });
+        }
+      }
     } finally {
       _isPicking = false;
     }

@@ -256,7 +256,14 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                     final serviceMatch = (ally['packages'] as List?)?.any((pkg) => 
                       pkg['category'].toString().toLowerCase().contains(_searchQuery)
                     ) ?? false;
-                    return nameMatch || serviceMatch;
+                    final tagsMatch = (ally['serviceTags'] as List?)?.any((tag) => 
+                      tag.toString().toLowerCase().contains(_searchQuery)
+                    ) ?? false;
+                    final customMatch = (ally['customCategories'] as List?)?.any((cat) => 
+                      cat.toString().toLowerCase().contains(_searchQuery)
+                    ) ?? false;
+                    
+                    return nameMatch || serviceMatch || tagsMatch || customMatch;
                   }).toList();
 
                   // Sort saved allies to top automatically

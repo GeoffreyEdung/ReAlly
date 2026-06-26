@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:provider/provider.dart';
@@ -27,6 +28,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           .collection('users')
           .doc(_uid)
           .update({'jobNotificationsEnabled': enabled});
+          
+      if (enabled) {
+        await FirebaseMessaging.instance.subscribeToTopic('all_wranglers');
+      } else {
+        await FirebaseMessaging.instance.unsubscribeFromTopic('all_wranglers');
+      }
     } catch (e) {
       EasyLoading.showError('Failed to update notification preference.');
     }

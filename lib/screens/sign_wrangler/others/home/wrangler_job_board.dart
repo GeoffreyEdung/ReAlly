@@ -98,7 +98,7 @@ class _SignJobCardState extends State<_SignJobCard> {
           .collection('signJobs')
           .doc(widget.jobId)
           .update(Sanitizer.sanitizeMap({
-            'freelancerId': user.uid,
+            'wranglerId': user.uid,
             'wranglerName': wranglerName,
             'status': 'claimed',
             'claimedAt': FieldValue.serverTimestamp(),

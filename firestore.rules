@@ -77,8 +77,8 @@ service cloud.firestore {
       allow create: if request.auth != null && request.resource.data.brokerId == request.auth.uid;
       allow update: if request.auth != null && (
         resource.data.brokerId == request.auth.uid || 
-        resource.data.wranglerId == request.auth.uid ||
-        (resource.data.wranglerId == "" || resource.data.wranglerId == null) // allow claiming
+        (!("wranglerId" in resource.data) || resource.data.wranglerId == "" || resource.data.wranglerId == null) ||
+        resource.data.wranglerId == request.auth.uid
       );
       allow delete: if request.auth != null && resource.data.brokerId == request.auth.uid;
 

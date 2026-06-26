@@ -62,18 +62,46 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   Row(
                     children: [
-                      InkWell(
-                        onTap: () {
-                          openNewScreen(
-                              context, const WranglerJobBoardScreen());
-                        },
-                        child: CircleAvatar(
-                          backgroundColor:
-                              Theme.of(context).colorScheme.surfaceContainerHighest,
-                          radius: 20,
-                          child: const Icon(Icons.work_outline,
-                              color: ReallyColors.semiTransparent2),
-                        ),
+                      StreamBuilder<QuerySnapshot>(
+                        stream: FirebaseFirestore.instance
+                            .collection('signJobs')
+                            .where('status', isEqualTo: 'open')
+                            .snapshots(),
+                        builder: (context, snapshot) {
+                          bool hasOpenJobs = snapshot.hasData && snapshot.data!.docs.isNotEmpty;
+                          return InkWell(
+                            onTap: () {
+                              openNewScreen(
+                                  context, const WranglerJobBoardScreen());
+                            },
+                            child: Stack(
+                              children: [
+                                CircleAvatar(
+                                  backgroundColor:
+                                      Theme.of(context).colorScheme.surfaceContainerHighest,
+                                  radius: 20,
+                                  child: const Icon(Icons.work_outline,
+                                      color: ReallyColors.semiTransparent2),
+                                ),
+                                if (hasOpenJobs)
+                                  Positioned(
+                                    right: 0,
+                                    top: 0,
+                                    child: Container(
+                                      width: 12,
+                                      height: 12,
+                                      decoration: BoxDecoration(
+                                        color: Colors.red,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                            color: Theme.of(context).scaffoldBackgroundColor, width: 2),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          );
+                        }
                       ),
                       const SizedBox(width: 8),
                       InkWell(
