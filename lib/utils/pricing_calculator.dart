@@ -10,7 +10,7 @@ class PricingCalculator {
   static double signServiceCharge = 49.00;
 
   // Photographer and Wrangler splits
-  static double photographerSignBonus = 15.00;
+  static double photographerSignBonus = 0.00;
   static double wranglerInstallPayout = 20.00;
   static double wranglerPickupPayout = 20.00;
 
@@ -37,7 +37,7 @@ class PricingCalculator {
             (data['standardFeePercentage'] ?? 0.20).toDouble();
         signServiceCharge = (data['signServiceCharge'] ?? 49.00).toDouble();
         photographerSignBonus =
-            (data['photographerSignBonus'] ?? 15.00).toDouble();
+            (data['photographerSignBonus'] ?? 0.00).toDouble();
         wranglerInstallPayout =
             (data['wranglerInstallPayout'] ?? 20.00).toDouble();
         wranglerPickupPayout =
