@@ -287,7 +287,7 @@ class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
     final String type = booking["freelancerType"] ?? "Sign Wrangler";
     final String address = booking["serviceAddress"] ?? booking["address"] ?? "No Address";
     // Determine which Firestore collection this doc came from
-    final bool isSignJob = booking.containsKey("wranglerId") || booking.containsKey("brokerId") && !booking.containsKey("agentId");
+    final bool isSignJob = booking.containsKey("wranglerId") || (booking.containsKey("brokerId") && !booking.containsKey("agentId"));
     final String chatCollection = isSignJob ? 'signJobs' : 'bookings';
     final String? otherPartyId = booking["freelancerId"] ?? booking["wranglerId"];
     final String otherPartyName = booking["freelancerName"] ?? booking["wranglerName"] ?? "Freelancer";
