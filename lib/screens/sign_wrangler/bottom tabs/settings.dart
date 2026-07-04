@@ -208,12 +208,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             activeColor: Colors.green,
                             onChanged: _toggleJobNotifications,
                           ),
-                        ],
-                      ),
-                        ],
-                      );
-                    },
-                ),
+                         ],
+                        ),
+                        ),  // end Job Alerts Container
+                      ],     // end Column children
+                    );       // end Column
+                  },
+              ),
               // ────────────────────────────────────────────────────────────
 
               SettingsCard(

@@ -663,10 +663,25 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                                       .read<AppProvider>()
                                       .needsSignService = anyNeedsSignFee;
 
-                                  Navigator.pop(context);
-                                  openNewScreen(
-                                      context,
-                                      const ScheduleServiceScreen());
+                                  Navigator.pop(context); // close bottom sheet
+                                  // After scheduling completes, land on Tom's profile
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          const ScheduleServiceScreen(),
+                                    ),
+                                  ).then((_) {
+                                    if (context.mounted) {
+                                      openNewScreen(
+                                        context,
+                                        ProfilePreviewScreen(
+                                          freelancerId: ally["id"],
+                                          freelancerData: ally,
+                                        ),
+                                      );
+                                    }
+                                  });
                                 },
                           child: const Text("Continue"),
                         ),
