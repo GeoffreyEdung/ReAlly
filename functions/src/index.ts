@@ -374,7 +374,13 @@ export const onNotificationCreated = functions.firestore
 
     try {
       const userDoc = await admin.firestore().collection("users").doc(userId).get();
-      const fcmToken: string | undefined = userDoc.data()?.fcmToken;
+      const userData = userDoc.data();
+      const fcmToken: string | undefined = userData?.fcmToken;
+
+      if (userData?.notificationsEnabled === false) {
+        console.log(`Push notifications muted for user ${userId} — skipping push.`);
+        return;
+      }
 
       if (!fcmToken) {
         console.log(`No FCM token for user ${userId} — skipping push.`);
@@ -426,7 +432,13 @@ export const onNewMessage = functions.firestore
 
     try {
       const userDoc = await admin.firestore().collection("users").doc(receiverId).get();
-      const fcmToken: string | undefined = userDoc.data()?.fcmToken;
+      const userData = userDoc.data();
+      const fcmToken: string | undefined = userData?.fcmToken;
+
+      if (userData?.notificationsEnabled === false) {
+        console.log(`Push notifications muted for user ${receiverId} — skipping push.`);
+        return;
+      }
 
       if (!fcmToken) {
         console.log(`No FCM token for user ${receiverId} — skipping push.`);

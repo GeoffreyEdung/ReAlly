@@ -29,7 +29,16 @@ class WranglerJobBoardScreen extends StatelessWidget {
             return const Center(child: CircularProgressIndicator());
           }
 
-          final docs = snapshot.data?.docs ?? [];
+          final allDocs = snapshot.data?.docs ?? [];
+          final docs = allDocs.where((doc) {
+            final data = doc.data() as Map<String, dynamic>;
+            final dt = (data['scheduledDateTime'] as Timestamp?)?.toDate();
+            // Drop jobs scheduled before today
+            if (dt != null && dt.isBefore(DateTime.now())) {
+              return false;
+            }
+            return true;
+          }).toList();
 
           if (docs.isEmpty) {
             return Center(

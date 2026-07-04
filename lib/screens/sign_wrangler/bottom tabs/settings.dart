@@ -39,6 +39,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Future<void> _togglePushNotifications(bool enabled) async {
+    if (_uid == null) return;
+    try {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(_uid)
+          .update({'notificationsEnabled': enabled});
+    } catch (e) {
+      EasyLoading.showError('Failed to update notification preference.');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -77,11 +89,73 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       .doc(_uid)
                       .snapshots(),
                   builder: (context, snapshot) {
-                    final bool notifEnabled =
+                    final bool jobNotifEnabled =
                         (snapshot.data?.data() as Map<String, dynamic>?)?[
                                 'jobNotificationsEnabled'] ??
                             true;
-                    return Container(
+                    final bool pushNotifEnabled =
+                        (snapshot.data?.data() as Map<String, dynamic>?)?[
+                                'notificationsEnabled'] ??
+                            true;
+                    return Column(
+                      children: [
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.surface,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: 0.07),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.notifications_active_outlined,
+                                color: pushNotifEnabled
+                                    ? Colors.green
+                                    : Colors.grey,
+                                size: 22,
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'Push Notifications',
+                                      style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w500),
+                                    ),
+                                    Text(
+                                      pushNotifEnabled
+                                          ? 'You\'ll be notified of new messages and updates'
+                                          : 'Notifications are muted',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Switch(
+                                value: pushNotifEnabled,
+                                activeColor: Colors.green,
+                                onChanged: _togglePushNotifications,
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
                       margin: const EdgeInsets.only(bottom: 12),
                       padding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 4),
@@ -99,7 +173,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         children: [
                           Icon(
                             Icons.notifications_active_outlined,
-                            color: notifEnabled
+                            color: jobNotifEnabled
                                 ? Colors.green
                                 : Colors.grey,
                             size: 22,
@@ -116,7 +190,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       fontWeight: FontWeight.w500),
                                 ),
                                 Text(
-                                  notifEnabled
+                                  jobNotifEnabled
                                       ? 'You\'ll be notified when new sign jobs are posted'
                                       : 'You won\'t receive new job alerts',
                                   style: TextStyle(
@@ -130,14 +204,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                           ),
                           Switch(
-                            value: notifEnabled,
+                            value: jobNotifEnabled,
                             activeColor: Colors.green,
                             onChanged: _toggleJobNotifications,
                           ),
                         ],
                       ),
-                    );
-                  },
+                        ],
+                      );
+                    },
                 ),
               // ────────────────────────────────────────────────────────────
 

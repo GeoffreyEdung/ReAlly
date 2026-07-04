@@ -1,4 +1,7 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:provider/provider.dart';
 import 'package:really/components/primary/settings_card.dart';
 import 'package:really/utils/app_provider.dart';
@@ -16,6 +19,20 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  final _uid = FirebaseAuth.instance.currentUser?.uid;
+
+  Future<void> _togglePushNotifications(bool enabled) async {
+    if (_uid == null) return;
+    try {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(_uid)
+          .update({'notificationsEnabled': enabled});
+    } catch (e) {
+      EasyLoading.showError('Failed to update notification preference.');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -30,7 +47,78 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 "Settings",
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
-              SizedBox(height: 60),
+              SizedBox(height: 20),
+              
+              if (_uid != null)
+                StreamBuilder<DocumentSnapshot>(
+                  stream: FirebaseFirestore.instance
+                      .collection('users')
+                      .doc(_uid)
+                      .snapshots(),
+                  builder: (context, snapshot) {
+                    final bool notifEnabled =
+                        (snapshot.data?.data() as Map<String, dynamic>?)?[
+                                'notificationsEnabled'] ??
+                            true;
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 20),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.surface,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withValues(alpha: 0.07),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.notifications_active_outlined,
+                            color: notifEnabled
+                                ? Colors.green
+                                : Colors.grey,
+                            size: 22,
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Push Notifications',
+                                  style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w500),
+                                ),
+                                Text(
+                                  notifEnabled
+                                      ? 'You\'ll be notified of new messages and updates'
+                                      : 'Notifications are muted',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Switch(
+                            value: notifEnabled,
+                            activeColor: Colors.green,
+                            onChanged: _togglePushNotifications,
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+
               SettingsCard(
                 cardText: "Profile settings",
                 icon: Icons.person_outline,
