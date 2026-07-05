@@ -93,6 +93,8 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
             "image": parsedUserInfo["profileImage"] ?? "",
             "about": parsedUserInfo["about"] ?? "",
             "packages": parsedUserInfo["packages"] ?? [], // Dynamic packages
+            "serviceTags": parsedUserInfo["serviceTags"] ?? [], // For search filtering
+            "customCategories": parsedUserInfo["customCategories"] ?? [], // For search filtering
             "isSaved": isSaved,
           },
         );

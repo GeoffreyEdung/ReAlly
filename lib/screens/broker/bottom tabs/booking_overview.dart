@@ -7,9 +7,10 @@ import 'package:table_calendar/table_calendar.dart';
 import 'package:really/components/primary/message_dialog.dart';
 import 'package:really/components/secondary/for-broker/bookings_card.dart';
 import 'package:really/screens/common/chat_screen.dart';
-import 'package:really/utils/functions.dart';
+import 'package:really/screens/broker/others/home/job_review.dart';
 import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/sanitizer.dart';
+import 'package:really/utils/functions.dart';
 
 class BookingOverviewScreen extends StatefulWidget {
   const BookingOverviewScreen({super.key});
@@ -289,12 +290,23 @@ class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
     // Determine which Firestore collection this doc came from
     final bool isSignJob = booking.containsKey("wranglerId") || (booking.containsKey("brokerId") && !booking.containsKey("agentId"));
     final String chatCollection = isSignJob ? 'signJobs' : 'bookings';
-    final String? otherPartyId = booking["freelancerId"] ?? booking["wranglerId"];
+    String? otherPartyId = booking["freelancerId"];
+    if (otherPartyId == null || otherPartyId.isEmpty) {
+      otherPartyId = booking["wranglerId"];
+    }
     final String otherPartyName = booking["freelancerName"] ?? booking["wranglerName"] ?? "Freelancer";
 
     return GestureDetector(
       onTap: () {
-        if (booking["status"] == "Completed" && otherPartyId != null) {
+        if (booking["status"] == "Pending Approval") {
+          openNewScreen(
+            context,
+            JobReviewScreen(
+              bookingId: bookingDoc.id,
+              collection: chatCollection,
+            ),
+          );
+        } else if (booking["status"] == "Completed" && otherPartyId != null) {
           _showSaveAllyDialog(context, otherPartyId);
         } else if (otherPartyId != null) {
           openNewScreen(

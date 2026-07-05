@@ -206,18 +206,24 @@ class _ChatScreenState extends State<ChatScreen> {
                   backgroundColor: ReallyColors.primaryOrange,
                   child: IconButton(
                     icon: const Icon(Icons.send, color: Colors.white, size: 20),
-                    onPressed: () {
-                      if (_messageController.text.trim().isEmpty) return;
+                    onPressed: () async {
+                      final text = _messageController.text.trim();
+                      if (text.isEmpty) return;
 
-                      _chatService.sendMessage(
-                        widget.jobId,
-                        currentUserId ?? "unknown",
-                        appProvider.userName,
-                        _messageController.text.trim(),
-                        collection: widget.collection,
-                        receiverId: widget.receiverId,
-                      );
                       _messageController.clear();
+                      try {
+                        await _chatService.sendMessage(
+                          widget.jobId,
+                          currentUserId ?? "unknown",
+                          appProvider.userName,
+                          text,
+                          collection: widget.collection,
+                          receiverId: widget.receiverId,
+                        );
+                      } catch (e) {
+                        _messageController.text = text; // restore text
+                        EasyLoading.showError('Failed to send message: $e');
+                      }
                     },
                   ),
                 ),

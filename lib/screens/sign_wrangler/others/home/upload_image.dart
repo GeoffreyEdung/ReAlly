@@ -112,7 +112,7 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
       if (bookingDoc.exists) {
         await firestore.collection("bookings").doc(provider.bookingId).update({
           'jobProofs': FieldValue.arrayUnion(uploadedUrls),
-          'status': 'Completed',
+          'status': 'Pending Approval',
         });
         
         final bookingData = bookingDoc.data() as Map<String, dynamic>;
@@ -132,7 +132,7 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
         if (signJobDoc.exists) {
           await firestore.collection("signJobs").doc(provider.bookingId).update({
             'jobProofs': FieldValue.arrayUnion(uploadedUrls),
-            'status': 'Completed',
+            'status': 'Pending Approval',
           });
           
           final signJobData = signJobDoc.data() as Map<String, dynamic>;
