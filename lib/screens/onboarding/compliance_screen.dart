@@ -59,14 +59,18 @@ class _ComplianceScreenState extends State<ComplianceScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: ReallyColors.lightGray4,
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: Colors.grey.shade300),
                 ),
                 child: SingleChildScrollView(
                   child: Text(
                     widget.agreementText,
-                    style: const TextStyle(fontSize: 14, height: 1.5, color: Colors.black87),
+                    style: TextStyle(
+                      fontSize: 14,
+                      height: 1.5,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
                   ),
                 ),
               ),
