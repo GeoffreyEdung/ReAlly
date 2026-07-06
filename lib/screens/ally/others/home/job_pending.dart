@@ -42,11 +42,12 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
 
           final data = snapshot.data!.data() as Map<String, dynamic>;
 
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
-            child: Column(
-              children: [
-                Container(
+          return SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
+              child: Column(
+                children: [
+                  Container(
                   width: double.infinity,
                   padding:
                       const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
@@ -209,7 +210,7 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                     })
               ],
             ),
-          );
+          ));
         },
       ),
     );

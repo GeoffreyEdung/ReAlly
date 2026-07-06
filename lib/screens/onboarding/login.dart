@@ -8,6 +8,7 @@ import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/auth_options.dart';
 import 'package:really/components/primary/input_field.dart';
 import 'package:really/components/constants/user_type.dart';
+import 'package:really/services/notification_service.dart';
 import 'package:really/screens/onboarding/reset_password.dart';
 import 'package:really/screens/onboarding/sign_up.dart';
 import 'package:really/utils/app_provider.dart';
@@ -233,6 +234,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
       appProvider.setUserType(userType);
       appProvider.setUserName(userName);
+      
+      // Initialize notifications to save FCM token for the newly logged in user
+      await NotificationService().initialize();
 
       if (userType == UserType.broker) {
         nav.pushAndRemoveUntil(
@@ -316,6 +320,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
       appProvider.setUserType(userType);
       appProvider.setUserName(userName ?? "");
+      
+      // Initialize notifications to save FCM token for the newly logged in user
+      await NotificationService().initialize();
 
       if (userType == UserType.admin) {
         nav.pushAndRemoveUntil(

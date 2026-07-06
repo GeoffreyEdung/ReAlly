@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:really/screens/broker/others/home/profile_preview.dart';
@@ -16,8 +17,7 @@ class UserManagementScreen extends StatefulWidget {
 class _UserManagementScreenState extends State<UserManagementScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  final List<String> _tabs = ['All', 'Brokers', 'Allies', 'Wranglers', 'Ad Reps'];
-  final List<String?> _filters = [null, 'broker', 'ally', 'signWrangler', 'adSalesRep'];
+  final List<String> _tabs = ['All', 'Brokers', 'Allies', 'Wranglers', 'Ad Reps', 'Applicants'];
 
   @override
   void initState() {
@@ -46,7 +46,14 @@ class _UserManagementScreenState extends State<UserManagementScreen>
       ),
       body: TabBarView(
         controller: _tabController,
-        children: _filters.map((filter) => _UserListTab(roleFilter: filter)).toList(),
+        children: [
+          const _UserListTab(roleFilter: null),
+          const _UserListTab(roleFilter: 'broker'),
+          const _UserListTab(roleFilter: 'ally'),
+          const _UserListTab(roleFilter: 'signWrangler'),
+          const _UserListTab(roleFilter: 'adSalesRep'),
+          const _ApplicantListTab(),
+        ],
       ),
     );
   }
@@ -121,7 +128,6 @@ class _UserCard extends StatelessWidget {
     final String name = data['fullName'] ?? data['brokerageName'] ?? 'Unnamed User';
     final String email = data['email'] ?? '';
     final double? customFee = (data['customFeePercentage'] as num?)?.toDouble();
-    final bool emailVerified = data['emailVerified'] == true;
 
     return FutureBuilder<QuerySnapshot>(
       future: FirebaseFirestore.instance
@@ -332,3 +338,127 @@ class _UserCard extends StatelessWidget {
     );
   }
 }
+
+class _ApplicantListTab extends StatelessWidget {
+  const _ApplicantListTab();
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<QuerySnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('waitlist')
+          .orderBy('requestedAt', descending: true)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final docs = snapshot.data?.docs ?? [];
+        if (docs.isEmpty) {
+          return const Center(
+            child: Text("No applicants.", style: TextStyle(color: Colors.grey)),
+          );
+        }
+        return ListView.builder(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+          itemCount: docs.length,
+          itemBuilder: (context, index) {
+            final data = docs[index].data() as Map<String, dynamic>;
+            final uid = docs[index].id;
+            return _ApplicantCard(uid: uid, data: data);
+          },
+        );
+      },
+    );
+  }
+}
+
+class _ApplicantCard extends StatelessWidget {
+  final String uid;
+  final Map<String, dynamic> data;
+
+  const _ApplicantCard({required this.uid, required this.data});
+
+  @override
+  Widget build(BuildContext context) {
+    final String name = data['fullName'] ?? data['email'] ?? 'Unknown';
+    final String role = data['userType'] ?? 'Unknown';
+    final String status = data['status'] ?? 'pending';
+    final String email = data['email'] ?? '';
+    final String phone = data['phone'] ?? 'No phone';
+    final String address = data['address'] ?? 'No address';
+    final String inviteCode = data['inviteCode'] ?? '';
+
+    Color statusColor = Colors.orange;
+    if (status == 'accepted') statusColor = Colors.green;
+    if (status == 'declined') statusColor = Colors.red;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.07),
+        ),
+      ),
+      child: ExpansionTile(
+        title: Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: Text("$role • ${status.toUpperCase()}", style: TextStyle(color: statusColor, fontSize: 12, fontWeight: FontWeight.bold)),
+        childrenPadding: const EdgeInsets.all(16),
+        children: [
+          _infoRow("Email", email),
+          _infoRow("Phone", phone),
+          _infoRow("Address", address),
+          if (data['driversLicense'] != null) _infoRow("License", data['driversLicense']),
+          if (inviteCode.isNotEmpty) _infoRow("Invite Code", inviteCode),
+          const SizedBox(height: 16),
+          if (status == 'pending')
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                OutlinedButton(
+                  onPressed: () => _updateStatus(context, uid, 'declined'),
+                  style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+                  child: const Text("Decline"),
+                ),
+                ElevatedButton(
+                  onPressed: () => _updateStatus(context, uid, 'accepted'),
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+                  child: const Text("Accept & Generate Code"),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _infoRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(width: 80, child: Text(label, style: const TextStyle(color: Colors.grey, fontSize: 12))),
+          Expanded(child: Text(value, style: const TextStyle(fontSize: 13))),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _updateStatus(BuildContext context, String waitlistId, String status) async {
+    EasyLoading.show(status: 'Updating...');
+    try {
+      final functions = FirebaseFunctions.instance;
+      await functions.httpsCallable('updateWaitlistStatus').call({
+        'waitlistId': waitlistId,
+        'status': status,
+      });
+      EasyLoading.showSuccess('Updated!');
+    } catch (e) {
+      EasyLoading.showError('Failed: $e');
+    }
+  }
+}
+

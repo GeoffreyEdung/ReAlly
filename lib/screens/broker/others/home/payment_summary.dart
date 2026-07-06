@@ -21,6 +21,7 @@ class PaymentSummaryScreen extends StatefulWidget {
 
 class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
   final FirebaseFirestore firestore = FirebaseFirestore.instance;
+  bool _isProcessing = false;
 
   @override
   Widget build(BuildContext context) {
@@ -87,10 +88,12 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
               const SizedBox(height: 50),
   
               ActionButton(
-                title: "Confirm & Pay",
-                onPressed: () {
-                  bookService();
-                },
+                title: _isProcessing ? "Processing..." : "Confirm & Pay",
+                onPressed: _isProcessing
+                    ? () {}
+                    : () {
+                        bookService();
+                      },
               ),
             ],
           ),
@@ -100,11 +103,15 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
   }
 
   void bookService() async {
+    if (_isProcessing) return;
+    setState(() => _isProcessing = true);
+
     final provider = context.read<AppProvider>();
     final user = FirebaseAuth.instance.currentUser;
 
     if (user == null || user.email == null) {
       EasyLoading.showError("You must be logged in");
+      setState(() => _isProcessing = false);
       return;
     }
 
@@ -117,6 +124,7 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
     );
 
     if (!initSuccess) {
+      setState(() => _isProcessing = false);
       return;
     }
 
@@ -125,6 +133,7 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
 
     if (!paymentResult.success) {
       EasyLoading.showError(paymentResult.message ?? "Payment Failed");
+      setState(() => _isProcessing = false);
       return;
     }
 
@@ -237,6 +246,7 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
     } catch (e) {
       EasyLoading.dismiss();
       EasyLoading.showError("Unable to save booking: $e");
+      if (mounted) setState(() => _isProcessing = false);
     }
   }
 }

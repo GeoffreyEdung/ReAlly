@@ -92,10 +92,13 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
             "price": parsedUserInfo["servicePrice"] ?? 0,
             "image": parsedUserInfo["profileImage"] ?? "",
             "about": parsedUserInfo["about"] ?? "",
+            "about_lower": (parsedUserInfo["about"] ?? "").toString().toLowerCase(),
             "packages": parsedUserInfo["packages"] ?? [], // Dynamic packages
             "serviceTags": parsedUserInfo["serviceTags"] ?? [], // For search filtering
             "customCategories": parsedUserInfo["customCategories"] ?? [], // For search filtering
+            "serviceAddress": parsedUserInfo["serviceAddress"] ?? "",
             "isSaved": isSaved,
+            "createdAt": parsedUserInfo["createdAt"],
           },
         );
       }
@@ -247,25 +250,34 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                     return const Center(child: CircularProgressIndicator());
                   }
 
-                  // Apply filter
+                    // Apply filter
                   final filteredAllys = allys.where((ally) {
                     // Availability check
                     final isAvail = _availabilityMap[ally['id']] ?? true;
                     if (!isAvail) return false;
 
-                    // Search query check
+                    if (_searchQuery.isEmpty) return true;
+
+                    // Search query check - name
                     final nameMatch = ally['name'].toString().toLowerCase().contains(_searchQuery);
+                    // Search packages (e.g. 'Drone Services')
                     final serviceMatch = (ally['packages'] as List?)?.any((pkg) => 
                       pkg['category'].toString().toLowerCase().contains(_searchQuery)
                     ) ?? false;
+                    // Search service tags
                     final tagsMatch = (ally['serviceTags'] as List?)?.any((tag) => 
                       tag.toString().toLowerCase().contains(_searchQuery)
                     ) ?? false;
+                    // Search custom categories
                     final customMatch = (ally['customCategories'] as List?)?.any((cat) => 
                       cat.toString().toLowerCase().contains(_searchQuery)
                     ) ?? false;
+                    // Search about/bio text
+                    final aboutMatch = ally['about_lower'].toString().contains(_searchQuery);
+                    // Search service location
+                    final locationMatch = ally['serviceAddress'].toString().toLowerCase().contains(_searchQuery);
                     
-                    return nameMatch || serviceMatch || tagsMatch || customMatch;
+                    return nameMatch || serviceMatch || tagsMatch || customMatch || aboutMatch || locationMatch;
                   }).toList();
 
                   // Sort saved allies to top automatically

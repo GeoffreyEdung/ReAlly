@@ -5,6 +5,7 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/utils/images.dart';
 import 'package:really/utils/really_colors.dart';
+import 'package:really/services/notification_service.dart';
 import 'package:really/main.dart';
 
 class EmailVerificationScreen extends StatefulWidget {
@@ -39,6 +40,10 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
 
       if (user?.emailVerified ?? false) {
         timer.cancel();
+        
+        // Initialize notifications to save FCM token for the new user
+        await NotificationService().initialize();
+        
         if (mounted) {
           EasyLoading.showSuccess('Email verified successfully!');
           Navigator.of(context).pushAndRemoveUntil(

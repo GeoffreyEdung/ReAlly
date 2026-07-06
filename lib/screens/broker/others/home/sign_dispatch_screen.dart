@@ -88,7 +88,7 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
               'scheduledDateTime': fullDateTime,
               'charge': charge,
               'wranglerPayout': wranglerPayout,
-              'freelancerId': '',
+              'wranglerId': '',
               'wranglerName': '',
               'status': 'open',
               'createdAt': FieldValue.serverTimestamp(),

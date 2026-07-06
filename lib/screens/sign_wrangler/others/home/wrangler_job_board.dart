@@ -9,20 +9,59 @@ import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/sanitizer.dart';
 import 'package:really/utils/functions.dart';
 
-class WranglerJobBoardScreen extends StatelessWidget {
+class WranglerJobBoardScreen extends StatefulWidget {
   const WranglerJobBoardScreen({super.key});
 
+  @override
+  State<WranglerJobBoardScreen> createState() => _WranglerJobBoardScreenState();
+}
+
+class _WranglerJobBoardScreenState extends State<WranglerJobBoardScreen> {
+  DateTime? _selectedFilterDate;
+
+  void _updateDateFilter(DateTime date) {
+    setState(() {
+      _selectedFilterDate = DateTime(date.year, date.month, date.day);
+    });
+  }
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Available Jobs', style: TextStyle(fontSize: 18)),
+        actions: [
+          IconButton(
+            icon: Icon(
+              Icons.calendar_month,
+              color: _selectedFilterDate != null ? ReallyColors.primaryOrange : null,
+            ),
+            onPressed: () async {
+              final date = await showDatePicker(
+                context: context,
+                initialDate: _selectedFilterDate ?? DateTime.now(),
+                firstDate: DateTime.now(),
+                lastDate: DateTime.now().add(const Duration(days: 365)),
+              );
+              if (date != null) {
+                _updateDateFilter(date);
+              }
+            },
+          ),
+          if (_selectedFilterDate != null)
+            IconButton(
+              icon: const Icon(Icons.clear, color: Colors.red),
+              onPressed: () {
+                setState(() => _selectedFilterDate = null);
+              },
+            ),
+        ],
       ),
       body: StreamBuilder<QuerySnapshot>(
         stream: FirebaseFirestore.instance
             .collection('signJobs')
             .where('status', isEqualTo: 'open')
             .orderBy('scheduledDateTime', descending: false)
+            .limit(100)
             .snapshots(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -32,11 +71,25 @@ class WranglerJobBoardScreen extends StatelessWidget {
           final allDocs = snapshot.data?.docs ?? [];
           final docs = allDocs.where((doc) {
             final data = doc.data() as Map<String, dynamic>;
-            final dt = (data['scheduledDateTime'] as Timestamp?)?.toDate();
-            // Drop jobs scheduled before today
-            if (dt != null && dt.isBefore(DateTime.now())) {
+            final ts = data['scheduledDateTime'] as Timestamp?;
+            if (ts == null) return false;
+            
+            final dt = ts.toDate();
+            
+            // 1. Drop expired jobs (scheduled in the past)
+            if (dt.isBefore(DateTime.now())) {
               return false;
             }
+            
+            // 2. Apply calendar date filter if set
+            if (_selectedFilterDate != null) {
+              if (dt.year != _selectedFilterDate!.year ||
+                  dt.month != _selectedFilterDate!.month ||
+                  dt.day != _selectedFilterDate!.day) {
+                return false;
+              }
+            }
+            
             return true;
           }).toList();
 

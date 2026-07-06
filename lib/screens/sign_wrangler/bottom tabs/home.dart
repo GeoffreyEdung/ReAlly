@@ -223,35 +223,65 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 20),
               
               // Open Job Board CTA
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  backgroundColor: ReallyColors.deepBlue.withValues(alpha: 0.05),
-                  side: const BorderSide(color: ReallyColors.deepBlue, width: 1.5),
-                  minimumSize: const Size(double.infinity, 55),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                onPressed: () {
-                  openNewScreen(context, const WranglerJobBoardScreen());
-                },
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.work_outline, color: ReallyColors.deepBlue),
-                    SizedBox(width: 10),
-                    Text(
-                      "Browse Open Jobs",
-                      style: TextStyle(
-                        color: ReallyColors.deepBlue,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+              StreamBuilder<QuerySnapshot>(
+                stream: FirebaseFirestore.instance
+                    .collection('signJobs')
+                    .where('status', isEqualTo: 'open')
+                    .where('scheduledDateTime', isGreaterThanOrEqualTo: Timestamp.now())
+                    .limit(1)
+                    .snapshots(),
+                builder: (context, snapshot) {
+                  final hasJobs = snapshot.hasData && snapshot.data!.docs.isNotEmpty;
+
+                  return OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: ReallyColors.deepBlue.withValues(alpha: 0.05),
+                      side: const BorderSide(color: ReallyColors.deepBlue, width: 1.5),
+                      minimumSize: const Size(double.infinity, 55),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    SizedBox(width: 10),
-                    Icon(Icons.arrow_forward_ios, color: ReallyColors.deepBlue, size: 14),
-                  ],
-                ),
+                    onPressed: () {
+                      openNewScreen(context, const WranglerJobBoardScreen());
+                    },
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            const Icon(Icons.work_outline, color: ReallyColors.deepBlue),
+                            if (hasJobs)
+                              Positioned(
+                                right: -2,
+                                top: -2,
+                                child: Container(
+                                  width: 10,
+                                  height: 10,
+                                  decoration: const BoxDecoration(
+                                    color: Colors.red,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(width: 10),
+                        const Text(
+                          "Browse Open Jobs",
+                          style: TextStyle(
+                            color: ReallyColors.deepBlue,
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        const Icon(Icons.arrow_forward_ios, color: ReallyColors.deepBlue, size: 14),
+                      ],
+                    ),
+                  );
+                },
               ),
 
               const SizedBox(height: 30),
@@ -289,15 +319,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: StreamBuilder<QuerySnapshot>(
                   stream: FirebaseFirestore.instance
                       .collection('signJobs')
-                      .where('freelancerId',
+                      .where('wranglerId',
                           isEqualTo: FirebaseAuth.instance.currentUser?.uid)
                       .where('status',
                           isEqualTo: selectedIndex == 0
                               ? 'claimed'
                               : selectedIndex == 1
                                   ? 'in_progress'
-                                  : 'completed')
-                      .orderBy('createdAt', descending: true)
+                                  : 'Completed')
+                      .orderBy('claimedAt', descending: true)
                       .snapshots(),
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
@@ -357,8 +387,8 @@ class _HomeScreenState extends State<HomeScreen> {
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance
           .collection('signJobs')
-          .where('freelancerId', isEqualTo: user.uid)
-          .where('status', isEqualTo: 'completed')
+          .where('wranglerId', isEqualTo: user.uid)
+          .where('status', isEqualTo: 'Completed')
           .snapshots(),
       builder: (context, snapshot) {
         double totalRevenue = 0.0;

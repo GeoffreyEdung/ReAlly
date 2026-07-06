@@ -10,7 +10,6 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:really/components/constants/user_type.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/utils/functions.dart';
-import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/sanitizer.dart';
 
 class ComplianceScreen extends StatefulWidget {

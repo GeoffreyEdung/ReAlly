@@ -10,8 +10,8 @@ class BillingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final String currentUserId = FirebaseAuth.instance.currentUser?.uid ?? "";
     final Stream<QuerySnapshot> bookingsStream = FirebaseFirestore.instance
-        .collection('bookings')
-        .where('freelancerId', isEqualTo: currentUserId)
+        .collection('signJobs')
+        .where('wranglerId', isEqualTo: currentUserId)
         .where('status', isEqualTo: 'Completed')
         .snapshots();
 
@@ -28,9 +28,7 @@ class BillingsScreen extends StatelessWidget {
         double totalEarnings = 0;
         for (var doc in docs) {
           final data = doc.data() as Map<String, dynamic>;
-          // Prefer payoutAmount if available, fallback to servicePrice
-          totalEarnings += toDouble(
-              data['payoutAmount'] ?? data['payout'] ?? data['servicePrice']);
+          totalEarnings += toDouble(data['wranglerPayout']);
         }
 
         return Scaffold(
@@ -131,10 +129,8 @@ class BillingsScreen extends StatelessWidget {
                                       DateTime.now();
                               final String formattedDate =
                                   "${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}/${date.year}";
-                              final double amount = toDouble(
-                                  data['payoutAmount'] ??
-                                      data['payout'] ??
-                                      data['servicePrice']);
+                              final double amount = toDouble(data['wranglerPayout']);
+                              final String address = data['address'] ?? data['serviceAddress'] ?? 'Sign Job';
 
                               return Container(
                                 margin: const EdgeInsets.only(bottom: 10),
@@ -162,19 +158,36 @@ class BillingsScreen extends StatelessWidget {
                                   ],
                                 ),
                                 child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text(
-                                      formattedDate,
-                                      style: const TextStyle(
-                                        fontSize: 14,
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            address,
+                                            style: const TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            formattedDate,
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                     Text(
                                       "\$${amount.toStringAsFixed(2)}",
                                       style: const TextStyle(
-                                        fontSize: 14,
+                                        fontSize: 16,
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),

@@ -52,11 +52,12 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
               ? DateFormat('EEE, MMM d • h:mm a').format(scheduledDateTime)
               : 'Date TBD';
 
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
-            child: Column(
-              children: [
-                Container(
+          return SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
+              child: Column(
+                children: [
+                  Container(
                   width: double.infinity,
                   padding:
                       const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
@@ -212,8 +213,8 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                           .doc(widget.bookingId)
                           .update({
                         'status': 'open',
-                        'freelancerId': null,
-                        'wranglerName': null,
+                        'wranglerId': '',
+                        'wranglerName': '',
                         'claimedAt': null,
                       });
 
@@ -241,7 +242,7 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                     })
               ],
             ),
-          );
+          ));
         },
       ),
     );

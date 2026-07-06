@@ -105,7 +105,11 @@ const UpdateProfileSchema = z.object({
 }).strict();
 
 const JoinWaitlistSchema = z.object({
+  fullName: z.string().min(2).max(100),
   email: z.string().email().max(100),
+  phone: z.string().max(20).optional(),
+  address: z.string().max(200).optional(),
+  driversLicense: z.string().max(50).optional(),
   role: z.enum(["ally", "signWrangler"]),
 }).strict();
 
@@ -196,7 +200,11 @@ export const updateProfile = securedCallable(UpdateProfileSchema, async (data, c
 
 export const joinWaitlist = publicCallable(JoinWaitlistSchema, async (data, context) => {
   await admin.firestore().collection("waitlist").add({
+    fullName: data.fullName,
     email: data.email.toLowerCase(),
+    phone: data.phone || null,
+    address: data.address || null,
+    driversLicense: data.driversLicense || null,
     userType: data.role,
     requestedAt: admin.firestore.FieldValue.serverTimestamp(),
     status: "pending",
@@ -204,6 +212,65 @@ export const joinWaitlist = publicCallable(JoinWaitlistSchema, async (data, cont
   });
   return { success: true };
 }, { windowMs: 3600000, maxCalls: 3 });
+
+const UpdateWaitlistStatusSchema = z.object({
+  waitlistId: z.string(),
+  status: z.enum(["accepted", "declined", "pending"]),
+}).strict();
+
+export const updateWaitlistStatus = securedCallable(UpdateWaitlistStatusSchema, async (data, context) => {
+  const adminDoc = await admin.firestore().collection("users").doc(context.auth!.uid).get();
+  if (adminDoc.data()?.userType !== "admin") {
+    throw new functions.https.HttpsError("permission-denied", "Access denied.");
+  }
+
+  const waitlistRef = admin.firestore().collection("waitlist").doc(data.waitlistId);
+  const doc = await waitlistRef.get();
+  if (!doc.exists) throw new functions.https.HttpsError("not-found", "Waitlist entry not found");
+
+  const updates: any = { status: data.status, updatedAt: admin.firestore.FieldValue.serverTimestamp() };
+
+  // Generate invite code if accepted
+  if (data.status === "accepted") {
+    const inviteCode = Math.random().toString(36).substring(2, 8).toUpperCase(); // e.g. A4X9B2
+    const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000); // 48 hours
+    
+    // Store invite code in a separate collection for easy validation
+    await admin.firestore().collection("inviteCodes").doc(inviteCode).set({
+      email: doc.data()?.email,
+      role: doc.data()?.userType,
+      expiresAt: admin.firestore.Timestamp.fromDate(expiresAt),
+      used: false,
+      waitlistId: data.waitlistId,
+      createdAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    updates.inviteCode = inviteCode;
+    updates.inviteExpiresAt = admin.firestore.Timestamp.fromDate(expiresAt);
+  }
+
+  await waitlistRef.update(updates);
+  return { success: true };
+});
+
+const ValidateInviteCodeSchema = z.object({
+  code: z.string(),
+}).strict();
+
+export const validateInviteCode = publicCallable(ValidateInviteCodeSchema, async (data, context) => {
+  const codeDoc = await admin.firestore().collection("inviteCodes").doc(data.code.toUpperCase()).get();
+  if (!codeDoc.exists) {
+    return { valid: false, message: "Invalid invite code" };
+  }
+  const codeData = codeDoc.data()!;
+  if (codeData.used) {
+    return { valid: false, message: "Invite code already used" };
+  }
+  if (codeData.expiresAt.toDate() < new Date()) {
+    return { valid: false, message: "Invite code expired" };
+  }
+  return { valid: true, role: codeData.role, email: codeData.email };
+});
 
 export const createStripeCustomer = functions.runWith({ secrets: ["STRIPE_SECRET_KEY"] }).auth.user().onCreate(async (user) => {
   try {
@@ -510,3 +577,67 @@ export const sendNotifyOnNewSignJob = functions.firestore
       console.error("Sign job push notification error:", err);
     }
   });
+
+// ─────────────────────────────────────────────────────────────
+//  SCHEDULED CRON JOBS
+// ─────────────────────────────────────────────────────────────
+
+export const deleteInactiveUsers = functions.pubsub.schedule("every 24 hours").onRun(async (context) => {
+  const now = Date.now();
+  const ninetyDaysMs = 90 * 24 * 60 * 60 * 1000;
+  const cutoffTime = now - ninetyDaysMs;
+
+  const usersSnapshot = await admin.firestore().collection("users")
+    .where("userType", "in", ["ally", "signWrangler"])
+    .get();
+
+  for (const doc of usersSnapshot.docs) {
+    const uid = doc.id;
+    const userData = doc.data();
+
+    let lastJobDateMs = 0;
+
+    try {
+      if (userData.userType === "ally") {
+        const allyBookings = await admin.firestore().collection("bookings")
+          .where("freelancerId", "==", uid)
+          .where("status", "==", "Completed")
+          .orderBy("serviceDateTime", "desc")
+          .limit(1)
+          .get();
+        if (!allyBookings.empty) {
+          lastJobDateMs = allyBookings.docs[0].data().serviceDateTime?.toMillis() || 0;
+        }
+      } else {
+        const wranglerJobs = await admin.firestore().collection("signJobs")
+          .where("wranglerId", "==", uid)
+          .where("status", "==", "Completed")
+          .orderBy("scheduledDateTime", "desc")
+          .limit(1)
+          .get();
+        if (!wranglerJobs.empty) {
+          lastJobDateMs = wranglerJobs.docs[0].data().scheduledDateTime?.toMillis() || 0;
+        }
+      }
+
+      const userRecord = await admin.auth().getUser(uid);
+      const creationTime = new Date(userRecord.metadata.creationTime).getTime();
+      
+      let isInactive = false;
+      if (lastJobDateMs > 0) {
+        if (lastJobDateMs < cutoffTime) isInactive = true;
+      } else {
+        if (creationTime < cutoffTime) isInactive = true;
+      }
+
+      if (isInactive) {
+        console.log(`Deleting inactive user: ${uid} (${userData.userType})`);
+        await admin.auth().deleteUser(uid);
+        await doc.ref.delete();
+      }
+    } catch (e: any) {
+      console.error(`Skipping user ${uid}: ${e.message}`);
+    }
+  }
+});
+

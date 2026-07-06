@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -276,9 +275,7 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
               spacing: 10,
               runSpacing: 10,
               children: [
-                ...portfolioURLs.asMap().entries.map((entry) {
-                  final int i = entry.key;
-                  final String url = entry.value;
+                ...portfolioURLs.map((url) {
                   return ClipRRect(
                       borderRadius: BorderRadius.circular(6),
                       child: Image.network(
