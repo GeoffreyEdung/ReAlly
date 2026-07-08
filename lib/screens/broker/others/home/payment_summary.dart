@@ -188,44 +188,79 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
         customFeePercentage: customFeePercentage,
       );
 
-      // 6. CREATE BOOKING (ALWAYS)
-      final bookingRef = await firestore.collection("bookings").add(Sanitizer.sanitizeMap({
-        "agentId": user.uid,
-        "agentName": provider.userName,
-        "freelancerType": provider.freelancerType,
-        "freelancerId": provider.freelancerId,
-        "propertyId": provider.propertyId, // empty string if no property flow
-        "status":
-            "Awaiting Approval", // Or "Confirmed" since paid? user said "Awaiting Approval" in old code, but usually paid = confirmed. Keeping logic simple for now.
-        "paymentStatus": "Paid", // Add this to track payment
-        "stripePaymentIntent": paymentResult.paymentIntentId,
-        "serviceDateTime": fullDateTime,
-        "serviceAddress": provider.serviceAddress,
-        "serviceTitle": provider.serviceTitle,
-        "serviceDescription": provider.serviceDescription,
-        "brokerageName": brokerageName, // Embed for Ally visibility
-        "brokerLicense": brokerLicense, // Embed for accountability
-        "servicePrice": provider.servicePrice,
-        "payoutAmount": payoutAmount,
-        "isMyAlly": provider.isMyAlly,
-        "needsSignService": provider.needsSignService,
-        "createdAt": FieldValue.serverTimestamp(),
-        "lastMessage": "Payment confirmed. Booking initiated.",
-        "lastMessageTime": FieldValue.serverTimestamp(),
-        "lastMessageSenderId": "system",
-        "isRead": true,
-      }));
+      // 6. CREATE BOOKING — route to correct collection based on freelancer type
+      // Sign Wranglers use 'signJobs'; all other freelancers use 'bookings'.
+      final bool isSignWrangler = provider.freelancerType == 'signWrangler';
+      final String targetCollection = isSignWrangler ? 'signJobs' : 'bookings';
+
+      late DocumentReference bookingRef;
+
+      if (isSignWrangler) {
+        // Direct broker → Wrangler booking: pre-assign wranglerId so the job
+        // shows up in the Wrangler's Pending tab under 'pending_acceptance'.
+        bookingRef = await firestore.collection(targetCollection).add(Sanitizer.sanitizeMap({
+          "brokerId": user.uid,
+          "brokerName": provider.userName,
+          "brokerageName": brokerageName,
+          "wranglerId": provider.freelancerId,
+          "wranglerName": provider.serviceTitle, // display name stored in serviceTitle
+          "jobType": provider.serviceTitle,
+          "address": provider.serviceAddress,
+          "notes": provider.serviceDescription,
+          "scheduledDateTime": fullDateTime,
+          "charge": provider.servicePrice,
+          "wranglerPayout": payoutAmount,
+          "status": "pending_acceptance", // Wrangler must accept or reject
+          "paymentStatus": "Paid",
+          "stripePaymentIntent": paymentResult.paymentIntentId,
+          "createdAt": FieldValue.serverTimestamp(),
+          "lastMessage": "Payment confirmed. Awaiting wrangler acceptance.",
+          "lastMessageTime": FieldValue.serverTimestamp(),
+          "lastMessageSenderId": "system",
+          "isRead": false,
+        }));
+      } else {
+        // Standard booking for Ally / photographer
+        bookingRef = await firestore.collection(targetCollection).add(Sanitizer.sanitizeMap({
+          "agentId": user.uid,
+          "agentName": provider.userName,
+          "freelancerType": provider.freelancerType,
+          "freelancerId": provider.freelancerId,
+          "propertyId": provider.propertyId,
+          "status": "Awaiting Approval",
+          "paymentStatus": "Paid",
+          "stripePaymentIntent": paymentResult.paymentIntentId,
+          "serviceDateTime": fullDateTime,
+          "serviceAddress": provider.serviceAddress,
+          "serviceTitle": provider.serviceTitle,
+          "serviceDescription": provider.serviceDescription,
+          "brokerageName": brokerageName,
+          "brokerLicense": brokerLicense,
+          "servicePrice": provider.servicePrice,
+          "payoutAmount": payoutAmount,
+          "isMyAlly": provider.isMyAlly,
+          "needsSignService": provider.needsSignService,
+          "createdAt": FieldValue.serverTimestamp(),
+          "lastMessage": "Payment confirmed. Booking initiated.",
+          "lastMessageTime": FieldValue.serverTimestamp(),
+          "lastMessageSenderId": "system",
+          "isRead": true,
+        }));
+      }
 
       provider.setBookingId(bookingRef.id);
 
-      // 6. NOTIFY FREELANCER
+      // 7. NOTIFY FREELANCER
       if (provider.freelancerId.isNotEmpty) {
         await sendNotification(
           userId: provider.freelancerId,
-          title: "New Job Request",
-          message:
-              "You have a new request for ${provider.serviceTitle} at ${provider.serviceAddress}",
-          type: "job_request",
+          title: isSignWrangler
+              ? "📋 New Direct Sign Job — Action Required"
+              : "New Job Request",
+          message: isSignWrangler
+              ? "A broker has directly requested your services at ${provider.serviceAddress}. Please accept or reject."
+              : "You have a new request for ${provider.serviceTitle} at ${provider.serviceAddress}",
+          type: isSignWrangler ? "sign_direct_booking" : "job_request",
           bookingId: bookingRef.id,
         );
       }

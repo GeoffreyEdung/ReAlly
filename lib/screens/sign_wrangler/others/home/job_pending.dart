@@ -171,7 +171,79 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                       ),
                     ),
                   ),
-                ActionButton(
+
+                // Show different actions based on job status
+                if (data['status'] == 'pending_acceptance') ...[
+                  // DIRECT BOOKING — Wrangler must Accept or Reject
+                  ActionButton(
+                    title: "Accept Job",
+                    onPressed: () async {
+                      await FirebaseFirestore.instance
+                          .collection('signJobs')
+                          .doc(widget.bookingId)
+                          .update({
+                        'status': 'claimed',
+                        'claimedAt': FieldValue.serverTimestamp(),
+                      });
+
+                      if (data['brokerId'] != null) {
+                        await sendNotification(
+                          userId: data['brokerId'],
+                          title: '✅ Wrangler Accepted Your Booking',
+                          message:
+                              'Your sign job at ${data['address']} has been accepted.',
+                          type: 'sign_accepted',
+                          bookingId: widget.bookingId,
+                        );
+                      }
+
+                      if (context.mounted) {
+                        showSuccessDialog(
+                          context: context,
+                          successMessage: 'Job accepted! You can now message the broker.',
+                          onTap: () {
+                            openSignWranglerBottomTabsScreen(context);
+                          },
+                        );
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  ActionButton(
+                    title: 'Reject Job',
+                    buttonColor: Colors.transparent,
+                    buttonTextColor: Colors.red,
+                    onPressed: () async {
+                      await FirebaseFirestore.instance
+                          .collection('signJobs')
+                          .doc(widget.bookingId)
+                          .update({'status': 'Rejected'});
+
+                      if (data['brokerId'] != null) {
+                        await sendNotification(
+                          userId: data['brokerId'],
+                          title: '❌ Wrangler Rejected Your Booking',
+                          message:
+                              'The wrangler rejected the sign job at ${data['address']}. Please book another wrangler.',
+                          type: 'sign_rejected',
+                          bookingId: widget.bookingId,
+                        );
+                      }
+
+                      if (context.mounted) {
+                        showSuccessDialog(
+                          context: context,
+                          successMessage: 'Job rejected. The broker has been notified.',
+                          onTap: () {
+                            openSignWranglerBottomTabsScreen(context);
+                          },
+                        );
+                      }
+                    },
+                  ),
+                ] else ...[
+                  // OPEN POOL JOB (claimed) — Wrangler starts or releases
+                  ActionButton(
                     title: "Start Job",
                     onPressed: () async {
                       await FirebaseFirestore.instance
@@ -179,7 +251,6 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                           .doc(widget.bookingId)
                           .update({'status': 'in_progress'});
 
-                      // NOTIFY BROKER
                       if (data['brokerId'] != null) {
                         await sendNotification(
                           userId: data['brokerId'],
@@ -193,21 +264,21 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
 
                       if (context.mounted) {
                         showSuccessDialog(
-                            context: context,
-                            successMessage:
-                                'Job started! Mark it complete when done.',
-                            onTap: () {
-                              openSignWranglerBottomTabsScreen(context);
-                            });
+                          context: context,
+                          successMessage: 'Job started! Mark it complete when done.',
+                          onTap: () {
+                            openSignWranglerBottomTabsScreen(context);
+                          },
+                        );
                       }
-                    }),
-                const SizedBox(height: 10),
-                ActionButton(
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  ActionButton(
                     title: 'Release Job',
                     buttonColor: Colors.transparent,
                     buttonTextColor: ReallyColors.deepBlue,
                     onPressed: () async {
-                      // Release the job back to open pool
                       await FirebaseFirestore.instance
                           .collection('signJobs')
                           .doc(widget.bookingId)
@@ -218,7 +289,6 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                         'claimedAt': null,
                       });
 
-                      // NOTIFY BROKER
                       if (data['brokerId'] != null) {
                         await sendNotification(
                           userId: data['brokerId'],
@@ -232,14 +302,16 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
 
                       if (context.mounted) {
                         showSuccessDialog(
-                            context: context,
-                            successMessage:
-                                'Job released back to the job board.',
-                            onTap: () {
-                              openSignWranglerBottomTabsScreen(context);
-                            });
+                          context: context,
+                          successMessage: 'Job released back to the job board.',
+                          onTap: () {
+                            openSignWranglerBottomTabsScreen(context);
+                          },
+                        );
                       }
-                    })
+                    },
+                  ),
+                ],
               ],
             ),
           ));

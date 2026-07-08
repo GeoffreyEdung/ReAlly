@@ -316,60 +316,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 30),
               Expanded(
-                child: StreamBuilder<QuerySnapshot>(
-                  stream: FirebaseFirestore.instance
-                      .collection('signJobs')
-                      .where('wranglerId',
-                          isEqualTo: FirebaseAuth.instance.currentUser?.uid)
-                      .where('status',
-                          isEqualTo: selectedIndex == 0
-                              ? 'claimed'
-                              : selectedIndex == 1
-                                  ? 'in_progress'
-                                  : 'Completed')
-                      .orderBy('claimedAt', descending: true)
-                      .snapshots(),
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-
-                    final docs = snapshot.data?.docs ?? [];
-
-                    if (docs.isEmpty) {
-                      return const Center(
-                        child: Text(
-                          "No jobs available",
-                          style: TextStyle(fontSize: 16, color: Colors.grey),
-                        ),
-                      );
-                    }
-
-                    return ListView.builder(
-                      itemCount: docs.length,
-                      itemBuilder: (context, index) {
-                        final data = docs[index].data() as Map<String, dynamic>;
-                        return FreelancerItemCard(
-                          type: data['jobType'] ?? "Sign Job",
-                          address: data['address'] ?? "No Address",
-                          price:
-                              "\$${(data['wranglerPayout'] ?? 0).toStringAsFixed(2)}",
-                          status: data['status'] ?? "Unknown",
-                          onTap: () {
-                            final bookingId = docs[index].id;
-                            if (selectedIndex == 0) {
-                              openNewScreen(context,
-                                  JobPendingScreen(bookingId: bookingId));
-                            } else if (selectedIndex == 1) {
-                              openNewScreen(context,
-                                  JobInProgressScreen(bookingId: bookingId));
-                            }
-                          },
-                        );
-                      },
-                    );
-                  },
-                ),
+                child: _buildJobsTab(),
               ),
               const SizedBox(height: 10),
               const AdBanner(),
@@ -377,6 +324,94 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  /// Builds the jobs tab content. Queries WITHOUT .orderBy() to avoid
+  /// requiring a composite Firestore index. Sorting is done locally.
+  /// Also catches both 'claimed' (open pool) and 'pending_acceptance' 
+  /// (direct bookings from a broker) in the Pending tab.
+  Widget _buildJobsTab() {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+
+    // Determine statuses to query based on selected tab.
+    // Pending tab shows both 'claimed' (from open pool) and
+    // 'pending_acceptance' (direct broker → wrangler booking).
+    final List<String> statuses;
+    if (selectedIndex == 0) {
+      statuses = ['claimed', 'pending_acceptance'];
+    } else if (selectedIndex == 1) {
+      statuses = ['in_progress'];
+    } else {
+      statuses = ['Completed'];
+    }
+
+    // Firestore 'whereIn' lets us query multiple statuses without a
+    // composite index since we're not using .orderBy().
+    return StreamBuilder<QuerySnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('signJobs')
+          .where('wranglerId', isEqualTo: uid)
+          .where('status', whereIn: statuses)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        if (snapshot.hasError) {
+          return Center(
+            child: Text(
+              "Error loading jobs",
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          );
+        }
+
+        final docs = snapshot.data?.docs ?? [];
+
+        if (docs.isEmpty) {
+          return const Center(
+            child: Text(
+              "No jobs available",
+              style: TextStyle(fontSize: 16, color: Colors.grey),
+            ),
+          );
+        }
+
+        // Sort locally by scheduledDateTime descending — most recent first.
+        docs.sort((a, b) {
+          final aData = a.data() as Map<String, dynamic>;
+          final bData = b.data() as Map<String, dynamic>;
+          final aTs = (aData['scheduledDateTime'] ?? aData['claimedAt']) as Timestamp?;
+          final bTs = (bData['scheduledDateTime'] ?? bData['claimedAt']) as Timestamp?;
+          if (aTs == null && bTs == null) return 0;
+          if (aTs == null) return 1;
+          if (bTs == null) return -1;
+          return bTs.compareTo(aTs);
+        });
+
+        return ListView.builder(
+          itemCount: docs.length,
+          itemBuilder: (context, index) {
+            final data = docs[index].data() as Map<String, dynamic>;
+            return FreelancerItemCard(
+              type: data['jobType'] ?? "Sign Job",
+              address: data['address'] ?? "No Address",
+              price: "\$${(data['wranglerPayout'] ?? 0).toStringAsFixed(2)}",
+              status: data['status'] ?? "Unknown",
+              onTap: () {
+                final bookingId = docs[index].id;
+                if (selectedIndex == 0) {
+                  openNewScreen(context, JobPendingScreen(bookingId: bookingId));
+                } else if (selectedIndex == 1) {
+                  openNewScreen(context, JobInProgressScreen(bookingId: bookingId));
+                }
+              },
+            );
+          },
+        );
+      },
     );
   }
 
