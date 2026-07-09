@@ -1,11 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:really/components/secondary/for-broker/bookings_card.dart';
 import 'package:really/screens/sign_wrangler/others/home/job_in_progress.dart';
 import 'package:really/screens/sign_wrangler/others/home/job_pending.dart';
+import 'package:really/utils/availability_service.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
 
@@ -18,19 +20,42 @@ class WranglerCalendarScreen extends StatefulWidget {
 
 class _WranglerCalendarScreenState extends State<WranglerCalendarScreen> {
   final FirebaseFirestore firestore = FirebaseFirestore.instance;
+  final AvailabilityService _availabilityService = AvailabilityService();
+  final String? _uid = FirebaseAuth.instance.currentUser?.uid;
+  List<String> _blockedDates = [];
 
   // Calendar state
   CalendarFormat _calendarFormat = CalendarFormat.month;
   DateTime _focusedDay = DateTime.now();
   DateTime? _selectedDay;
 
-  // View toggle
-  bool _isCalendarView = false;
+  // View toggle: 0=list, 1=calendar jobs, 2=availability
+  int _viewMode = 0;
 
   @override
   void initState() {
     super.initState();
     _selectedDay = _focusedDay;
+    _loadBlockedDates();
+  }
+
+  void _loadBlockedDates() {
+    if (_uid == null) return;
+    _availabilityService.getBlockedDates(_uid).listen((dates) {
+      if (mounted) setState(() => _blockedDates = dates);
+    });
+  }
+
+  Future<void> _toggleDay(DateTime day) async {
+    if (_uid == null) return;
+    try {
+      await _availabilityService.toggleAvailability(_uid, day);
+      final dayStr = _availabilityService.normalizeDay(day);
+      final wasBlocked = _blockedDates.contains(dayStr);
+      EasyLoading.showSuccess(wasBlocked ? 'Marked as Available' : 'Marked as Unavailable');
+    } catch (e) {
+      EasyLoading.showError('Failed to update availability');
+    }
   }
 
   // Get bookings for a specific day
@@ -90,13 +115,18 @@ class _WranglerCalendarScreenState extends State<WranglerCalendarScreen> {
                       children: [
                         _buildToggleButton(
                           icon: Icons.list,
-                          isSelected: !_isCalendarView,
-                          onTap: () => setState(() => _isCalendarView = false),
+                          isSelected: _viewMode == 0,
+                          onTap: () => setState(() => _viewMode = 0),
                         ),
                         _buildToggleButton(
                           icon: Icons.calendar_month,
-                          isSelected: _isCalendarView,
-                          onTap: () => setState(() => _isCalendarView = true),
+                          isSelected: _viewMode == 1,
+                          onTap: () => setState(() => _viewMode = 1),
+                        ),
+                        _buildToggleButton(
+                          icon: Icons.event_busy_outlined,
+                          isSelected: _viewMode == 2,
+                          onTap: () => setState(() => _viewMode = 2),
                         ),
                       ],
                     ),
@@ -124,8 +154,10 @@ class _WranglerCalendarScreenState extends State<WranglerCalendarScreen> {
 
                     final allBookings = snapshot.data!.docs;
 
-                    if (_isCalendarView) {
+                    if (_viewMode == 1) {
                       return _buildCalendarView(allBookings);
+                    } else if (_viewMode == 2) {
+                      return _buildAvailabilityCalendar();
                     } else {
                       return _buildListView(allBookings);
                     }
@@ -259,6 +291,103 @@ class _WranglerCalendarScreenState extends State<WranglerCalendarScreen> {
       itemBuilder: (context, index) {
         return _buildBookingCard(allBookings[index]);
       },
+    );
+  }
+
+  Widget _buildAvailabilityCalendar() {
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          margin: const EdgeInsets.only(bottom: 12),
+          decoration: BoxDecoration(
+            color: ReallyColors.primaryOrange.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: ReallyColors.primaryOrange.withValues(alpha: 0.3)),
+          ),
+          child: const Row(
+            children: [
+              Icon(Icons.info_outline, color: ReallyColors.primaryOrange, size: 18),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Tap a date to mark yourself as unavailable. Orange dates are blocked and won\'t be offered jobs.',
+                  style: TextStyle(fontSize: 12, color: ReallyColors.deepBlue, fontWeight: FontWeight.w500),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: Container(
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: TableCalendar(
+              firstDay: DateTime.now().subtract(const Duration(days: 1)),
+              lastDay: DateTime.utc(2030, 12, 31),
+              focusedDay: _focusedDay,
+              selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
+              onDaySelected: (selectedDay, focusedDay) async {
+                setState(() {
+                  _selectedDay = selectedDay;
+                  _focusedDay = focusedDay;
+                });
+                await _toggleDay(selectedDay);
+              },
+              onPageChanged: (focusedDay) {
+                _focusedDay = focusedDay;
+              },
+              calendarBuilders: CalendarBuilders(
+                defaultBuilder: (ctx, day, focusedDay) {
+                  final dayStr = _availabilityService.normalizeDay(day);
+                  final isBlocked = _blockedDates.contains(dayStr);
+                  if (isBlocked) {
+                    return Container(
+                      margin: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: ReallyColors.primaryOrange.withValues(alpha: 0.25),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: ReallyColors.primaryOrange, width: 1),
+                      ),
+                      child: Center(
+                        child: Text(
+                          '${day.day}',
+                          style: const TextStyle(color: ReallyColors.primaryOrange, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    );
+                  }
+                  return null;
+                },
+              ),
+              calendarStyle: CalendarStyle(
+                todayDecoration: BoxDecoration(
+                  color: ReallyColors.deepBlue.withValues(alpha: 0.3),
+                  shape: BoxShape.circle,
+                ),
+                selectedDecoration: const BoxDecoration(
+                  color: ReallyColors.deepBlue,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              headerStyle: const HeaderStyle(
+                formatButtonVisible: false,
+                titleCentered: true,
+              ),
+            ),
+          ),
+        ),
+        if (_blockedDates.isNotEmpty) ...
+          [
+            const SizedBox(height: 12),
+            Text(
+              'Blocked days: ${_blockedDates.length}',
+              style: const TextStyle(fontSize: 12, color: ReallyColors.semiTransparent2),
+            ),
+          ],
+      ],
     );
   }
 

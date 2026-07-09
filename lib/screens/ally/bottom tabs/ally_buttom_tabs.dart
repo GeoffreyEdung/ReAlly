@@ -1,5 +1,7 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:really/components/primary/badge_icon.dart';
 import 'package:really/screens/ally/bottom%20tabs/billings.dart';
 import 'package:really/screens/ally/bottom%20tabs/home.dart';
 import 'package:really/screens/ally/bottom%20tabs/settings.dart';
@@ -15,6 +17,7 @@ class AllyBottomTabsScreen extends StatefulWidget {
 class _AllyBottomTabsScreenState extends State<AllyBottomTabsScreen> {
   int currentIndex = 0;
   late final List<Widget> screens;
+
   @override
   void initState() {
     super.initState();
@@ -26,38 +29,38 @@ class _AllyBottomTabsScreenState extends State<AllyBottomTabsScreen> {
     ];
   }
 
+  Color _iconColor(int index) => currentIndex == index
+      ? ReallyColors.deepBlue2
+      : Theme.of(context).iconTheme.color!;
+
   BottomNavigationBarItem buildNavItem({
     String? assetPath,
     IconData? iconData,
+    Widget? badgeWidget,
     required String label,
     required int index,
   }) {
-    return BottomNavigationBarItem(
-      icon: assetPath != null
-          ? SvgPicture.asset(
-              assetPath,
-              height: 30,
-              width: 30,
-              colorFilter: ColorFilter.mode(
-                currentIndex == index
-                    ? ReallyColors.deepBlue2
-                    : Theme.of(context).iconTheme.color!,
-                BlendMode.srcIn,
-              ),
-            )
-          : Icon(
-              iconData,
-              size: 30,
-              color: currentIndex == index
-                  ? ReallyColors.deepBlue2
-                  : Theme.of(context).iconTheme.color!,
-            ),
-      label: label,
-    );
+    Widget iconWidget;
+    if (badgeWidget != null) {
+      iconWidget = badgeWidget;
+    } else if (assetPath != null) {
+      iconWidget = SvgPicture.asset(
+        assetPath,
+        height: 30,
+        width: 30,
+        colorFilter: ColorFilter.mode(_iconColor(index), BlendMode.srcIn),
+      );
+    } else {
+      iconWidget = Icon(iconData, size: 30, color: _iconColor(index));
+    }
+
+    return BottomNavigationBarItem(icon: iconWidget, label: label);
   }
 
   @override
   Widget build(BuildContext context) {
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+
     return Scaffold(
       body: IndexedStack(
         index: currentIndex,
@@ -89,7 +92,14 @@ class _AllyBottomTabsScreenState extends State<AllyBottomTabsScreen> {
           },
           items: [
             buildNavItem(
-              iconData: Icons.home_outlined,
+              badgeWidget: BadgeIcon(
+                collection: 'bookings',
+                field: 'freelancerId',
+                filterValue: uid,
+                statusValues: const ['Awaiting Approval'],
+                icon: Icons.home_outlined,
+                color: _iconColor(0),
+              ),
               label: 'Home',
               index: 0,
             ),

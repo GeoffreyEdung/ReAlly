@@ -74,7 +74,7 @@ class RejectReasonScreen extends StatelessWidget {
                     title: "Resubmit",
                     onPressed: () {
                       context.read<AppProvider>().setBookingId(bookingId);
-                      openNewScreen(context, const UploadImageScreen());
+                      openNewScreen(context, UploadImageScreen(bookingId: bookingId));
                     })
               ],
             ),

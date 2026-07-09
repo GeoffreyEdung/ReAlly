@@ -171,10 +171,9 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                       ),
                     ),
                   ),
-
-                // Show different actions based on job status
+                // Show different buttons based on how the job arrived
                 if (data['status'] == 'pending_acceptance') ...[
-                  // DIRECT BOOKING — Wrangler must Accept or Reject
+                  // DIRECTLY BOOKED: show Accept / Reject
                   ActionButton(
                     title: "Accept Job",
                     onPressed: () async {
@@ -189,7 +188,7 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                       if (data['brokerId'] != null) {
                         await sendNotification(
                           userId: data['brokerId'],
-                          title: '✅ Wrangler Accepted Your Booking',
+                          title: '✅ Wrangler Accepted Your Job',
                           message:
                               'Your sign job at ${data['address']} has been accepted.',
                           type: 'sign_accepted',
@@ -199,12 +198,11 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
 
                       if (context.mounted) {
                         showSuccessDialog(
-                          context: context,
-                          successMessage: 'Job accepted! You can now message the broker.',
-                          onTap: () {
-                            openSignWranglerBottomTabsScreen(context);
-                          },
-                        );
+                            context: context,
+                            successMessage: 'Job accepted! You will find it in your Pending tab.',
+                            onTap: () {
+                              openSignWranglerBottomTabsScreen(context);
+                            });
                       }
                     },
                   ),
@@ -222,9 +220,9 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                       if (data['brokerId'] != null) {
                         await sendNotification(
                           userId: data['brokerId'],
-                          title: '❌ Wrangler Rejected Your Booking',
+                          title: '❌ Wrangler Rejected Your Job',
                           message:
-                              'The wrangler rejected the sign job at ${data['address']}. Please book another wrangler.',
+                              'The wrangler has declined the sign job at ${data['address']}. Please find another wrangler.',
                           type: 'sign_rejected',
                           bookingId: widget.bookingId,
                         );
@@ -232,17 +230,16 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
 
                       if (context.mounted) {
                         showSuccessDialog(
-                          context: context,
-                          successMessage: 'Job rejected. The broker has been notified.',
-                          onTap: () {
-                            openSignWranglerBottomTabsScreen(context);
-                          },
-                        );
+                            context: context,
+                            successMessage: 'Job declined. The broker has been notified.',
+                            onTap: () {
+                              openSignWranglerBottomTabsScreen(context);
+                            });
                       }
                     },
                   ),
                 ] else ...[
-                  // OPEN POOL JOB (claimed) — Wrangler starts or releases
+                  // CLAIMED FROM OPEN POOL: show Start Job / Release Job
                   ActionButton(
                     title: "Start Job",
                     onPressed: () async {
@@ -264,12 +261,11 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
 
                       if (context.mounted) {
                         showSuccessDialog(
-                          context: context,
-                          successMessage: 'Job started! Mark it complete when done.',
-                          onTap: () {
-                            openSignWranglerBottomTabsScreen(context);
-                          },
-                        );
+                            context: context,
+                            successMessage: 'Job started! Mark it complete when done.',
+                            onTap: () {
+                              openSignWranglerBottomTabsScreen(context);
+                            });
                       }
                     },
                   ),
@@ -302,19 +298,19 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
 
                       if (context.mounted) {
                         showSuccessDialog(
-                          context: context,
-                          successMessage: 'Job released back to the job board.',
-                          onTap: () {
-                            openSignWranglerBottomTabsScreen(context);
-                          },
-                        );
+                            context: context,
+                            successMessage: 'Job released back to the job board.',
+                            onTap: () {
+                              openSignWranglerBottomTabsScreen(context);
+                            });
                       }
                     },
                   ),
                 ],
               ],
+              ),
             ),
-          ));
+          );
         },
       ),
     );

@@ -256,26 +256,35 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                     final isAvail = _availabilityMap[ally['id']] ?? true;
                     if (!isAvail) return false;
 
-                    if (_searchQuery.isEmpty) return true;
+                    final searchTrimmed = _searchQuery.trim();
+                    if (searchTrimmed.isEmpty) return true;
 
                     // Search query check - name
-                    final nameMatch = ally['name'].toString().toLowerCase().contains(_searchQuery);
-                    // Search packages (e.g. 'Drone Services')
-                    final serviceMatch = (ally['packages'] as List?)?.any((pkg) => 
-                      pkg['category'].toString().toLowerCase().contains(_searchQuery)
-                    ) ?? false;
+                    final nameMatch = ally['name'].toString().toLowerCase().contains(searchTrimmed);
+                    
+                    // Search packages safely (handle both Map and String)
+                    final serviceMatch = (ally['packages'] as List?)?.any((pkg) {
+                      if (pkg is Map && pkg.containsKey('category')) {
+                        return pkg['category'].toString().toLowerCase().contains(searchTrimmed);
+                      }
+                      return pkg.toString().toLowerCase().contains(searchTrimmed);
+                    }) ?? false;
+                    
                     // Search service tags
                     final tagsMatch = (ally['serviceTags'] as List?)?.any((tag) => 
-                      tag.toString().toLowerCase().contains(_searchQuery)
+                      tag.toString().toLowerCase().contains(searchTrimmed)
                     ) ?? false;
+                    
                     // Search custom categories
                     final customMatch = (ally['customCategories'] as List?)?.any((cat) => 
-                      cat.toString().toLowerCase().contains(_searchQuery)
+                      cat.toString().toLowerCase().contains(searchTrimmed)
                     ) ?? false;
+                    
                     // Search about/bio text
-                    final aboutMatch = ally['about_lower'].toString().contains(_searchQuery);
+                    final aboutMatch = ally['about_lower'].toString().contains(searchTrimmed);
+                    
                     // Search service location
-                    final locationMatch = ally['serviceAddress'].toString().toLowerCase().contains(_searchQuery);
+                    final locationMatch = ally['serviceAddress'].toString().toLowerCase().contains(searchTrimmed);
                     
                     return nameMatch || serviceMatch || tagsMatch || customMatch || aboutMatch || locationMatch;
                   }).toList();

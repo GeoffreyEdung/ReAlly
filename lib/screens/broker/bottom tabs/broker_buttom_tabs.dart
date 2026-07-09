@@ -1,5 +1,7 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:really/components/primary/badge_icon.dart';
 import 'package:really/screens/broker/bottom%20tabs/billings.dart';
 import 'package:really/screens/broker/bottom%20tabs/booking_overview.dart';
 import 'package:really/screens/broker/bottom tabs/home.dart';
@@ -33,38 +35,38 @@ class _AgentsBottomTabsScreenState extends State<BrokerBottomTabsScreen> {
     ];
   }
 
+  Color _iconColor(int index) => currentIndex == index
+      ? ReallyColors.deepBlue2
+      : Theme.of(context).iconTheme.color!;
+
   BottomNavigationBarItem buildNavItem({
     String? assetPath,
     IconData? iconData,
+    Widget? badgeWidget,
     required String label,
     required int index,
   }) {
-    return BottomNavigationBarItem(
-      icon: assetPath != null
-          ? SvgPicture.asset(
-              assetPath,
-              height: 30,
-              width: 30,
-              colorFilter: ColorFilter.mode(
-                currentIndex == index
-                    ? ReallyColors.deepBlue2
-                    : Theme.of(context).iconTheme.color!,
-                BlendMode.srcIn,
-              ),
-            )
-          : Icon(
-              iconData,
-              size: 30,
-              color: currentIndex == index
-                  ? ReallyColors.deepBlue2
-                  : Theme.of(context).iconTheme.color!,
-            ),
-      label: label,
-    );
+    Widget iconWidget;
+    if (badgeWidget != null) {
+      iconWidget = badgeWidget;
+    } else if (assetPath != null) {
+      iconWidget = SvgPicture.asset(
+        assetPath,
+        height: 30,
+        width: 30,
+        colorFilter: ColorFilter.mode(_iconColor(index), BlendMode.srcIn),
+      );
+    } else {
+      iconWidget = Icon(iconData, size: 30, color: _iconColor(index));
+    }
+
+    return BottomNavigationBarItem(icon: iconWidget, label: label);
   }
 
   @override
   Widget build(BuildContext context) {
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+
     return Scaffold(
       body: IndexedStack(
         index: currentIndex,
@@ -101,7 +103,14 @@ class _AgentsBottomTabsScreenState extends State<BrokerBottomTabsScreen> {
               index: 0,
             ),
             buildNavItem(
-              iconData: Icons.calendar_month_outlined,
+              badgeWidget: BadgeIcon(
+                collection: 'bookings',
+                field: 'agentId',
+                filterValue: uid,
+                statusValues: const ['Pending Approval'],
+                icon: Icons.calendar_month_outlined,
+                color: _iconColor(1),
+              ),
               label: 'Bookings',
               index: 1,
             ),

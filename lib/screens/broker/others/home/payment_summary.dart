@@ -188,40 +188,40 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
         customFeePercentage: customFeePercentage,
       );
 
-      // 6. CREATE BOOKING — route to correct collection based on freelancer type
-      // Sign Wranglers use 'signJobs'; all other freelancers use 'bookings'.
-      final bool isSignWrangler = provider.freelancerType == 'signWrangler';
-      final String targetCollection = isSignWrangler ? 'signJobs' : 'bookings';
+      // 6. CREATE BOOKING — routes to signJobs if booking a Sign Wrangler directly
+      String bookingId;
+      final bool isDirectWranglerBooking = provider.freelancerType == 'signWrangler';
 
-      late DocumentReference bookingRef;
-
-      if (isSignWrangler) {
-        // Direct broker → Wrangler booking: pre-assign wranglerId so the job
-        // shows up in the Wrangler's Pending tab under 'pending_acceptance'.
-        bookingRef = await firestore.collection(targetCollection).add(Sanitizer.sanitizeMap({
+      if (isDirectWranglerBooking) {
+        // Direct wrangler booking → save to signJobs so wrangler can see it
+        final double wranglerPayout = PricingCalculator.calculateWranglerPayout(isInstall: true);
+        final signJobRef = await firestore.collection("signJobs").add(Sanitizer.sanitizeMap({
           "brokerId": user.uid,
           "brokerName": provider.userName,
           "brokerageName": brokerageName,
           "wranglerId": provider.freelancerId,
-          "wranglerName": provider.serviceTitle, // display name stored in serviceTitle
+          "wranglerName": "",
           "jobType": provider.serviceTitle,
           "address": provider.serviceAddress,
           "notes": provider.serviceDescription,
           "scheduledDateTime": fullDateTime,
           "charge": provider.servicePrice,
-          "wranglerPayout": payoutAmount,
-          "status": "pending_acceptance", // Wrangler must accept or reject
+          "wranglerPayout": wranglerPayout,
+          "isInstall": true,
+          "status": "pending_acceptance", // Broker paid; wrangler must accept
           "paymentStatus": "Paid",
           "stripePaymentIntent": paymentResult.paymentIntentId,
+          "propertyId": provider.propertyId,
           "createdAt": FieldValue.serverTimestamp(),
-          "lastMessage": "Payment confirmed. Awaiting wrangler acceptance.",
+          "lastMessage": "Payment confirmed. Awaiting your acceptance.",
           "lastMessageTime": FieldValue.serverTimestamp(),
           "lastMessageSenderId": "system",
           "isRead": false,
         }));
+        bookingId = signJobRef.id;
       } else {
-        // Standard booking for Ally / photographer
-        bookingRef = await firestore.collection(targetCollection).add(Sanitizer.sanitizeMap({
+        // Standard photographer / ally booking → save to bookings as before
+        final bookingRef = await firestore.collection("bookings").add(Sanitizer.sanitizeMap({
           "agentId": user.uid,
           "agentName": provider.userName,
           "freelancerType": provider.freelancerType,
@@ -246,22 +246,22 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
           "lastMessageSenderId": "system",
           "isRead": true,
         }));
+        bookingId = bookingRef.id;
       }
 
-      provider.setBookingId(bookingRef.id);
+      provider.setBookingId(bookingId);
 
       // 7. NOTIFY FREELANCER
       if (provider.freelancerId.isNotEmpty) {
         await sendNotification(
           userId: provider.freelancerId,
-          title: isSignWrangler
-              ? "📋 New Direct Sign Job — Action Required"
+          title: isDirectWranglerBooking
+              ? "📋 New Direct Job Request"
               : "New Job Request",
-          message: isSignWrangler
-              ? "A broker has directly requested your services at ${provider.serviceAddress}. Please accept or reject."
-              : "You have a new request for ${provider.serviceTitle} at ${provider.serviceAddress}",
-          type: isSignWrangler ? "sign_direct_booking" : "job_request",
-          bookingId: bookingRef.id,
+          message:
+              "You have a new request for ${provider.serviceTitle} at ${provider.serviceAddress}",
+          type: "job_request",
+          bookingId: bookingId,
         );
       }
 
@@ -274,8 +274,10 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
         successMessage:
             "Payment Successful! Your service request has been sent.",
         onTap: () {
-          openBrokerBottomTabsScreen(context);
-          provider.clearBookingInfo(); // cleanup
+          Navigator.pop(context); // close dialog
+          Navigator.pop(context); // close payment summary
+          Navigator.pop(context); // close schedule service
+          provider.clearBookingInfo();
         },
       );
     } catch (e) {

@@ -12,7 +12,8 @@ import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
 
 class UploadImageScreen extends StatefulWidget {
-  const UploadImageScreen({super.key});
+  final String bookingId;
+  const UploadImageScreen({super.key, required this.bookingId});
 
   @override
   State<UploadImageScreen> createState() => _UploadImageScreenState();
@@ -100,17 +101,17 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
     try {
       for (var file in _selectedImages) {
         final ref = storage.ref(
-            "job_uploads/${provider.bookingId}/${DateTime.now().millisecondsSinceEpoch}.jpg");
+            "job_uploads/${widget.bookingId}/${DateTime.now().millisecondsSinceEpoch}.jpg");
         await ref.putFile(file);
         uploadedUrls.add(await ref.getDownloadURL());
       }
 
       // SAVE TO DATABASE & NOTIFY BROKER
       final bookingDoc =
-          await firestore.collection("bookings").doc(provider.bookingId).get();
+          await firestore.collection("bookings").doc(widget.bookingId).get();
           
       if (bookingDoc.exists) {
-        await firestore.collection("bookings").doc(provider.bookingId).update({
+        await firestore.collection("bookings").doc(widget.bookingId).update({
           'jobProofs': FieldValue.arrayUnion(uploadedUrls),
           'status': 'Pending Approval',
         });
@@ -123,14 +124,14 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
             message:
                 "The Wrangler has uploaded proof images for your job at ${bookingData['serviceAddress']}.",
             type: "review",
-            bookingId: provider.bookingId,
+            bookingId: widget.bookingId,
           );
         }
       } else {
         // Fallback: It might be an Uber-style signJob
-        final signJobDoc = await firestore.collection("signJobs").doc(provider.bookingId).get();
+        final signJobDoc = await firestore.collection("signJobs").doc(widget.bookingId).get();
         if (signJobDoc.exists) {
-          await firestore.collection("signJobs").doc(provider.bookingId).update({
+          await firestore.collection("signJobs").doc(widget.bookingId).update({
             'jobProofs': FieldValue.arrayUnion(uploadedUrls),
             'status': 'Pending Approval',
           });
@@ -143,7 +144,7 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
               message:
                   "The Wrangler has uploaded proof images for your sign job at ${signJobData['address']}.",
               type: "review",
-              bookingId: provider.bookingId,
+              bookingId: widget.bookingId,
             );
           }
         }
@@ -156,11 +157,12 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
       showSuccessDialog(
         context: context,
         successMessage:
-            "Your submissions are under review and will be approved by the agent",
+            "Your submissions are under review and will be approved by the broker",
         onTap: () => openSignWranglerBottomTabsScreen(context),
       );
     } catch (e) {
-      EasyLoading.showError("Upload failed. Try again.");
+      EasyLoading.dismiss();
+      EasyLoading.showError("Upload failed: $e", duration: const Duration(seconds: 4));
     } finally {
       _isUploading = false;
     }

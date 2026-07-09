@@ -182,7 +182,7 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                   title: "Continue",
                   onPressed: () {
                     context.read<AppProvider>().setBookingId(widget.bookingId);
-                    openNewScreen(context, UploadImageScreen());
+                    openNewScreen(context, UploadImageScreen(bookingId: widget.bookingId));
                   },
                 )
               ],
