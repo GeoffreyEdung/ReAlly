@@ -111,7 +111,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           Switch(
                             value: notifEnabled,
-                            activeColor: Colors.green,
+                            activeThumbColor: Colors.green,
+                            activeTrackColor: Colors.green.withValues(alpha: 0.4),
                             onChanged: _togglePushNotifications,
                           ),
                         ],

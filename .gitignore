@@ -42,5 +42,6 @@ dart-defines.env
 .DS_Store
 *.zip
 build_log*.txt
+*.log
 # Secrets
 dart-defines.env

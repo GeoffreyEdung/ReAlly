@@ -23,7 +23,7 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
   final FirebaseFirestore firestore = FirebaseFirestore.instance;
   final FirebaseStorage storage = FirebaseStorage.instance;
   final ImagePicker _picker = ImagePicker();
-  List<File> _selectedImages = [];
+  final List<File> _selectedImages = [];
   bool _isPicking = false;
   bool _isUploading = false;
 

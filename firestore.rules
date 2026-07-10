@@ -101,7 +101,7 @@ service cloud.firestore {
         request.auth.uid == request.resource.data.agentId || 
         request.auth.uid == request.resource.data.freelancerId ||
         isAdmin()
-      );
+      ) && isValidBooking(request.resource.data);
       allow update: if request.auth != null && (
         request.auth.uid == resource.data.agentId || 
         request.auth.uid == resource.data.freelancerId || 

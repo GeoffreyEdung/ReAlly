@@ -3,6 +3,7 @@ import { defineSecret } from "firebase-functions/params";
 import * as admin from "firebase-admin";
 import Stripe from "stripe";
 import { z } from "zod";
+import * as crypto from "crypto";
 
 const STRIPE_SECRET_KEY = defineSecret("STRIPE_SECRET_KEY");
 
@@ -153,7 +154,7 @@ export const createPaymentIntent = securedCallable(
   }
 );
 
-const SetupIntentSchema = z.any();
+const SetupIntentSchema = z.object({}).strict();
 
 export const createSetupIntent = securedCallable(
   SetupIntentSchema,
@@ -232,7 +233,7 @@ export const updateWaitlistStatus = securedCallable(UpdateWaitlistStatusSchema, 
 
   // Generate invite code if accepted
   if (data.status === "accepted") {
-    const inviteCode = Math.random().toString(36).substring(2, 8).toUpperCase(); // e.g. A4X9B2
+    const inviteCode = crypto.randomBytes(3).toString("hex").toUpperCase(); // e.g. A4X9B2
     const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000); // 48 hours
     
     // Store invite code in a separate collection for easy validation
@@ -270,7 +271,7 @@ export const validateInviteCode = publicCallable(ValidateInviteCodeSchema, async
     return { valid: false, message: "Invite code expired" };
   }
   return { valid: true, role: codeData.role, email: codeData.email };
-});
+}, { windowMs: 600000, maxCalls: 3 });
 
 export const createStripeCustomer = functions.runWith({ secrets: ["STRIPE_SECRET_KEY"] }).auth.user().onCreate(async (user) => {
   try {
@@ -322,7 +323,7 @@ export const onUserDeleted = functions.firestore
     }
   });
 
-export const syncUserStats = securedCallable(z.any(), async (data, context) => {
+export const syncUserStats = securedCallable(z.object({}).strict(), async (data, context) => {
   const adminDoc = await admin.firestore().collection("users").doc(context.auth!.uid).get();
   if (adminDoc.data()?.userType !== "admin") {
     throw new functions.https.HttpsError("permission-denied", "Access denied.");
@@ -350,7 +351,7 @@ export const syncUserStats = securedCallable(z.any(), async (data, context) => {
   return { success: true, counts: { brokers, allies, wranglers } };
 }, { windowMs: 300000, maxCalls: 2 });
 
-const ConnectOnboardingSchema = z.any();
+const ConnectOnboardingSchema = z.object({}).strict();
 
 export const createConnectOnboardingLink = securedCallable(
   ConnectOnboardingSchema,

@@ -4,6 +4,7 @@ import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/success.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
+import 'package:really/utils/sanitizer.dart';
 
 class RejectReasonScreen extends StatelessWidget {
   final String bookingId;
@@ -66,10 +67,10 @@ class RejectReasonScreen extends StatelessWidget {
                 await FirebaseFirestore.instance
                     .collection('bookings')
                     .doc(bookingId)
-                    .update({
+                    .update(Sanitizer.sanitizeMap({
                   'status': 'Action Required',
                   'rejectReason': reasonController.text,
-                });
+                }));
 
                 // 2. Notify Freelancer
                 final bookingDoc = await FirebaseFirestore.instance

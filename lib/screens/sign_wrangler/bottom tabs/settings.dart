@@ -196,7 +196,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                               Switch(
                                 value: pushNotifEnabled,
-                                activeColor: Colors.green,
+                                activeThumbColor: Colors.green,
+                                activeTrackColor: Colors.green.withValues(alpha: 0.4),
                                 onChanged: _togglePushNotifications,
                               ),
                             ],
@@ -252,7 +253,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           Switch(
                             value: jobNotifEnabled,
-                            activeColor: Colors.green,
+                            activeThumbColor: Colors.green,
+                            activeTrackColor: Colors.green.withValues(alpha: 0.4),
                             onChanged: _toggleJobNotifications,
                           ),
                          ],
