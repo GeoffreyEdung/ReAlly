@@ -641,3 +641,116 @@ export const deleteInactiveUsers = functions.pubsub.schedule("every 24 hours").o
   }
 });
 
+// ─────────────────────────────────────────────────────────────
+//  STRIPE PAYOUT TRIGGERS (CONNECT)
+// ─────────────────────────────────────────────────────────────
+
+/**
+ * Triggered when a Broker approves a regular Photographer/Ally booking.
+ * Transfers the freelancer's cut to their Stripe Connect account.
+ */
+export const onBookingCompleted = functions.firestore
+  .document("bookings/{bookingId}")
+  .onUpdate(async (change, context) => {
+    const before = change.before.data();
+    const after = change.after.data();
+
+    if (before.status !== "Completed" && after.status === "Completed") {
+      const payoutAmount = after.payoutAmount;
+      const freelancerId = after.freelancerId;
+
+      if (!payoutAmount || !freelancerId) {
+        console.error(`Missing payoutAmount or freelancerId for booking ${context.params.bookingId}`);
+        return;
+      }
+
+      if (after.payoutStatus === "Transferred") {
+        console.log(`Booking ${context.params.bookingId} already paid out. Skipping.`);
+        return;
+      }
+
+      try {
+        const userDoc = await admin.firestore().collection("users").doc(freelancerId).get();
+        const userData = userDoc.data();
+
+        if (!userData || !userData.stripeAccountId) {
+          console.error(`Freelancer ${freelancerId} does not have a Stripe Connect account.`);
+          return;
+        }
+
+        const stripe = getStripe();
+        const amountInCents = Math.round(payoutAmount * 100);
+
+        const transfer = await stripe.transfers.create({
+          amount: amountInCents,
+          currency: "usd",
+          destination: userData.stripeAccountId,
+          metadata: { bookingId: context.params.bookingId, type: "regular_booking" }
+        });
+
+        await change.after.ref.update({
+          payoutStatus: "Transferred",
+          stripeTransferId: transfer.id
+        });
+
+        console.log(`Successfully transferred $${payoutAmount} to ${freelancerId} for booking ${context.params.bookingId}`);
+      } catch (err) {
+        console.error(`Failed to transfer funds for booking ${context.params.bookingId}:`, err);
+      }
+    }
+  });
+
+/**
+ * Triggered when a Broker approves a Sign Wrangler job.
+ * Transfers the wrangler's cut to their Stripe Connect account.
+ */
+export const onSignJobCompleted = functions.firestore
+  .document("signJobs/{jobId}")
+  .onUpdate(async (change, context) => {
+    const before = change.before.data();
+    const after = change.after.data();
+
+    if (before.status !== "Completed" && after.status === "Completed") {
+      const wranglerPayout = after.wranglerPayout;
+      const wranglerId = after.wranglerId;
+
+      if (!wranglerPayout || !wranglerId) {
+        console.error(`Missing wranglerPayout or wranglerId for signJob ${context.params.jobId}`);
+        return;
+      }
+
+      if (after.payoutStatus === "Transferred") {
+        console.log(`SignJob ${context.params.jobId} already paid out. Skipping.`);
+        return;
+      }
+
+      try {
+        const userDoc = await admin.firestore().collection("users").doc(wranglerId).get();
+        const userData = userDoc.data();
+
+        if (!userData || !userData.stripeAccountId) {
+          console.error(`Wrangler ${wranglerId} does not have a Stripe Connect account.`);
+          return;
+        }
+
+        const stripe = getStripe();
+        const amountInCents = Math.round(wranglerPayout * 100);
+
+        const transfer = await stripe.transfers.create({
+          amount: amountInCents,
+          currency: "usd",
+          destination: userData.stripeAccountId,
+          metadata: { jobId: context.params.jobId, type: "sign_job" }
+        });
+
+        await change.after.ref.update({
+          payoutStatus: "Transferred",
+          stripeTransferId: transfer.id
+        });
+
+        console.log(`Successfully transferred $${wranglerPayout} to ${wranglerId} for signJob ${context.params.jobId}`);
+      } catch (err) {
+        console.error(`Failed to transfer funds for signJob ${context.params.jobId}:`, err);
+      }
+    }
+  });

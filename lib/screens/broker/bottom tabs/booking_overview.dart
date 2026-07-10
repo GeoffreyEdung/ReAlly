@@ -131,6 +131,19 @@ class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
                       return const Center(child: CircularProgressIndicator());
                     }
 
+                    if (snapshot.hasError) {
+                      return Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(20.0),
+                          child: Text(
+                            "Error loading bookings: ${snapshot.error}",
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.red),
+                          ),
+                        ),
+                      );
+                    }
+
                     if (!snapshot.hasData || snapshot.data!.isEmpty) {
                       return const Center(child: Text("No bookings found"));
                     }

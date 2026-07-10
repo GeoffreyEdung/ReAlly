@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:provider/provider.dart';
 import 'package:really/components/primary/settings_card.dart';
@@ -20,6 +22,51 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   final _uid = FirebaseAuth.instance.currentUser?.uid;
+  bool _isLoadingConnect = true;
+  bool _isSetupComplete = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkConnectStatus();
+  }
+
+  Future<void> _checkConnectStatus() async {
+    try {
+      final result = await FirebaseFunctions.instance.httpsCallable('checkConnectStatus').call();
+      if (mounted) {
+        setState(() {
+          _isSetupComplete = result.data['isSetupComplete'] ?? false;
+          _isLoadingConnect = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoadingConnect = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _handleConnectBank() async {
+    EasyLoading.show(status: "Generating link...");
+    try {
+      final result = await FirebaseFunctions.instance.httpsCallable('createConnectOnboardingLink').call();
+      final String urlStr = result.data['url'];
+      final Uri url = Uri.parse(urlStr);
+      EasyLoading.dismiss();
+      if (await canLaunchUrl(url)) {
+        await launchUrl(url, mode: LaunchMode.externalApplication);
+      } else {
+        EasyLoading.showError("Could not launch link");
+      }
+    } catch (e) {
+      EasyLoading.dismiss();
+      EasyLoading.showError("Failed to get onboarding link");
+    }
+  }
+
 
   Future<void> _togglePushNotifications(bool enabled) async {
     if (_uid == null) return;
@@ -139,6 +186,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onPressed: () {
                   openNewScreen(context, const ContactSupportScreen());
                 },
+              ),
+              SettingsCard(
+                cardText: "Payout Settings",
+                icon: Icons.account_balance,
+                onPressed: _handleConnectBank,
+                trailing: _isLoadingConnect 
+                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                  : Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: _isSetupComplete ? Colors.green.withValues(alpha: 0.1) : Colors.red.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        _isSetupComplete ? "Connected" : "Setup Required",
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: _isSetupComplete ? Colors.green : Colors.red,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
               ),
               SettingsCard(
                 cardText: "Dark Mode",
