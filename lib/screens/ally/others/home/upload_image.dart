@@ -105,11 +105,17 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
         uploadedUrls.add(await ref.getDownloadURL());
       }
 
-      // NOTIFY BROKER
+      // UPDATE DATABASE & NOTIFY BROKER
       final bookingDoc =
           await firestore.collection("bookings").doc(provider.bookingId).get();
-      final bookingData = bookingDoc.data() as Map<String, dynamic>;
-      if (bookingData['agentId'] != null) {
+      if (bookingDoc.exists) {
+        await firestore.collection("bookings").doc(provider.bookingId).update({
+          'jobProofs': FieldValue.arrayUnion(uploadedUrls),
+          'status': 'Pending Approval',
+        });
+        
+        final bookingData = bookingDoc.data() as Map<String, dynamic>;
+        if (bookingData['agentId'] != null) {
         await sendNotification(
           userId: bookingData['agentId'],
           title: "Job Under Review",
@@ -119,6 +125,7 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
           bookingId: provider.bookingId,
         );
       }
+    }
 
       EasyLoading.dismiss();
 

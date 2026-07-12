@@ -14,6 +14,8 @@ class AppProvider extends ChangeNotifier {
   String propertyId = "";
   DateTime? serviceDate;
   TimeOfDay? serviceTime;
+  DateTime? signInstallDate;
+  TimeOfDay? signInstallTime;
   String serviceAddress = "";
   String serviceTitle = "";
   String serviceDescription = "";

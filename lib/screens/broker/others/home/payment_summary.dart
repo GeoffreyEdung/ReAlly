@@ -195,6 +195,19 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
       if (isDirectWranglerBooking) {
         // Direct wrangler booking → save to signJobs so wrangler can see it
         final double wranglerPayout = PricingCalculator.calculateWranglerPayout(isInstall: true);
+
+        // Determine the actual sign install date/time
+        DateTime? signInstallDt;
+        if (provider.signInstallDate != null) {
+          signInstallDt = DateTime(
+            provider.signInstallDate!.year,
+            provider.signInstallDate!.month,
+            provider.signInstallDate!.day,
+            provider.signInstallTime?.hour ?? 0,
+            provider.signInstallTime?.minute ?? 0,
+          );
+        }
+
         final signJobRef = await firestore.collection("signJobs").add(Sanitizer.sanitizeMap({
           "brokerId": user.uid,
           "brokerName": provider.userName,
@@ -205,10 +218,11 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
           "address": provider.serviceAddress,
           "notes": provider.serviceDescription,
           "scheduledDateTime": fullDateTime,
+          if (signInstallDt != null) "signInstallDateTime": Timestamp.fromDate(signInstallDt),
           "charge": provider.servicePrice,
           "wranglerPayout": wranglerPayout,
           "isInstall": true,
-          "status": "pending_acceptance", // Broker paid; wrangler must accept
+          "status": "pending_acceptance",
           "paymentStatus": "Paid",
           "stripePaymentIntent": paymentResult.paymentIntentId,
           "propertyId": provider.propertyId,
@@ -221,6 +235,17 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
         bookingId = signJobRef.id;
       } else {
         // Standard photographer / ally booking → save to bookings as before
+        DateTime? signInstallDt;
+        if (provider.signInstallDate != null && provider.needsSignService) {
+          signInstallDt = DateTime(
+            provider.signInstallDate!.year,
+            provider.signInstallDate!.month,
+            provider.signInstallDate!.day,
+            provider.signInstallTime?.hour ?? 0,
+            provider.signInstallTime?.minute ?? 0,
+          );
+        }
+
         final bookingRef = await firestore.collection("bookings").add(Sanitizer.sanitizeMap({
           "agentId": user.uid,
           "agentName": provider.userName,
@@ -231,6 +256,7 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
           "paymentStatus": "Paid",
           "stripePaymentIntent": paymentResult.paymentIntentId,
           "serviceDateTime": fullDateTime,
+          if (signInstallDt != null) "signInstallDateTime": Timestamp.fromDate(signInstallDt),
           "serviceAddress": provider.serviceAddress,
           "serviceTitle": provider.serviceTitle,
           "serviceDescription": provider.serviceDescription,

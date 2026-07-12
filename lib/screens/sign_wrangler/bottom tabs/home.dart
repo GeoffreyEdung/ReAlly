@@ -357,10 +357,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     docs.sort((a, b) {
                       final aData = a.data() as Map<String, dynamic>;
                       final bData = b.data() as Map<String, dynamic>;
-                      final aTs = aData['claimedAt'] ?? aData['createdAt'];
-                      final bTs = bData['claimedAt'] ?? bData['createdAt'];
-                      if (aTs == null || bTs == null) return 0;
-                      return (bTs as Timestamp).compareTo(aTs as Timestamp);
+                      final aTs = (aData['claimedAt'] as Timestamp?) ?? (aData['createdAt'] as Timestamp?) ?? Timestamp.now();
+                      final bTs = (bData['claimedAt'] as Timestamp?) ?? (bData['createdAt'] as Timestamp?) ?? Timestamp.now();
+                      return bTs.compareTo(aTs);
                     });
 
                     if (docs.isEmpty) {

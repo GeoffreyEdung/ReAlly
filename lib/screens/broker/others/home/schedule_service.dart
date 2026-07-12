@@ -21,6 +21,9 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
   DateTime selectedDate = DateTime.now();
   TimeOfDay selectedTime = TimeOfDay(hour: 10, minute: 0);
   bool needSignInstalled = false;
+  bool differentSignDate = false;
+  DateTime signInstallDate = DateTime.now();
+  TimeOfDay signInstallTime = TimeOfDay(hour: 10, minute: 0);
   final TextEditingController titleController = TextEditingController();
   final TextEditingController addressController = TextEditingController();
   final TextEditingController instructionsController = TextEditingController();
@@ -62,6 +65,18 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
     if (picked != null) {
       setState(() {
         selectedTime = picked;
+      });
+    }
+  }
+
+  void _pickSignTime() async {
+    final TimeOfDay? picked = await showTimePicker(
+      context: context,
+      initialTime: signInstallTime,
+    );
+    if (picked != null) {
+      setState(() {
+        signInstallTime = picked;
       });
     }
   }
@@ -260,11 +275,107 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
                           onChanged: (value) {
                             setState(() {
                               needSignInstalled = value;
+                              if (!value) differentSignDate = false;
                             });
                           },
                         ),
                       ],
                     ),
+                    if (needSignInstalled && context.read<AppProvider>().bookingMode != "sign") ...[
+                      const SizedBox(height: 10),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            "Different date for sign install?",
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: ReallyColors.semiTransparent2,
+                            ),
+                          ),
+                          Switch(
+                            activeThumbColor: ReallyColors.deepBlue,
+                            value: differentSignDate,
+                            onChanged: (value) {
+                              setState(() {
+                                differentSignDate = value;
+                              });
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
+                    if (differentSignDate) ...[
+                      const SizedBox(height: 20),
+                      const Text("Sign Install Date",
+                          style: TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.bold)),
+                      TableCalendar(
+                        firstDay: DateTime.utc(2020),
+                        lastDay: DateTime.utc(2030),
+                        focusedDay: signInstallDate,
+                        selectedDayPredicate: (day) =>
+                            isSameDay(signInstallDate, day),
+                        onDaySelected: (selected, focused) {
+                          setState(() {
+                            signInstallDate = selected;
+                          });
+                        },
+                        headerStyle: const HeaderStyle(
+                          formatButtonVisible: false,
+                          titleCentered: true,
+                        ),
+                        calendarBuilders: CalendarBuilders(
+                          defaultBuilder: (context, day, focusedDay) {
+                            for (final dateStr in _blockedDates) {
+                              try {
+                                final d = DateTime.parse(dateStr);
+                                if (day.day == d.day &&
+                                    day.month == d.month &&
+                                    day.year == d.year) {
+                                  return Center(
+                                    child: Text(
+                                      '${day.day}',
+                                      style: const TextStyle(
+                                          color: ReallyColors.primaryOrange,
+                                          fontWeight: FontWeight.bold),
+                                    ),
+                                  );
+                                }
+                              } catch (_) {}
+                            }
+                            return null;
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      const Text("Sign Install Time",
+                          style: TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 10),
+                      GestureDetector(
+                        onTap: _pickSignTime,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              vertical: 15, horizontal: 20),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: Colors.grey.shade300),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                signInstallTime.format(context),
+                                style: const TextStyle(fontSize: 16),
+                              ),
+                              const Icon(Icons.access_time, color: Colors.grey),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 30),
                     InputField2(
                       label: "Title",
@@ -293,6 +404,14 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
                         prov.serviceTitle = titleController.text;
                         prov.serviceDescription = instructionsController.text;
                         prov.needsSignService = needSignInstalled;
+                        
+                        if (differentSignDate) {
+                          prov.signInstallDate = signInstallDate;
+                          prov.signInstallTime = signInstallTime;
+                        } else {
+                          prov.signInstallDate = null;
+                          prov.signInstallTime = null;
+                        }
 
                         // Ensure sign-only flow has Wrangler freelancerType and proper pricing
                         if (prov.bookingMode == "add" || prov.bookingMode == "remove" || prov.bookingMode == "sign") {

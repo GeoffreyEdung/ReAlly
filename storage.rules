@@ -29,8 +29,8 @@ service firebase.storage {
     match /job_uploads/{bookingId}/{allPaths=**} {
       allow read: if request.auth != null;
       allow write: if request.auth != null && (
-        firestore.get(/databases/(default)/documents/bookings/$(bookingId)).data.freelancerId == request.auth.uid ||
-        firestore.get(/databases/(default)/documents/signJobs/$(bookingId)).data.wranglerId == request.auth.uid ||
+        (firestore.exists(/databases/(default)/documents/bookings/$(bookingId)) && firestore.get(/databases/(default)/documents/bookings/$(bookingId)).data.freelancerId == request.auth.uid) ||
+        (firestore.exists(/databases/(default)/documents/signJobs/$(bookingId)) && firestore.get(/databases/(default)/documents/signJobs/$(bookingId)).data.wranglerId == request.auth.uid) ||
         isAdmin()
       );
     }
@@ -39,10 +39,14 @@ service firebase.storage {
     match /chats/{jobId}/{allPaths=**} {
       allow read: if request.auth != null;
       allow write: if request.auth != null && (
-        firestore.get(/databases/(default)/documents/bookings/$(jobId)).data.freelancerId == request.auth.uid ||
-        firestore.get(/databases/(default)/documents/bookings/$(jobId)).data.agentId == request.auth.uid ||
-        firestore.get(/databases/(default)/documents/signJobs/$(jobId)).data.wranglerId == request.auth.uid ||
-        firestore.get(/databases/(default)/documents/signJobs/$(jobId)).data.brokerId == request.auth.uid ||
+        (firestore.exists(/databases/(default)/documents/bookings/$(jobId)) && (
+          firestore.get(/databases/(default)/documents/bookings/$(jobId)).data.freelancerId == request.auth.uid ||
+          firestore.get(/databases/(default)/documents/bookings/$(jobId)).data.agentId == request.auth.uid
+        )) ||
+        (firestore.exists(/databases/(default)/documents/signJobs/$(jobId)) && (
+          firestore.get(/databases/(default)/documents/signJobs/$(jobId)).data.wranglerId == request.auth.uid ||
+          firestore.get(/databases/(default)/documents/signJobs/$(jobId)).data.brokerId == request.auth.uid
+        )) ||
         isAdmin()
       );
     }

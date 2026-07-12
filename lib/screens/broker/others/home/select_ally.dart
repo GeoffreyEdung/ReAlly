@@ -97,6 +97,9 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
             "serviceTags": parsedUserInfo["serviceTags"] ?? [], // For search filtering
             "customCategories": parsedUserInfo["customCategories"] ?? [], // For search filtering
             "serviceAddress": parsedUserInfo["serviceAddress"] ?? "",
+            "zipCode": parsedUserInfo["zipCode"] ?? "",
+            "city": parsedUserInfo["city"] ?? "",
+            "state": parsedUserInfo["state"] ?? "",
             "isSaved": isSaved,
             "createdAt": parsedUserInfo["createdAt"],
           },
@@ -264,8 +267,12 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                     
                     // Search packages safely (handle both Map and String)
                     final serviceMatch = (ally['packages'] as List?)?.any((pkg) {
-                      if (pkg is Map && pkg.containsKey('category')) {
-                        return pkg['category'].toString().toLowerCase().contains(searchTrimmed);
+                      if (pkg is Map) {
+                        final catMatch = pkg['category']?.toString().toLowerCase().contains(searchTrimmed) ?? false;
+                        final titleMatch = pkg['title']?.toString().toLowerCase().contains(searchTrimmed) ?? false;
+                        final nameMatch = pkg['name']?.toString().toLowerCase().contains(searchTrimmed) ?? false;
+                        final descMatch = pkg['description']?.toString().toLowerCase().contains(searchTrimmed) ?? false;
+                        return catMatch || titleMatch || nameMatch || descMatch;
                       }
                       return pkg.toString().toLowerCase().contains(searchTrimmed);
                     }) ?? false;
@@ -283,8 +290,12 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                     // Search about/bio text
                     final aboutMatch = ally['about_lower'].toString().contains(searchTrimmed);
                     
-                    // Search service location
-                    final locationMatch = ally['serviceAddress'].toString().toLowerCase().contains(searchTrimmed);
+                    // Search location (Address, Zip, City, State)
+                    final addrMatch = ally['serviceAddress'].toString().toLowerCase().contains(searchTrimmed);
+                    final zipMatch = ally['zipCode'].toString().toLowerCase().contains(searchTrimmed);
+                    final cityMatch = ally['city'].toString().toLowerCase().contains(searchTrimmed);
+                    final stateMatch = ally['state'].toString().toLowerCase().contains(searchTrimmed);
+                    final locationMatch = addrMatch || zipMatch || cityMatch || stateMatch;
                     
                     return nameMatch || serviceMatch || tagsMatch || customMatch || aboutMatch || locationMatch;
                   }).toList();
