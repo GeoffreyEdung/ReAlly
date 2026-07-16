@@ -49,10 +49,10 @@ class _WranglerCalendarScreenState extends State<WranglerCalendarScreen> {
   Future<void> _toggleDay(DateTime day) async {
     if (_uid == null) return;
     try {
-      await _availabilityService.toggleAvailability(_uid, day);
       final dayStr = _availabilityService.normalizeDay(day);
       final wasBlocked = _blockedDates.contains(dayStr);
-      EasyLoading.showSuccess(wasBlocked ? 'Marked as Available' : 'Marked as Unavailable');
+      await _availabilityService.toggleAvailability(_uid, day);
+      EasyLoading.showSuccess(wasBlocked ? '✅ Marked as Available' : '🚫 Marked as Unavailable');
     } catch (e) {
       EasyLoading.showError('Failed to update availability');
     }
@@ -325,7 +325,7 @@ class _WranglerCalendarScreenState extends State<WranglerCalendarScreen> {
               borderRadius: BorderRadius.circular(16),
             ),
             child: TableCalendar(
-              firstDay: DateTime.now().subtract(const Duration(days: 1)),
+              firstDay: DateTime.now(),
               lastDay: DateTime.utc(2030, 12, 31),
               focusedDay: _focusedDay,
               selectedDayPredicate: (day) => isSameDay(_selectedDay, day),

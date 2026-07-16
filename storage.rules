@@ -25,14 +25,10 @@ service firebase.storage {
       allow write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Job Uploads (Proofs)
-    match /job_uploads/{bookingId}/{allPaths=**} {
+    // Job Uploads (Proofs) — path includes the uploader's own UID for a simple auth check
+    match /job_uploads/{userId}/{allPaths=**} {
       allow read: if request.auth != null;
-      allow write: if request.auth != null && (
-        (firestore.exists(/databases/(default)/documents/bookings/$(bookingId)) && firestore.get(/databases/(default)/documents/bookings/$(bookingId)).data.freelancerId == request.auth.uid) ||
-        (firestore.exists(/databases/(default)/documents/signJobs/$(bookingId)) && firestore.get(/databases/(default)/documents/signJobs/$(bookingId)).data.wranglerId == request.auth.uid) ||
-        isAdmin()
-      );
+      allow write: if request.auth != null && request.auth.uid == userId;
     }
 
     // Chat image uploads

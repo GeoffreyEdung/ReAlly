@@ -150,90 +150,203 @@ class _UserCard extends StatelessWidget {
               color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.07),
             ),
           ),
-          child: ListTile(
-            onTap: () {
-              if (role == 'ally' || role == 'signWrangler') {
-                context.read<AppProvider>().freelancerId = uid;
-                context.read<AppProvider>().freelancerType = role;
-                openNewScreen(context, ProfilePreviewScreen(freelancerId: uid));
-              } else if (role == 'broker') {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text("Brokers do not have a public profile.")),
-                );
-              }
-            },
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            leading: CircleAvatar(
-              backgroundColor: _roleColor(role, context).withValues(alpha: 0.12),
-              child: Text(
-                name.isNotEmpty ? name[0].toUpperCase() : '?',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: _roleColor(role, context),
-                ),
-              ),
-            ),
-            title: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    name,
-                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: _roleColor(role, context).withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    _roleLabel(role),
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: _roleColor(role, context),
+          child: role == 'signWrangler'
+              ? _buildWranglerExpansionTile(context, name, email, totalJobs, completedJobs, customFee)
+              : ListTile(
+                  onTap: () {
+                    if (role == 'ally') {
+                      context.read<AppProvider>().freelancerId = uid;
+                      context.read<AppProvider>().freelancerType = role;
+                      openNewScreen(context, ProfilePreviewScreen(freelancerId: uid));
+                    } else if (role == 'broker') {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text("Brokers do not have a public profile.")),
+                      );
+                    }
+                  },
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  leading: CircleAvatar(
+                    backgroundColor: _roleColor(role, context).withValues(alpha: 0.12),
+                    child: Text(
+                      name.isNotEmpty ? name[0].toUpperCase() : '?',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: _roleColor(role, context),
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(email, style: TextStyle(fontSize: 12, color: Colors.grey[600]), overflow: TextOverflow.ellipsis),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    _buildJobChip(context, "Jobs: $totalJobs", Colors.blue),
-                    _buildJobChip(context, "Completed: $completedJobs", Colors.green),
-                    if (customFee != null) ...[
-                      _buildJobChip(context, "Custom: ${(customFee * 100).toStringAsFixed(0)}%", Colors.orange),
+                  title: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          name,
+                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: _roleColor(role, context).withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          _roleLabel(role),
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: _roleColor(role, context),
+                          ),
+                        ),
+                      ),
                     ],
-                  ],
+                  ),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(email, style: TextStyle(fontSize: 12, color: Colors.grey[600]), overflow: TextOverflow.ellipsis),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          _buildJobChip(context, "Jobs: $totalJobs", Colors.blue),
+                          _buildJobChip(context, "Completed: $completedJobs", Colors.green),
+                          if (customFee != null) ...[
+                            _buildJobChip(context, "Custom: ${(customFee * 100).toStringAsFixed(0)}%", Colors.orange),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
+                  trailing: (role == 'ally')
+                      ? IconButton(
+                          icon: const Icon(Icons.tune, size: 20),
+                          tooltip: "Adjust Fee Split",
+                          onPressed: () => _showFeeEditDialog(context, uid, name, customFee, role),
+                        )
+                      : null,
                 ),
-              ],
-            ),
-            trailing: (role == 'ally' || role == 'signWrangler')
-                ? IconButton(
-                    icon: const Icon(Icons.tune, size: 20),
-                    tooltip: "Adjust Fee Split",
-                    onPressed: () => _showFeeEditDialog(context, uid, name, customFee, role),
-                  )
-                : null,
-          ),
         );
       },
+    );
+  }
+
+  Widget _buildWranglerExpansionTile(BuildContext context, String name, String email,
+      int totalJobs, int completedJobs, double? customFee) {
+    final String licenseUrl = data['driversLicenseURL'] ?? data['driversLicense'] ?? '';
+    final String vehicleType = data['vehicleType'] ?? '';
+    final String phone = data['phone'] ?? 'No phone';
+
+    return Theme(
+      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      child: ExpansionTile(
+        leading: CircleAvatar(
+          backgroundColor: Colors.orange.withValues(alpha: 0.12),
+          child: Text(
+            name.isNotEmpty ? name[0].toUpperCase() : '?',
+            style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.orange),
+          ),
+        ),
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15), overflow: TextOverflow.ellipsis),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(color: Colors.orange.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
+              child: const Text('Sign Wrangler', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.orange)),
+            ),
+          ],
+        ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 4),
+            Text(email, style: TextStyle(fontSize: 12, color: Colors.grey[600]), overflow: TextOverflow.ellipsis),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                _buildJobChip(context, "Jobs: $totalJobs", Colors.blue),
+                _buildJobChip(context, "Completed: $completedJobs", Colors.green),
+                if (licenseUrl.isNotEmpty)
+                  _buildJobChip(context, "✓ License on file", Colors.teal),
+              ],
+            ),
+          ],
+        ),
+        trailing: IconButton(
+          icon: const Icon(Icons.tune, size: 20),
+          tooltip: "Adjust Payout",
+          onPressed: () => _showFeeEditDialog(context, uid, name, customFee, 'signWrangler'),
+        ),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        children: [
+          if (phone.isNotEmpty) ...[
+            const Divider(height: 1),
+            const SizedBox(height: 12),
+            _adminInfoRow("Phone", phone),
+          ],
+          if (vehicleType.isNotEmpty)
+            _adminInfoRow("Vehicle", vehicleType),
+          const SizedBox(height: 12),
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: Text("Driver's License", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+          ),
+          const SizedBox(height: 8),
+          if (licenseUrl.isNotEmpty)
+            GestureDetector(
+              onTap: () => _showFullLicense(context, licenseUrl),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Image.network(
+                  licenseUrl,
+                  height: 140,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => const Text("Could not load image", style: TextStyle(color: Colors.red)),
+                ),
+              ),
+            )
+          else
+            const Text("No driver's license on file.", style: TextStyle(color: Colors.red, fontSize: 13)),
+        ],
+      ),
+    );
+  }
+
+  void _showFullLicense(BuildContext context, String url) {
+    showDialog(
+      context: context,
+      builder: (_) => Dialog(
+        child: InteractiveViewer(
+          child: Image.network(url, fit: BoxFit.contain),
+        ),
+      ),
+    );
+  }
+
+  Widget _adminInfoRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(width: 70, child: Text(label, style: const TextStyle(color: Colors.grey, fontSize: 12))),
+          Expanded(child: Text(value, style: const TextStyle(fontSize: 13))),
+        ],
+      ),
     );
   }
 

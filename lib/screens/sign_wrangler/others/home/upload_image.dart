@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -97,11 +98,17 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
 
     EasyLoading.show(status: "Uploading...");
     List<String> uploadedUrls = [];
+    final currentUser = FirebaseAuth.instance.currentUser;
+    if (currentUser == null) {
+      EasyLoading.showError("Not logged in");
+      _isUploading = false;
+      return;
+    }
 
     try {
       for (var file in _selectedImages) {
         final ref = storage.ref(
-            "job_uploads/${widget.bookingId}/${DateTime.now().millisecondsSinceEpoch}.jpg");
+            "job_uploads/${currentUser.uid}/${widget.bookingId}/${DateTime.now().millisecondsSinceEpoch}.jpg");
         await ref.putFile(file);
         uploadedUrls.add(await ref.getDownloadURL());
       }

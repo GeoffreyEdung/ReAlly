@@ -28,17 +28,11 @@
     }
   },
   "hosting": {
-    "public": "build/web",
+    "public": "landing_site",
     "ignore": [
       "firebase.json",
       "**/.*",
       "**/node_modules/**"
-    ],
-    "rewrites": [
-      {
-        "source": "**",
-        "destination": "/index.html"
-      }
     ]
   },
   "functions": [

@@ -35,15 +35,10 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
 
   final TextEditingController fullNameController = TextEditingController();
   final TextEditingController aboutController = TextEditingController();
-  final TextEditingController priceController = TextEditingController();
-  final TextEditingController serviceAddressController =
-      TextEditingController();
-  final TextEditingController serviceRadiusController =
-      TextEditingController();
-  final TextEditingController videoReelController = TextEditingController();
+  final TextEditingController vehicleTypeController = TextEditingController();
+  final TextEditingController serviceAddressController = TextEditingController();
+  final TextEditingController serviceRadiusController = TextEditingController();
 
-  List<String> portfolioURLs = [];
-  List<File> newPortfolioFiles = [];
   bool _stripeSetupComplete = false;
   bool _isLaunchingStripe = false;
 
@@ -63,12 +58,10 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
       if (userInfo != null) {
         fullNameController.text = userInfo["fullName"] ?? "";
         aboutController.text = userInfo["about"] ?? "";
-        priceController.text = userInfo["servicePrice"] ?? "";
-        portfolioURLs = List<String>.from(userInfo["portfolio"] ?? []);
+        vehicleTypeController.text = userInfo["vehicleType"] ?? "";
         photoURL = userInfo["photoURL"];
         serviceAddressController.text = userInfo["serviceAddress"] ?? "";
         serviceRadiusController.text = userInfo["serviceRadius"]?.toString() ?? "25";
-        videoReelController.text = userInfo["videoReel"] ?? "";
         _stripeSetupComplete = userInfo["stripeConnectSetupComplete"] ?? false;
       }
 
@@ -113,70 +106,12 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
               fieldName: 'About',
               maxLines: 3,
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 10),
             InputField(
-              controller: videoReelController,
-              fieldName: 'Video Reel Link (YouTube, Vimeo, etc.)',
+              controller: vehicleTypeController,
+              fieldName: 'Vehicle Type (e.g. Ford F-150)',
             ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: const Text("Portfolio Images (Max 10)",
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-            ),
-            const SizedBox(height: 15),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                ...portfolioURLs.map((url) {
-                  return ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: Image.network(
-                        url,
-                        width: 80,
-                        height: 80,
-                        fit: BoxFit.cover,
-                        loadingBuilder: (context, child, loadingProgress) {
-                          if (loadingProgress == null) return child;
-                          return Container(
-                            width: 80,
-                            height: 80,
-                            color: Colors.grey[200],
-                            child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-                          );
-                        },
-                        errorBuilder: (context, error, stackTrace) => Container(
-                          width: 80,
-                          height: 80,
-                          color: Colors.grey[300],
-                          child: const Icon(Icons.error, color: Colors.grey),
-                        ),
-                      ),
-                    );
-                }),
-                ...newPortfolioFiles.map((file) => ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: Image.file(file,
-                          width: 80, height: 80, fit: BoxFit.cover),
-                    )),
-                GestureDetector(
-                  onTap: _addPortfolioImage,
-                  child: Container(
-                    width: 80,
-                    height: 80,
-                    decoration: BoxDecoration(
-                      color:
-                          Theme.of(context).colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Icon(Icons.add,
-                        size: 30,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 30),
+            const SizedBox(height: 20),
             Align(
               alignment: Alignment.centerLeft,
               child: const Text("Service Area & Distance",
@@ -323,24 +258,11 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
     }
   }
 
-  Future<void> _addPortfolioImage() async {
-    if ((portfolioURLs.length + newPortfolioFiles.length) >= 10) {
-      EasyLoading.showError("You can only upload up to 10 portfolio images.");
-      return;
-    }
-    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
-    if (picked != null) {
-      setState(() => newPortfolioFiles.add(File(picked.path)));
-    }
-  }
-
   void saveProfile() async {
     EasyLoading.show();
 
-    if (isInValid(fullNameController) || 
-        isInValid(aboutController) ||
-        isInValid(serviceAddressController)) {
-      EasyLoading.showError("Please complete all fields");
+    if (isInValid(fullNameController) || isInValid(serviceAddressController)) {
+      EasyLoading.showError("Please complete required fields");
       return;
     }
 
@@ -358,23 +280,9 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
         photoURL = await profileRef.getDownloadURL();
       }
 
-      for (var file in newPortfolioFiles) {
-        final ref = FirebaseStorage.instance
-            .ref()
-            .child("portfolio")
-            .child(userId)
-            .child("${DateTime.now().millisecondsSinceEpoch}.jpg");
-
-        await ref.putFile(file);
-        final url = await ref.getDownloadURL();
-        portfolioURLs.add(url);
-      }
-
-      // GEOSPATIAL: Geocode service address
       GeoPoint? serviceLocation;
       String? geohash;
       final locationService = LocationService();
-      
       serviceLocation = await locationService.getCoordinatesFromAddress(serviceAddressController.text);
       if (serviceLocation != null) {
         geohash = locationService.getGeohash(serviceLocation.latitude, serviceLocation.longitude);
@@ -383,9 +291,8 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
       await firestore.collection("users").doc(userId).update(Sanitizer.sanitizeMap({
         "fullName": fullNameController.text,
         "about": aboutController.text,
-        "portfolio": portfolioURLs,
+        "vehicleType": vehicleTypeController.text.trim(),
         "photoURL": photoURL,
-        "videoReel": videoReelController.text.trim(),
         "serviceAddress": serviceAddressController.text,
         "serviceRadius": double.tryParse(serviceRadiusController.text) ?? 25.0,
         "serviceLocation": serviceLocation,
@@ -393,11 +300,7 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
       }));
 
       EasyLoading.showSuccess("Your information has been updated");
-
-      setState(() {
-        newPortfolioFiles.clear();
-        _image = null;
-      });
+      setState(() => _image = null);
     } catch (e) {
       EasyLoading.showError("Upload failed: $e");
     } finally {

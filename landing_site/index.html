@@ -3,31 +3,51 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ReAlly App - iOS & Android Platform for Brokers and Freelancers</title>
+    <title>ReAlly - The Ultimate Real Estate Services Network</title>
     <meta name="description" content="ReAlly is the premier mobile application for iOS and Android that connects Real Estate Brokers with trusted Photographers and Sign Wranglers seamlessly.">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
     <style>
         :root {
-            --primary-orange: #F97316;
-            --dark-orange: #EA580C;
-            --slate-dark: #0F172A;
-            --slate-medium: #1E293B;
-            --slate-soft: #94A3B8;
-            --slate-lightest: #F1F5F9;
+            --primary-orange: #FF6B00;
+            --primary-glow: rgba(255, 107, 0, 0.4);
+            --dark-orange: #E65C00;
+            --bg-dark: #0B0F19;
+            --bg-surface: rgba(20, 26, 40, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --text-main: #FFFFFF;
+            --text-muted: #94A3B8;
         }
 
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Inter', sans-serif;
         }
 
         body {
-            background-color: var(--slate-dark);
-            color: var(--slate-lightest);
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
             line-height: 1.6;
             overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(255, 107, 0, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 85% 30%, rgba(30, 64, 175, 0.05) 0%, transparent 50%);
+        }
+
+        h1, h2, h3, .logo {
+            font-family: 'Outfit', sans-serif;
+        }
+
+        /* Utility: Glassmorphism */
+        .glass {
+            background: var(--bg-surface);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
         }
 
         /* Navigation */
@@ -35,338 +55,537 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 2rem 5%;
-            background: rgba(15, 23, 42, 0.8);
-            backdrop-filter: blur(10px);
+            padding: 1.5rem 5%;
             position: fixed;
             width: 100%;
             top: 0;
             z-index: 100;
-            border-bottom: 1px solid rgba(255,255,255,0.05);
+            transition: all 0.3s ease;
+        }
+
+        nav.scrolled {
+            background: rgba(11, 15, 25, 0.85);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--glass-border);
+            padding: 1rem 5%;
         }
 
         .logo {
-            font-size: 1.5rem;
-            font-weight: 800;
-            color: white;
-            letter-spacing: -0.5px;
+            font-size: 2rem;
+            font-weight: 900;
+            color: var(--text-main);
+            letter-spacing: -1px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
         }
 
         .logo span {
             color: var(--primary-orange);
         }
 
+        .nav-links {
+            display: flex;
+            gap: 2.5rem;
+        }
+
         .nav-links a {
-            color: var(--slate-soft);
+            color: var(--text-muted);
             text-decoration: none;
-            margin-left: 2rem;
-            font-weight: 600;
-            transition: color 0.3s;
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: color 0.3s ease;
+            position: relative;
         }
 
         .nav-links a:hover {
-            color: white;
+            color: var(--text-main);
         }
 
-        /* Hero Section */
-        header {
-            padding: 12rem 5% 8rem;
-            text-align: center;
-            background: radial-gradient(circle at 50% 0%, var(--slate-medium) 0%, var(--slate-dark) 70%);
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 0%;
+            height: 2px;
+            background: var(--primary-orange);
+            transition: width 0.3s ease;
         }
 
-        .app-badge-container {
-            display: inline-block;
-            background: rgba(249, 115, 22, 0.1);
-            color: var(--primary-orange);
-            padding: 0.5rem 1rem;
-            border-radius: 50px;
-            font-weight: 600;
-            font-size: 0.9rem;
-            margin-bottom: 1.5rem;
-            border: 1px solid rgba(249, 115, 22, 0.2);
+        .nav-links a:hover::after {
+            width: 100%;
         }
 
-        h1 {
-            font-size: 4rem;
-            font-weight: 800;
-            line-height: 1.1;
-            margin-bottom: 1.5rem;
-            background: linear-gradient(to right, #fff, var(--slate-soft));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .subtitle {
-            font-size: 1.25rem;
-            color: var(--slate-soft);
-            max-width: 600px;
-            margin: 0 auto 3rem;
-        }
-
-        .store-buttons {
-            display: flex;
-            justify-content: center;
-            gap: 1.5rem;
-            margin-top: 2rem;
-            flex-wrap: wrap;
-        }
-
-        .store-btn {
-            display: flex;
-            align-items: center;
-            background: white;
-            color: black;
-            padding: 0.8rem 1.5rem;
-            border-radius: 12px;
-            text-decoration: none;
-            font-weight: 600;
-            transition: transform 0.3s;
-        }
-
-        .store-btn:hover {
-            transform: translateY(-3px);
-        }
-
-        .store-btn img {
-            height: 24px;
-            margin-right: 10px;
-        }
-
+        /* Buttons */
         .btn {
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             padding: 1rem 2.5rem;
             border-radius: 50px;
             text-decoration: none;
             font-weight: 600;
-            transition: all 0.3s ease;
+            font-size: 1rem;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
             cursor: pointer;
             border: none;
+            position: relative;
+            overflow: hidden;
         }
 
         .btn-primary {
-            background-color: var(--primary-orange);
+            background: linear-gradient(135deg, var(--primary-orange) 0%, var(--dark-orange) 100%);
             color: white;
-            box-shadow: 0 10px 25px rgba(249, 115, 22, 0.3);
+            box-shadow: 0 10px 30px var(--primary-glow);
         }
 
         .btn-primary:hover {
-            background-color: var(--dark-orange);
-            transform: translateY(-2px);
-            box-shadow: 0 15px 30px rgba(249, 115, 22, 0.4);
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 15px 40px rgba(255, 107, 0, 0.6);
         }
 
-        /* Features */
-        .section {
-            padding: 6rem 5%;
+        .btn-outline {
+            background: transparent;
+            color: var(--text-main);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(10px);
         }
 
-        .section-title {
+        .btn-outline:hover {
+            border-color: var(--primary-orange);
+            background: rgba(255, 107, 0, 0.05);
+            transform: translateY(-3px);
+        }
+
+        /* Hero Section */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
             text-align: center;
-            font-size: 2.5rem;
-            margin-bottom: 4rem;
-            color: white;
+            padding: 8rem 5% 4rem;
+            position: relative;
+        }
+
+        .hero-glow {
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(255,107,0,0.15) 0%, transparent 70%);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: -1;
+            animation: pulse 8s infinite alternate;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0.5rem 1.2rem;
+            background: rgba(255, 107, 0, 0.1);
+            border: 1px solid rgba(255, 107, 0, 0.2);
+            color: var(--primary-orange);
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 2rem;
+            animation: fadeDown 1s ease forwards;
+        }
+
+        .hero h1 {
+            font-size: clamp(3rem, 6vw, 5.5rem);
+            line-height: 1.05;
+            letter-spacing: -2px;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(to right, #FFFFFF, #94A3B8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeUp 1s 0.2s ease forwards;
+        }
+
+        .hero p {
+            font-size: clamp(1.1rem, 2vw, 1.35rem);
+            color: var(--text-muted);
+            max-width: 700px;
+            margin: 0 auto 3.5rem;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeUp 1s 0.4s ease forwards;
+        }
+
+        .hero-cta {
+            display: flex;
+            gap: 1.5rem;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeUp 1s 0.6s ease forwards;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        /* Features Section */
+        .features {
+            padding: 8rem 5%;
+            position: relative;
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 5rem;
+        }
+
+        .section-header h2 {
+            font-size: clamp(2.5rem, 4vw, 3.5rem);
+            letter-spacing: -1px;
+            margin-bottom: 1rem;
+        }
+
+        .section-header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
         }
 
         .grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 2rem;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 2.5rem;
         }
 
-        .card {
-            background: var(--slate-medium);
-            padding: 2.5rem;
-            border-radius: 20px;
-            border: 1px solid rgba(255,255,255,0.05);
-            transition: transform 0.3s ease;
+        .feature-card {
+            padding: 3rem 2rem;
+            text-align: left;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
         }
 
-        .card:hover {
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, transparent 100%);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .feature-card:hover {
             transform: translateY(-10px);
-            border-color: rgba(249, 115, 22, 0.3);
+            border-color: rgba(255, 107, 0, 0.3);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4), 0 0 40px rgba(255, 107, 0, 0.1);
         }
 
-        .card-icon {
-            font-size: 2rem;
-            margin-bottom: 1.5rem;
+        .feature-card:hover::before {
+            opacity: 1;
         }
 
-        .card h3 {
+        .icon-wrapper {
+            width: 60px;
+            height: 60px;
+            background: rgba(255, 107, 0, 0.1);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            margin-bottom: 2rem;
+            color: var(--primary-orange);
+            border: 1px solid rgba(255, 107, 0, 0.2);
+            transition: transform 0.4s ease;
+        }
+
+        .feature-card:hover .icon-wrapper {
+            transform: scale(1.1) rotate(-5deg);
+            background: var(--primary-orange);
+            color: white;
+            box-shadow: 0 10px 20px var(--primary-glow);
+        }
+
+        .feature-card h3 {
             font-size: 1.5rem;
             margin-bottom: 1rem;
-            color: white;
+            letter-spacing: -0.5px;
         }
 
-        .card p {
-            color: var(--slate-soft);
+        .feature-card p {
+            color: var(--text-muted);
+            line-height: 1.7;
         }
 
-        /* Freelancer CTA */
-        .freelancer-banner {
-            background: linear-gradient(135deg, var(--primary-orange) 0%, var(--dark-orange) 100%);
+        /* Call to Action Banner */
+        .cta-section {
             padding: 5rem 5%;
+        }
+
+        .cta-banner {
+            background: linear-gradient(135deg, #111827 0%, #0F172A 100%);
+            border-radius: 32px;
+            padding: 5rem 3rem;
             text-align: center;
-            border-radius: 30px;
-            margin: 0 5%;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
         }
 
-        .freelancer-banner h2 {
-            font-size: 2.5rem;
-            margin-bottom: 1rem;
+        .cta-banner::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,107,0,0.1) 0%, transparent 50%);
+            animation: rotate 20s linear infinite;
         }
 
-        .freelancer-banner .btn {
-            background: white;
-            color: var(--dark-orange);
-            margin-top: 2rem;
-        }
-
-        /* Contact */
-        .contact {
-            max-width: 600px;
-            margin: 0 auto;
-        }
-
-        .form-group {
+        .cta-banner h2 {
+            font-size: clamp(2rem, 4vw, 3rem);
             margin-bottom: 1.5rem;
+            position: relative;
+            z-index: 1;
         }
 
-        input, textarea {
-            width: 100%;
-            padding: 1rem;
-            background: var(--slate-medium);
-            border: 1px solid rgba(255,255,255,0.1);
-            border-radius: 10px;
-            color: white;
-            font-size: 1rem;
-            transition: border-color 0.3s;
+        .cta-banner p {
+            color: var(--text-muted);
+            font-size: 1.2rem;
+            max-width: 600px;
+            margin: 0 auto 3rem;
+            position: relative;
+            z-index: 1;
         }
 
-        input:focus, textarea:focus {
-            outline: none;
-            border-color: var(--primary-orange);
-        }
-
-        /* Footer */
+        /* Contact & Footer */
         footer {
-            border-top: 1px solid rgba(255,255,255,0.05);
-            padding: 3rem 5%;
-            text-align: center;
-            color: var(--slate-soft);
+            border-top: 1px solid var(--glass-border);
+            padding: 4rem 5% 2rem;
             margin-top: 4rem;
+            background: rgba(11, 15, 25, 0.5);
         }
 
-        .legal-links {
-            margin-top: 1.5rem;
+        .footer-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 3rem;
+            margin-bottom: 4rem;
         }
 
-        .legal-links a {
-            color: var(--slate-soft);
+        .footer-brand p {
+            color: var(--text-muted);
+            margin-top: 1rem;
+        }
+
+        .footer-links h4 {
+            font-size: 1.1rem;
+            margin-bottom: 1.5rem;
+            color: white;
+        }
+
+        .footer-links a {
+            display: block;
+            color: var(--text-muted);
             text-decoration: none;
-            margin: 0 1rem;
+            margin-bottom: 0.8rem;
+            transition: color 0.3s;
+        }
+
+        .footer-links a:hover {
+            color: var(--primary-orange);
+        }
+
+        .footer-bottom {
+            text-align: center;
+            padding-top: 2rem;
+            border-top: 1px solid var(--glass-border);
+            color: var(--text-muted);
             font-size: 0.9rem;
         }
 
-        .legal-links a:hover {
-            color: white;
-            text-decoration: underline;
+        /* Animations */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
         }
 
+        @keyframes fadeDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            0% { transform: translate(-50%, -50%) scale(1); opacity: 0.5; }
+            100% { transform: translate(-50%, -50%) scale(1.1); opacity: 0.8; }
+        }
+        
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Scroll Reveal Classes */
+        .reveal {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: all 0.8s cubic-bezier(0.5, 0, 0, 1);
+        }
+
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .delay-1 { transition-delay: 0.1s; }
+        .delay-2 { transition-delay: 0.2s; }
+        .delay-3 { transition-delay: 0.3s; }
+
         @media (max-width: 768px) {
-            h1 { font-size: 2.5rem; }
             .nav-links { display: none; }
+            .hero { padding-top: 10rem; }
+            .hero-cta { flex-direction: column; width: 100%; max-width: 300px; margin: 0 auto; }
+            .btn { width: 100%; }
         }
     </style>
 </head>
 <body>
 
-    <nav>
+    <nav id="navbar">
         <div class="logo">Re<span>Ally</span></div>
         <div class="nav-links">
-            <a href="#about">App Features</a>
+            <a href="#features">Features</a>
             <a href="#freelancers">For Allys</a>
-            <a href="#contact">Contact Support</a>
+            <a href="mailto:support@yourreally.info">Support</a>
         </div>
     </nav>
 
-    <header>
-        <div class="app-badge-container">Mobile App for iOS & Android</div>
+    <header class="hero">
+        <div class="hero-glow"></div>
+        <div class="badge">✨ Redefining Real Estate Services</div>
         <h1>Real Estate Services,<br>Simplified.</h1>
-        <p class="subtitle">The definitive mobile platform connecting Real Estate Brokers with vetted Photographers and Sign Wranglers on-demand.</p>
+        <p>The mobile platform connecting Real Estate Brokers with Photographers and Sign Wranglers instantly.</p>
         
-        <div class="store-buttons">
-            <a href="#contact" class="store-btn">
-                <div>
-                    <span style="font-size: 0.7rem; display:block; color:#666;">Coming soon to the</span>
-                    <strong style="font-size: 1.1rem;">App Store</strong>
-                </div>
+        <div class="hero-cta">
+            <a href="#contact" class="btn btn-primary">
+                Coming to App Store
             </a>
-            <a href="#contact" class="store-btn">
-                <div>
-                    <span style="font-size: 0.7rem; display:block; color:#666;">Coming soon to</span>
-                    <strong style="font-size: 1.1rem;">Google Play</strong>
-                </div>
+            <a href="#contact" class="btn btn-outline">
+                Coming to Google Play
             </a>
-        </div>
-        <div style="margin-top: 2rem;">
-            <a href="#freelancers" style="color: var(--slate-soft); text-decoration: underline;">Are you a freelancer? Apply to join here.</a>
         </div>
     </header>
 
-    <section id="about" class="section">
-        <h2 class="section-title">Everything Brokers Need In One App</h2>
+    <section id="features" class="features">
+        <div class="section-header reveal">
+            <h2>Everything Brokers Need</h2>
+            <p>Manage your listings and book trusted service providers from one simple app.</p>
+        </div>
+        
         <div class="grid">
-            <div class="card">
-                <div class="card-icon">📱</div>
-                <h3>Mobile-First Booking</h3>
-                <p>Manage your real estate listings from your pocket. Book vetted photographers and wranglers seamlessly through our iOS and Android apps.</p>
+            <div class="feature-card glass reveal delay-1">
+                <div class="icon-wrapper">🪧</div>
+                <h3>Sign Wrangler Dispatch</h3>
+                <p>Post a sign installation job and have it broadcast directly to available local Wranglers. Track the job from pickup to completion, all in the app.</p>
             </div>
-            <div class="card">
-                <div class="card-icon">📸</div>
-                <h3>Professional Photography</h3>
-                <p>Instantly book vetted real estate photographers for your new listings. View portfolios, see transparent pricing, and schedule with a single tap.</p>
+            <div class="feature-card glass reveal delay-2">
+                <div class="icon-wrapper">📸</div>
+                <h3>Real Estate Photographers</h3>
+                <p>Browse local photographers, view their portfolios, see their pricing packages, and book a shoot directly from your phone in minutes.</p>
             </div>
-            <div class="card">
-                <div class="card-icon">📅</div>
-                <h3>Smart Scheduling</h3>
-                <p>Our intelligent availability calendar ensures you never overbook. See exactly when an Ally is free and lock in your service instantly.</p>
+            <div class="feature-card glass reveal delay-3">
+                <div class="icon-wrapper">💳</div>
+                <h3>Simple, Secure Payments</h3>
+                <p>No invoicing back and forth. You approve the completed job photos, and the provider gets paid automatically. Funds are held securely by Stripe until you're satisfied.</p>
+            </div>
+            <div class="feature-card glass reveal delay-1">
+                <div class="icon-wrapper">👥</div>
+                <h3>Save Your Favorite Providers</h3>
+                <p>Had a great experience with an Ally? Save them to your personal roster and enjoy a reduced booking fee every time you book them again.</p>
+            </div>
+            <div class="feature-card glass reveal delay-2">
+                <div class="icon-wrapper">🔔</div>
+                <h3>Instant Notifications</h3>
+                <p>Get a notification the moment a Wrangler claims your job, a photographer sends an update, or a message comes in — even when the app is closed.</p>
+            </div>
+            <div class="feature-card glass reveal delay-3">
+                <div class="icon-wrapper">💬</div>
+                <h3>Built-In Messaging</h3>
+                <p>Chat directly with your booked providers inside the app. Share job details, property access info, or photos without having to swap phone numbers.</p>
             </div>
         </div>
     </section>
 
-    <section id="freelancers" class="section">
-        <div class="freelancer-banner">
-            <h2>Download the Ally App Today</h2>
-            <p>Join the ReAlly network. Set your own schedule, define your packages, and get booked by top local real estate brokers directly from your smartphone.</p>
-            <a href="mailto:support@yourreally.info?subject=Ally%20Application" class="btn">Apply for App Access</a>
+    <section id="freelancers" class="cta-section reveal">
+        <div class="cta-banner">
+            <h2>Are You a Photographer or Sign Wrangler?</h2>
+            <p>Set your own availability, list your services, and get booked by local brokers through ReAlly. Apply for access and we'll be in touch.</p>
+            <a href="mailto:support@yourreally.info?subject=Ally%20Application" class="btn btn-primary" style="position: relative; z-index: 1;">Apply for Access</a>
         </div>
-    </section>
-
-    <section id="contact" class="section">
-        <h2 class="section-title">Get In Touch</h2>
-        <form class="contact" onsubmit="event.preventDefault(); alert('Message sent! Our team will contact you shortly.');">
-            <div class="form-group">
-                <input type="text" placeholder="Your Name" required>
-            </div>
-            <div class="form-group">
-                <input type="email" placeholder="Email Address" required>
-            </div>
-            <div class="form-group">
-                <textarea rows="5" placeholder="How can we help?" required></textarea>
-            </div>
-            <button type="submit" class="btn btn-primary" style="width: 100%">Send Message</button>
-        </form>
     </section>
 
     <footer>
-        <div class="logo" style="margin-bottom: 1rem;">Re<span>Ally</span></div>
-        <p>&copy; 2026 ReAlly App. All rights reserved.</p>
-        <div class="legal-links">
-            <a href="privacy.html">Privacy Policy</a>
-            <a href="terms.html">Terms of Service</a>
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <div class="logo">Re<span>Ally</span></div>
+                <p>Connecting brokers, photographers, and sign wranglers across your local market.</p>
+            </div>
+            <div class="footer-links">
+                <h4>Platform</h4>
+                <a href="#features">Features</a>
+                <a href="#freelancers">Freelancers</a>
+                <a href="mailto:support@yourreally.info">Contact Support</a>
+            </div>
+            <div class="footer-links">
+                <h4>Legal</h4>
+                <a href="privacy.html">Privacy Policy</a>
+                <a href="terms.html">Terms of Service</a>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2026 ReAlly LLC. All rights reserved.</p>
         </div>
     </footer>
 
+    <!-- Scroll Reveal Logic -->
+    <script>
+        // Navbar scroll effect
+        window.addEventListener('scroll', () => {
+            const nav = document.getElementById('navbar');
+            if (window.scrollY > 50) {
+                nav.classList.add('scrolled');
+            } else {
+                nav.classList.remove('scrolled');
+            }
+        });
+
+        // Intersection Observer for Scroll Animations
+        const observerOptions = {
+            root: null,
+            rootMargin: '0px',
+            threshold: 0.1
+        };
+
+        const observer = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.reveal').forEach((el) => {
+            observer.observe(el);
+        });
+    </script>
 </body>
 </html>

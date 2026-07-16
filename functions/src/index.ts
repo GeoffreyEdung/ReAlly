@@ -371,14 +371,21 @@ export const createConnectOnboardingLink = securedCallable(
 
     // 1. Create a Stripe Express account if it doesn't exist
     if (!stripeAccountId) {
-      const account = await stripe.accounts.create({
+      const email = context.auth!.token.email || userData.email;
+      
+      const accountConfig: any = {
         type: "express",
-        email: context.auth!.token.email,
         metadata: { firebaseUID: uid },
         capabilities: {
           transfers: { requested: true },
         },
-      });
+      };
+      
+      if (email) {
+        accountConfig.email = email;
+      }
+
+      const account = await stripe.accounts.create(accountConfig);
       stripeAccountId = account.id;
       await userDocRef.set({ stripeAccountId }, { merge: true });
     }

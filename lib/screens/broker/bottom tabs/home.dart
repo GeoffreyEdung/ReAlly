@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:rxdart/rxdart.dart';
 import 'package:really/components/primary/function_button.dart';
 import 'package:really/components/secondary/for-broker/select_ally_job.dart';
 import 'package:really/components/secondary/for-broker/select_sign_job.dart';
@@ -57,18 +58,31 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   Row(
                     children: [
-                      StreamBuilder<QuerySnapshot>(
-                        stream: FirebaseFirestore.instance
-                            .collection('bookings')
-                            .where('agentId', isEqualTo: FirebaseAuth.instance.currentUser?.uid)
-                            .where('isRead', isEqualTo: false)
-                            .snapshots(),
+                      StreamBuilder<List<QuerySnapshot>>(
+                        stream: Rx.combineLatest2<QuerySnapshot, QuerySnapshot, List<QuerySnapshot>>(
+                          FirebaseFirestore.instance
+                              .collection('bookings')
+                              .where('agentId', isEqualTo: FirebaseAuth.instance.currentUser?.uid)
+                              .where('isRead', isEqualTo: false)
+                              .snapshots(),
+                          FirebaseFirestore.instance
+                              .collection('signJobs')
+                              .where('brokerId', isEqualTo: FirebaseAuth.instance.currentUser?.uid)
+                              .where('isRead', isEqualTo: false)
+                              .snapshots(),
+                          (a, b) => [a, b],
+                        ),
                         builder: (context, snap) {
                           final uid = FirebaseAuth.instance.currentUser?.uid;
-                          final unread = snap.data?.docs.where((d) {
-                            final data = d.data() as Map<String, dynamic>;
-                            return data['lastMessageSenderId'] != uid;
-                          }).length ?? 0;
+                          int unread = 0;
+                          if (snap.hasData) {
+                            for (final qs in snap.data!) {
+                              unread += qs.docs.where((d) {
+                                final data = d.data() as Map<String, dynamic>;
+                                return data['lastMessageSenderId'] != uid;
+                              }).length;
+                            }
+                          }
                           return InkWell(
                             onTap: () {
                               openNewScreen(context, const InboxScreen());

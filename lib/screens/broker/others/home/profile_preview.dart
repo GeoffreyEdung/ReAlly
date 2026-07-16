@@ -127,6 +127,8 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
         final List<String> portfolioUrls =
             List<String>.from(data["portfolio"] ?? []);
         final String videoReel = data["videoReel"] ?? "";
+        final bool isWrangler = data["userType"] == "signWrangler";
+        final String driversLicenseUrl = data["driversLicenseURL"] ?? data["driversLicense"] ?? "";
 
         final createdAt = data["createdAt"];
         String activeSince = "Recently";
@@ -143,12 +145,12 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
         return Scaffold(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           appBar: AppBar(
-            title: const Text("Profile", style: TextStyle(fontSize: 18)),
+            title: Text(isWrangler ? "Wrangler Profile" : "Profile", style: const TextStyle(fontSize: 18)),
             backgroundColor: Theme.of(context).scaffoldBackgroundColor,
             elevation: 0,
             foregroundColor: Theme.of(context).colorScheme.onSurface,
             actions: [
-              if (_isSaved)
+              if (_isSaved && !isWrangler)
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: Chip(
@@ -193,7 +195,7 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                 const SizedBox(height: 12),
 
                 // Service tags
-                if (tags.isNotEmpty)
+                if (tags.isNotEmpty && !isWrangler)
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -241,10 +243,10 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                 ],
                 const SizedBox(height: 20),
 
-                // Ask Question
+                // Ask Question / Message
                 if (!isSelf)
                   ActionButton(
-                    title: 'Ask this Ally a Question',
+                    title: isWrangler ? 'Message Wrangler' : 'Ask this Ally a Question',
                     onPressed: () async {
                       EasyLoading.show();
                       try {
@@ -306,7 +308,7 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                 ],
 
                 // Video Reel
-                if (videoReel.isNotEmpty) ...[
+                if (videoReel.isNotEmpty && !isWrangler) ...[
                   ActionButton(
                     title: 'Watch Video Reel',
                     onPressed: () async {
@@ -324,7 +326,7 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                 ],
 
                 // Portfolio
-                if (portfolioUrls.isNotEmpty) ...[
+                if (portfolioUrls.isNotEmpty && !isWrangler) ...[
                   Align(
                     alignment: Alignment.centerLeft,
                     child: const Text('Portfolio',
@@ -370,88 +372,160 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                   const SizedBox(height: 28),
                 ],
 
-                // Packages & Pricing
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: const Text('Packages & Pricing',
-                      style: TextStyle(
-                          fontSize: 15, fontWeight: FontWeight.bold)),
-                ),
-                const SizedBox(height: 12),
-                if (packages.isEmpty)
+                if (isWrangler) ...[
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: Text(
-                      'No packages listed yet.',
-                      style: TextStyle(
-                          fontSize: 13, color: Colors.grey.shade500),
-                    ),
-                  )
-                else
-                  Column(
-                    children: packages.map((pkg) {
-                      final String category =
-                          pkg['category'] as String? ?? 'Service';
-                      final double pkgPrice =
-                          (pkg['price'] as num? ?? 0).toDouble();
-                      final bool hasSignFee =
-                          PricingCalculator.requiresSignFee(category);
-                      // Broker sees service price + $49 sign fee baked in
-                      final double brokerTotal = pkgPrice +
-                          (hasSignFee
-                              ? PricingCalculator.signServiceCharge
-                              : 0);
-
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
+                    child: const Text('Stats & Documents',
+                        style: TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.bold)),
+                  ),
+                  const SizedBox(height: 12),
+                  
+                  // Fetch and display Jobs Completed for Wrangler
+                  FutureBuilder<QuerySnapshot>(
+                    future: _firestore
+                        .collection('signJobs')
+                        .where('wranglerId', isEqualTo: widget.freelancerId)
+                        .where('status', isEqualTo: 'Completed')
+                        .get(),
+                    builder: (context, snapshot) {
+                      final int completedCount = snapshot.data?.docs.length ?? 0;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
                         child: Row(
-                          mainAxisAlignment:
-                              MainAxisAlignment.spaceBetween,
                           children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    category,
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 14),
-                                  ),
-                                  if (hasSignFee)
-                                    Text(
-                                      'Includes sign service',
-                                      style: TextStyle(
-                                          fontSize: 11,
-                                          color: Colors.grey.shade500),
-                                    ),
-                                ],
-                              ),
-                            ),
+                            const Icon(Icons.check_circle, color: Colors.green, size: 20),
+                            const SizedBox(width: 8),
                             Text(
-                              '\$${brokerTotal.toStringAsFixed(2)}',
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15),
+                              "Jobs Completed: $completedCount",
+                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                             ),
                           ],
                         ),
                       );
-                    }).toList(),
+                    },
                   ),
+
+                  if (driversLicenseUrl.isNotEmpty) ...[
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text("Driver's License", style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
+                    ),
+                    const SizedBox(height: 8),
+                    GestureDetector(
+                      onTap: () {
+                        showDialog(
+                          context: context,
+                          builder: (_) => Dialog(
+                            child: InteractiveViewer(
+                              child: Image.network(driversLicenseUrl, fit: BoxFit.contain),
+                            ),
+                          ),
+                        );
+                      },
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.network(
+                          driversLicenseUrl,
+                          height: 140,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const Text("Could not load license", style: TextStyle(color: Colors.red)),
+                        ),
+                      ),
+                    ),
+                  ] else
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text("No driver's license on file.", style: TextStyle(color: Colors.red, fontSize: 13)),
+                    ),
+                  const SizedBox(height: 20),
+                ],
+
+                // Packages & Pricing
+                if (!isWrangler) ...[
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: const Text('Packages & Pricing',
+                        style: TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.bold)),
+                  ),
+                  const SizedBox(height: 12),
+                  if (packages.isEmpty)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'No packages listed yet.',
+                        style: TextStyle(
+                            fontSize: 13, color: Colors.grey.shade500),
+                      ),
+                    )
+                  else
+                    Column(
+                      children: packages.map((pkg) {
+                        final String category =
+                            pkg['category'] as String? ?? 'Service';
+                        final double pkgPrice =
+                            (pkg['price'] as num? ?? 0).toDouble();
+                        final bool hasSignFee =
+                            PricingCalculator.requiresSignFee(category);
+                        // Broker sees service price + $49 sign fee baked in
+                        final double brokerTotal = pkgPrice +
+                            (hasSignFee
+                                ? PricingCalculator.signServiceCharge
+                                : 0);
+
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            mainAxisAlignment:
+                                MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      category,
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 14),
+                                    ),
+                                    if (hasSignFee)
+                                      Text(
+                                        'Includes sign service',
+                                        style: TextStyle(
+                                            fontSize: 11,
+                                            color: Colors.grey.shade500),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              Text(
+                                '\$${brokerTotal.toStringAsFixed(2)}',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 15),
+                              ),
+                            ],
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                ],
 
                 const SizedBox(height: 36),
 
                 // Book this Ally button — stays on this profile screen
-                if (!isSelf)
+                if (!isSelf && !isWrangler)
                   ActionButton(
                     title: 'Select Packages & Book',
                     onPressed: () {
@@ -478,10 +552,10 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                     buttonColor: ReallyColors.primaryOrange,
                     buttonTextColor: Colors.white,
                   ),
-                if (!isSelf) const SizedBox(height: 16),
+                if (!isSelf && !isWrangler) const SizedBox(height: 16),
 
                 // Save/Remove My Ally button
-                if (!isSelf && !_isLoading)
+                if (!isSelf && !_isLoading && !isWrangler)
                   ActionButton(
                     title: _isSaved
                         ? 'Remove from My Allies'
