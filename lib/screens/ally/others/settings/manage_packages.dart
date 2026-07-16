@@ -5,6 +5,7 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/input_field.dart';
 import 'package:really/utils/really_colors.dart';
+import 'package:really/utils/functions.dart';
 
 class ManagePackagesScreen extends StatefulWidget {
   const ManagePackagesScreen({super.key});
@@ -147,6 +148,15 @@ class _ManagePackagesScreenState extends State<ManagePackagesScreen> {
                   keyboardType: TextInputType.number,
                   fieldName: "Package Price",
                 ),
+                const SizedBox(height: 10),
+                const Text(
+                  "Note: If your package category includes a Sign Service, a \$${49} sign service fee will automatically be added to the final price shown to Brokers.",
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Colors.grey,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
                 const SizedBox(height: 24),
                 Row(
                   children: [
@@ -190,17 +200,20 @@ class _ManagePackagesScreenState extends State<ManagePackagesScreen> {
       return;
     }
 
-    final double? priceVal = double.tryParse(price);
-    if (priceVal == null) {
+    final double? basePrice = double.tryParse(price);
+    if (basePrice == null) {
       EasyLoading.showError("Invalid price");
       return;
     }
+
+    final bool hasSignFee = PricingCalculator.requiresSignFee(category);
+    final double finalPrice = basePrice + (hasSignFee ? PricingCalculator.signServiceCharge : 0);
 
     EasyLoading.show(status: "Saving...");
     try {
       await _firestore.collection('users').doc(_uid).update({
         'packages': FieldValue.arrayUnion([
-          {'category': category, 'price': priceVal}
+          {'category': category, 'price': finalPrice}
         ])
       });
       EasyLoading.showSuccess("Package added");

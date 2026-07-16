@@ -606,8 +606,7 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
               }
             }
 
-            final double signFeeAdded = anyNeedsSignFee ? PricingCalculator.signServiceCharge : 0;
-            final double brokerTotal = totalServicePrice + signFeeAdded;
+            final double brokerTotal = totalServicePrice;
 
             return SafeArea(
               child: Padding(
@@ -643,7 +642,7 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                           final String category = pkg['category'] as String? ?? 'Unknown';
                           final double pkgPrice = (pkg['price'] as num? ?? 0).toDouble();
                           final bool hasSignFee = PricingCalculator.requiresSignFee(category);
-                          final double displayPrice = pkgPrice + (hasSignFee ? PricingCalculator.signServiceCharge : 0);
+                          final double displayPrice = pkgPrice;
                           final bool isSelected = selectedIndices.contains(index);
 
                           return CheckboxListTile(
@@ -653,11 +652,6 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text('\$${displayPrice.toStringAsFixed(2)}'),
-                                if (hasSignFee)
-                                  Text(
-                                    'Includes sign service',
-                                    style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
-                                  ),
                               ],
                             ),
                             value: isSelected,
@@ -676,20 +670,7 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    if (anyNeedsSignFee)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.info_outline, size: 14, color: Colors.grey),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Includes \$${PricingCalculator.signServiceCharge.toStringAsFixed(0)} sign service',
-                              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                            ),
-                          ],
-                        ),
-                      ),
+                    const SizedBox(height: 10),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [

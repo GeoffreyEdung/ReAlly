@@ -545,10 +545,8 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
               }
             }
 
-            // Broker total: service price + $49 sign fee (if applicable)
-            final double signFeeAdded =
-                anyNeedsSignFee ? PricingCalculator.signServiceCharge : 0;
-            final double brokerTotal = totalServicePrice + signFeeAdded;
+            // Broker total: service price (sign fee is already baked into the package price by the freelancer)
+            final double brokerTotal = totalServicePrice;
 
             return SafeArea(
               child: Padding(
@@ -585,10 +583,7 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                               toDouble(package['price']);
                           final bool hasSignFee =
                               PricingCalculator.requiresSignFee(category);
-                          final double displayPrice = pkgPrice +
-                              (hasSignFee
-                                  ? PricingCalculator.signServiceCharge
-                                  : 0);
+                          final double displayPrice = pkgPrice;
                           final bool isSelected =
                               selectedIndices.contains(index);
 
@@ -604,13 +599,6 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                               children: [
                                 Text(
                                     '\$${displayPrice.toStringAsFixed(2)}'),
-                                if (hasSignFee)
-                                  Text(
-                                    'Includes sign service',
-                                    style: TextStyle(
-                                        fontSize: 11,
-                                        color: Colors.grey.shade500),
-                                  ),
                               ],
                             ),
                             value: isSelected,
@@ -628,24 +616,7 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                         },
                       ),
                     ),
-                    const SizedBox(height: 20),
-                    if (anyNeedsSignFee)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.info_outline,
-                                size: 14, color: Colors.grey),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Includes \$${PricingCalculator.signServiceCharge.toStringAsFixed(0)} sign service',
-                              style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey.shade600),
-                            ),
-                          ],
-                        ),
-                      ),
+                    const SizedBox(height: 10),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [

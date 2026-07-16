@@ -10,6 +10,7 @@ import 'package:really/components/primary/success.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
+import 'package:really/components/secondary/input_field.dart';
 
 class UploadImageScreen extends StatefulWidget {
   const UploadImageScreen({super.key});
@@ -23,8 +24,15 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
   final FirebaseStorage storage = FirebaseStorage.instance;
   final ImagePicker _picker = ImagePicker();
   final List<File> _selectedImages = [];
+  final TextEditingController _messageController = TextEditingController();
   bool _isPicking = false;
   bool _isUploading = false;
+
+  @override
+  void dispose() {
+    _messageController.dispose();
+    super.dispose();
+  }
 
   Future<void> pickImages() async {
     if (_isPicking) return;
@@ -88,13 +96,13 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
     if (_isUploading) return;
     _isUploading = true;
 
-    if (_selectedImages.isEmpty) {
-      EasyLoading.showError("Please select images first");
+    if (_selectedImages.isEmpty && _messageController.text.trim().isEmpty) {
+      EasyLoading.showError("Please attach images or a link/message to submit.");
       _isUploading = false;
       return;
     }
 
-    EasyLoading.show(status: "Uploading...");
+    EasyLoading.show(status: "Submitting...");
     List<String> uploadedUrls = [];
 
     try {
@@ -110,7 +118,8 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
           await firestore.collection("bookings").doc(provider.bookingId).get();
       if (bookingDoc.exists) {
         await firestore.collection("bookings").doc(provider.bookingId).update({
-          'jobProofs': FieldValue.arrayUnion(uploadedUrls),
+          if (uploadedUrls.isNotEmpty) 'jobProofs': FieldValue.arrayUnion(uploadedUrls),
+          if (_messageController.text.trim().isNotEmpty) 'completionMessage': _messageController.text.trim(),
           'status': 'Pending Approval',
         });
         
@@ -118,9 +127,9 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
         if (bookingData['agentId'] != null) {
         await sendNotification(
           userId: bookingData['agentId'],
-          title: "Job Under Review",
+          title: "Work Submitted for Review",
           message:
-              "The Ally has uploaded images for your job at ${bookingData['serviceAddress']}. Please review them.",
+              "The Ally has submitted the agreed upon work for your job at ${bookingData['serviceAddress']}. Please review to release funds.",
           type: "review",
           bookingId: provider.bookingId,
         );
@@ -134,11 +143,11 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
       showSuccessDialog(
         context: context,
         successMessage:
-            "Your submissions are under review and will be approved by the agent",
+            "Work successfully submitted. Awaiting broker approval to release funds.",
         onTap: () => openAllyBottomTabsScreen(context),
       );
     } catch (e) {
-      EasyLoading.showError("Upload failed. Try again.");
+      EasyLoading.showError("Submission failed. Try again.");
     } finally {
       _isUploading = false;
     }
@@ -151,7 +160,7 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       appBar: AppBar(
-        title: const Text("Upload image", style: TextStyle(fontSize: 18)),
+        title: const Text("Submit Completed Work", style: TextStyle(fontSize: 18)),
         backgroundColor: Colors.transparent,
       ),
       body: Padding(
@@ -169,11 +178,18 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
                 ),
                 child: _selectedImages.isEmpty
                     ? const Center(
-                        child: Text(
-                          "Tap to select images",
-                          style: TextStyle(
-                              color: ReallyColors.deepBlue,
-                              fontWeight: FontWeight.bold),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.cloud_upload_outlined, size: 40, color: ReallyColors.deepBlue),
+                            SizedBox(height: 10),
+                            Text(
+                              "Tap to upload proof/photos (Optional)",
+                              style: TextStyle(
+                                  color: ReallyColors.deepBlue,
+                                  fontWeight: FontWeight.bold),
+                            ),
+                          ],
                         ),
                       )
                     : GridView.builder(
@@ -193,9 +209,16 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
                       ),
               ),
             ),
+            const SizedBox(height: 20),
+            InputField2(
+              label: "Submission Note / Link",
+              hintText: "Add a Dropbox link or note about the work",
+              controller: _messageController,
+              maxLines: 4,
+            ),
             const SizedBox(height: 40),
             ActionButton(
-              title: "Upload images",
+              title: "Submit Work to Broker",
               onPressed: () => uploadImages(provider),
             ),
           ],

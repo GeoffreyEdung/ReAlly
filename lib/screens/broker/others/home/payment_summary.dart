@@ -273,6 +273,28 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
           "isRead": true,
         }));
         bookingId = bookingRef.id;
+
+        // If this booking also requested a sign installation, create an open signJob for the job board
+        if (provider.needsSignService) {
+          final double wranglerPayout = PricingCalculator.calculateWranglerPayout(isInstall: true);
+          await firestore.collection("signJobs").add(Sanitizer.sanitizeMap({
+            "bookingId": bookingId, // link to the parent booking
+            "brokerId": user.uid,
+            "brokerName": provider.userName,
+            "brokerageName": brokerageName,
+            "jobType": "Sign Installation (with ${provider.serviceTitle})",
+            "address": provider.serviceAddress,
+            "notes": provider.serviceDescription,
+            "scheduledDateTime": signInstallDt != null ? Timestamp.fromDate(signInstallDt) : fullDateTime,
+            "charge": PricingCalculator.signServiceCharge,
+            "wranglerPayout": wranglerPayout,
+            "isInstall": true,
+            "status": "open", // This makes it visible on the Wrangler job board
+            "paymentStatus": "Paid",
+            "propertyId": provider.propertyId,
+            "createdAt": FieldValue.serverTimestamp(),
+          }));
+        }
       }
 
       provider.setBookingId(bookingId);

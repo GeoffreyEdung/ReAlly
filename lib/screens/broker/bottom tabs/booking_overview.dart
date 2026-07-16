@@ -311,7 +311,7 @@ class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
 
     return GestureDetector(
       onTap: () {
-        if (booking["status"] == "Pending Approval") {
+        if (booking["status"] == "Pending Approval" || booking["status"] == "In Progress") {
           openNewScreen(
             context,
             JobReviewScreen(
