@@ -187,6 +187,7 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const Text(
               "Uploaded Proofs",
               style: TextStyle(
                 color: Colors.white,

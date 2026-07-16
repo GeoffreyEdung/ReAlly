@@ -10,7 +10,7 @@ import 'package:really/components/primary/success.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
-import 'package:really/components/secondary/input_field.dart';
+import 'package:really/components/primary/input_field2.dart';
 
 class UploadImageScreen extends StatefulWidget {
   const UploadImageScreen({super.key});
