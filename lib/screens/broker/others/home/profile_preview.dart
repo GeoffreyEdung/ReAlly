@@ -469,11 +469,8 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                             (pkg['price'] as num? ?? 0).toDouble();
                         final bool hasSignFee =
                             PricingCalculator.requiresSignFee(category);
-                        // Broker sees service price + $49 sign fee baked in
-                        final double brokerTotal = pkgPrice +
-                            (hasSignFee
-                                ? PricingCalculator.signServiceCharge
-                                : 0);
+                        // Sign fee is already baked into the package price by the freelancer — Broker sees clean price only
+                        final double brokerTotal = pkgPrice;
 
                         return Container(
                           margin: const EdgeInsets.only(bottom: 10),
@@ -499,13 +496,6 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                                           fontWeight: FontWeight.w600,
                                           fontSize: 14),
                                     ),
-                                    if (hasSignFee)
-                                      Text(
-                                        'Includes sign service',
-                                        style: TextStyle(
-                                            fontSize: 11,
-                                            color: Colors.grey.shade500),
-                                      ),
                                   ],
                                 ),
                               ),
