@@ -57,11 +57,10 @@ class PricingCalculator {
     }
   }
 
-  /// Returns true if this service category requires the $49 sign fee
+  /// Returns true if this service category requires the $49 sign fee.
+  /// Only triggers if the category name explicitly contains the word "sign".
   static bool requiresSignFee(String category) {
-    final lower = category.toLowerCase();
-    return !noSignFeeCategories
-        .any((exempt) => exempt.toLowerCase() == lower);
+    return category.toLowerCase().contains('sign');
   }
 
   /// Returns true if ANY of the selected package categories requires a sign fee

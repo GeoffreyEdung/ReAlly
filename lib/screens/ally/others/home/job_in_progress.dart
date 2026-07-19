@@ -4,6 +4,8 @@ import 'package:really/components/primary/action_button.dart';
 import 'package:really/screens/ally/others/home/upload_image.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
+import 'package:provider/provider.dart';
+import 'package:really/utils/app_provider.dart';
 
 class JobInProgressScreen extends StatefulWidget {
   final String bookingId;
@@ -107,11 +109,25 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                   ),
                 ),
                 const SizedBox(height: 40),
-                ActionButton(
-                    title: "Continue",
-                    onPressed: () {
-                      openNewScreen(context, UploadImageScreen());
-                    })
+                if (data['status'] == 'In Progress')
+                  ActionButton(
+                      title: "Continue",
+                      onPressed: () {
+                        context.read<AppProvider>().setBookingId(widget.bookingId);
+                        openNewScreen(context, const UploadImageScreen());
+                      }),
+                if (data['status'] == 'Pending Approval')
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.only(top: 20),
+                      child: Text(
+                        "Work submitted. Awaiting broker approval.",
+                        style: TextStyle(
+                            color: ReallyColors.primaryOrange,
+                            fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
               ],
             ),
           );

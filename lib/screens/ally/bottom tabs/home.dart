@@ -182,18 +182,25 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 30),
               Expanded(
                 child: StreamBuilder<QuerySnapshot>(
-                  stream: FirebaseFirestore.instance
-                      .collection('bookings')
-                      .where('freelancerId',
-                          isEqualTo: FirebaseAuth.instance.currentUser?.uid)
-                      .where('status',
-                          isEqualTo: selectedIndex == 0
-                              ? 'Awaiting Approval'
-                              : selectedIndex == 1
+                  stream: selectedIndex == 0
+                      ? FirebaseFirestore.instance
+                          .collection('bookings')
+                          .where('freelancerId',
+                              isEqualTo: FirebaseAuth.instance.currentUser?.uid)
+                          .where('status',
+                              whereIn: ['Awaiting Approval', 'Pending Approval'])
+                          .orderBy('createdAt', descending: true)
+                          .snapshots()
+                      : FirebaseFirestore.instance
+                          .collection('bookings')
+                          .where('freelancerId',
+                              isEqualTo: FirebaseAuth.instance.currentUser?.uid)
+                          .where('status',
+                              isEqualTo: selectedIndex == 1
                                   ? 'In Progress'
                                   : 'Completed')
-                      .orderBy('createdAt', descending: true)
-                      .snapshots(),
+                          .orderBy('createdAt', descending: true)
+                          .snapshots(),
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
                       return const Center(child: CircularProgressIndicator());
@@ -225,9 +232,15 @@ class _HomeScreenState extends State<HomeScreen> {
                           status: data['status'] ?? "Unknown",
                           onTap: () {
                             final bookingId = docs[index].id;
+                            final status = data['status'];
                             if (selectedIndex == 0) {
-                              openNewScreen(context,
-                                  JobPendingScreen(bookingId: bookingId));
+                              if (status == 'Pending Approval') {
+                                openNewScreen(context,
+                                    JobInProgressScreen(bookingId: bookingId));
+                              } else {
+                                openNewScreen(context,
+                                    JobPendingScreen(bookingId: bookingId));
+                              }
                             } else if (selectedIndex == 1) {
                               openNewScreen(context,
                                   JobInProgressScreen(bookingId: bookingId));
