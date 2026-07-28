@@ -132,6 +132,7 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
               "The Ally has submitted the agreed upon work for your job at ${bookingData['serviceAddress']}. Please review to release funds.",
           type: "review",
           bookingId: provider.bookingId,
+          collection: "bookings",
         );
       }
     }

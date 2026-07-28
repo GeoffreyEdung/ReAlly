@@ -132,6 +132,7 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
                 "The Wrangler has uploaded proof images for your job at ${bookingData['serviceAddress']}.",
             type: "review",
             bookingId: widget.bookingId,
+            collection: "bookings",
           );
         }
       } else {
@@ -152,6 +153,7 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
                   "The Wrangler has uploaded proof images for your sign job at ${signJobData['address']}.",
               type: "review",
               bookingId: widget.bookingId,
+              collection: "signJobs",
             );
           }
         }

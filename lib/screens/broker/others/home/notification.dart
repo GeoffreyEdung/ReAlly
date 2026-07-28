@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:really/screens/broker/others/settings/review.dart';
+import 'package:really/screens/broker/others/home/job_review.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
 
@@ -86,6 +86,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                           notifications[index].data() as Map<String, dynamic>;
                       final type = data['type'] ?? 'info';
                       final String? relatedId = data['relatedId'] as String?;
+                      final String? collection = data['collection'] as String?;
 
                       return notificationCard(
                         context,
@@ -94,7 +95,10 @@ class _NotificationScreenState extends State<NotificationScreen> {
                         onTap: () {
                           if (type == 'review' && relatedId != null && relatedId.isNotEmpty) {
                             openNewScreen(
-                                context, ReviewScreen(bookingId: relatedId));
+                                context, JobReviewScreen(
+                                  bookingId: relatedId,
+                                  collection: collection ?? 'bookings',
+                                ));
                           }
                         },
                       );

@@ -119,25 +119,41 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                   ),
                 ),
                 const SizedBox(height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      "Project picked up?",
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                if (data['status'] == 'Pending Approval') ...[
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 20),
+                    child: Center(
+                      child: Text(
+                        "Work submitted. Awaiting broker approval.",
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            fontSize: 16,
+                            color: Colors.green,
+                            fontWeight: FontWeight.bold),
                       ),
                     ),
-                    Switch(
-                      value: provider.jobPickedUp,
-                      activeThumbColor: ReallyColors.deepBlue,
-                      onChanged: (value) {
-                        context.read<AppProvider>().toggleJobPickedUp(value);
-                      },
-                    ),
-                  ],
-                ),
+                  ),
+                ] else ...[
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        "Project picked up?",
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Switch(
+                        value: provider.jobPickedUp,
+                        activeThumbColor: ReallyColors.deepBlue,
+                        onChanged: (value) {
+                          context.read<AppProvider>().toggleJobPickedUp(value);
+                        },
+                      ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 40),
                 if (data['brokerId'] != null)
                   Padding(
@@ -178,13 +194,14 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                       ),
                     ),
                   ),
-                ActionButton(
-                  title: "Continue",
-                  onPressed: () {
-                    context.read<AppProvider>().setBookingId(widget.bookingId);
-                    openNewScreen(context, UploadImageScreen(bookingId: widget.bookingId));
-                  },
-                )
+                if (data['status'] != 'Pending Approval')
+                  ActionButton(
+                    title: "Continue",
+                    onPressed: () {
+                      context.read<AppProvider>().setBookingId(widget.bookingId);
+                      openNewScreen(context, UploadImageScreen(bookingId: widget.bookingId));
+                    },
+                  )
               ],
             ),
           );

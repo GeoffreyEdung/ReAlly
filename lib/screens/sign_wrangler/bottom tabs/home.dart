@@ -336,10 +336,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     final List<QueryDocumentSnapshot> docs;
 
                     if (selectedIndex == 0) {
-                      // Pending: jobs claimed from board OR directly booked by broker
+                      // Pending: jobs claimed from board OR directly booked by broker OR work submitted
                       docs = allDocs.where((d) {
                         final s = (d.data() as Map<String, dynamic>)['status'];
-                        return s == 'claimed' || s == 'pending_acceptance';
+                        return s == 'claimed' || s == 'pending_acceptance' || s == 'Pending Approval';
                       }).toList();
                     } else if (selectedIndex == 1) {
                       docs = allDocs.where((d) {

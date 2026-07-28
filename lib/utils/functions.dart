@@ -84,6 +84,7 @@ Future<void> sendNotification({
   required String message,
   String? type,
   String? bookingId,
+  String? collection,
 }) async {
   await FirebaseFirestore.instance.collection('notifications').add(Sanitizer.sanitizeMap({
     'userId': userId,
@@ -91,6 +92,7 @@ Future<void> sendNotification({
     'body': message,
     'type': type ?? 'info',
     'relatedId': bookingId,
+    if (collection != null) 'collection': collection,
     'createdAt': FieldValue.serverTimestamp(),
     'isRead': false,
   }));
