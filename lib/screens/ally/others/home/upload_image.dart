@@ -13,7 +13,8 @@ import 'package:really/utils/really_colors.dart';
 import 'package:really/components/primary/input_field2.dart';
 
 class UploadImageScreen extends StatefulWidget {
-  const UploadImageScreen({super.key});
+  final String bookingId;
+  const UploadImageScreen({super.key, required this.bookingId});
 
   @override
   State<UploadImageScreen> createState() => _UploadImageScreenState();
@@ -108,16 +109,16 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
     try {
       for (var file in _selectedImages) {
         final ref = storage.ref(
-            "job_uploads/${provider.bookingId}/${DateTime.now().millisecondsSinceEpoch}.jpg");
+            "job_uploads/${widget.bookingId}/${DateTime.now().millisecondsSinceEpoch}.jpg");
         await ref.putFile(file);
         uploadedUrls.add(await ref.getDownloadURL());
       }
 
       // UPDATE DATABASE & NOTIFY BROKER
       final bookingDoc =
-          await firestore.collection("bookings").doc(provider.bookingId).get();
+          await firestore.collection("bookings").doc(widget.bookingId).get();
       if (bookingDoc.exists) {
-        await firestore.collection("bookings").doc(provider.bookingId).update({
+        await firestore.collection("bookings").doc(widget.bookingId).update({
           if (uploadedUrls.isNotEmpty) 'jobProofs': FieldValue.arrayUnion(uploadedUrls),
           if (_messageController.text.trim().isNotEmpty) 'completionMessage': _messageController.text.trim(),
           'status': 'Pending Approval',
@@ -125,17 +126,22 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
         
         final bookingData = bookingDoc.data() as Map<String, dynamic>;
         if (bookingData['agentId'] != null) {
-        await sendNotification(
-          userId: bookingData['agentId'],
-          title: "Work Submitted for Review",
-          message:
-              "The Ally has submitted the agreed upon work for your job at ${bookingData['serviceAddress']}. Please review to release funds.",
-          type: "review",
-          bookingId: provider.bookingId,
-          collection: "bookings",
-        );
+          await sendNotification(
+            userId: bookingData['agentId'],
+            title: "Work Submitted for Review",
+            message:
+                "The Ally has submitted the agreed upon work for your job at ${bookingData['serviceAddress']}. Please review to release funds.",
+            type: "review",
+            bookingId: widget.bookingId,
+            collection: "bookings",
+          );
+        }
+      } else {
+        EasyLoading.dismiss();
+        EasyLoading.showError("Booking not found. Please contact support.");
+        _isUploading = false;
+        return;
       }
-    }
 
       EasyLoading.dismiss();
 
@@ -148,7 +154,8 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
         onTap: () => openAllyBottomTabsScreen(context),
       );
     } catch (e) {
-      EasyLoading.showError("Submission failed. Try again.");
+      EasyLoading.dismiss();
+      EasyLoading.showError("Submission failed: ${e.toString()}", duration: const Duration(seconds: 5));
     } finally {
       _isUploading = false;
     }

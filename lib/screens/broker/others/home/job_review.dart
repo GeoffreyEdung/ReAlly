@@ -51,7 +51,7 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
               .limit(1)
               .get();
           if (signJobsQuery.docs.isNotEmpty) {
-            signJobData = signJobsQuery.docs.first.data() as Map<String, dynamic>;
+            signJobData = signJobsQuery.docs.first.data();
             signJobId = signJobsQuery.docs.first.id;
           }
         }

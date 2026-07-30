@@ -322,10 +322,8 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
         successMessage:
             "Payment Successful! Your service request has been sent.",
         onTap: () {
-          Navigator.pop(context); // close dialog
-          Navigator.pop(context); // close payment summary
-          Navigator.pop(context); // close schedule service
           provider.clearBookingInfo();
+          openBrokerBottomTabsScreen(context);
         },
       );
     } catch (e) {

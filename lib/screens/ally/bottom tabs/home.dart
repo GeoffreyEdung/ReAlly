@@ -182,31 +182,41 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 30),
               Expanded(
                 child: StreamBuilder<QuerySnapshot>(
-                  stream: selectedIndex == 0
-                      ? FirebaseFirestore.instance
-                          .collection('bookings')
-                          .where('freelancerId',
-                              isEqualTo: FirebaseAuth.instance.currentUser?.uid)
-                          .where('status',
-                              whereIn: ['Awaiting Approval', 'Pending Approval'])
-                          .orderBy('createdAt', descending: true)
-                          .snapshots()
-                      : FirebaseFirestore.instance
-                          .collection('bookings')
-                          .where('freelancerId',
-                              isEqualTo: FirebaseAuth.instance.currentUser?.uid)
-                          .where('status',
-                              isEqualTo: selectedIndex == 1
-                                  ? 'In Progress'
-                                  : 'Completed')
-                          .orderBy('createdAt', descending: true)
-                          .snapshots(),
+                  stream: FirebaseFirestore.instance
+                      .collection('bookings')
+                      .where('freelancerId',
+                          isEqualTo: FirebaseAuth.instance.currentUser?.uid)
+                      .snapshots(),
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
                       return const Center(child: CircularProgressIndicator());
                     }
 
-                    final docs = snapshot.data?.docs ?? [];
+                    var docs = List.from(snapshot.data?.docs ?? []);
+
+                    // Sort locally by createdAt descending
+                    docs.sort((a, b) {
+                      final dataA = a.data() as Map<String, dynamic>;
+                      final dataB = b.data() as Map<String, dynamic>;
+                      final timeA = dataA['createdAt'] as Timestamp?;
+                      final timeB = dataB['createdAt'] as Timestamp?;
+                      if (timeA == null && timeB == null) return 0;
+                      if (timeA == null) return 1;
+                      if (timeB == null) return -1;
+                      return timeB.compareTo(timeA); // Descending
+                    });
+
+                    // Filter locally based on selected tab
+                    docs = docs.where((doc) {
+                      final status = (doc.data() as Map<String, dynamic>)['status'] ?? '';
+                      if (selectedIndex == 0) {
+                        return status == 'Awaiting Approval';
+                      } else if (selectedIndex == 1) {
+                        return status == 'In Progress' || status == 'Pending Approval';
+                      } else {
+                        return status == 'Completed';
+                      }
+                    }).toList();
 
                     if (docs.isEmpty) {
                       return Center(
@@ -241,7 +251,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 openNewScreen(context,
                                     JobPendingScreen(bookingId: bookingId));
                               }
-                            } else if (selectedIndex == 1) {
+                            } else if (selectedIndex == 1 || selectedIndex == 2) {
                               openNewScreen(context,
                                   JobInProgressScreen(bookingId: bookingId));
                             }

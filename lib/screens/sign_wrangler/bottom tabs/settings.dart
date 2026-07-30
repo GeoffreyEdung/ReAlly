@@ -52,7 +52,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _handleConnectBank() async {
     EasyLoading.show(status: "Generating link...");
     try {
-      final result = await FirebaseFunctions.instance.httpsCallable('createConnectOnboardingLink').call();
+      final result = await FirebaseFunctions.instance.httpsCallable('createConnectOnboardingLink').call({});
       final String urlStr = result.data['url'];
       final Uri url = Uri.parse(urlStr);
       EasyLoading.dismiss();

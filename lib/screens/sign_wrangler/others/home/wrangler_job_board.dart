@@ -60,7 +60,6 @@ class _WranglerJobBoardScreenState extends State<WranglerJobBoardScreen> {
         stream: FirebaseFirestore.instance
             .collection('signJobs')
             .where('status', isEqualTo: 'open')
-            .orderBy('scheduledDateTime', descending: false)
             .limit(100)
             .snapshots(),
         builder: (context, snapshot) {
@@ -69,7 +68,7 @@ class _WranglerJobBoardScreenState extends State<WranglerJobBoardScreen> {
           }
 
           final allDocs = snapshot.data?.docs ?? [];
-          final docs = allDocs.where((doc) {
+          var docs = allDocs.where((doc) {
             final data = doc.data() as Map<String, dynamic>;
             final ts = data['scheduledDateTime'] as Timestamp?;
             if (ts == null) return false;
@@ -92,6 +91,13 @@ class _WranglerJobBoardScreenState extends State<WranglerJobBoardScreen> {
             
             return true;
           }).toList();
+
+          docs.sort((a, b) {
+            final tsA = (a.data() as Map<String, dynamic>)['scheduledDateTime'] as Timestamp?;
+            final tsB = (b.data() as Map<String, dynamic>)['scheduledDateTime'] as Timestamp?;
+            if (tsA == null || tsB == null) return 0;
+            return tsA.compareTo(tsB);
+          });
 
           if (docs.isEmpty) {
             return Center(

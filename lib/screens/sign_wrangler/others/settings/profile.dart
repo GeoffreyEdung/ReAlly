@@ -237,7 +237,7 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
     EasyLoading.show(status: 'Preparing secure link...');
     try {
       final functions = FirebaseFunctions.instance;
-      final result = await functions.httpsCallable('createConnectOnboardingLink').call();
+      final result = await functions.httpsCallable('createConnectOnboardingLink').call({});
       final urlStr = result.data['url'] as String?;
       
       if (urlStr != null) {

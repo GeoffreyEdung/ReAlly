@@ -74,7 +74,17 @@ class ReallyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'ReAlly',
-      builder: EasyLoading.init(),
+      builder: (context, child) {
+        // Initialize EasyLoading
+        child = EasyLoading.init()(context, child);
+        // Wrap with GestureDetector for global unfocus
+        return GestureDetector(
+          onTap: () {
+            FocusManager.instance.primaryFocus?.unfocus();
+          },
+          child: child,
+        );
+      },
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,

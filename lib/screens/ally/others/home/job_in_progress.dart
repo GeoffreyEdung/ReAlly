@@ -4,8 +4,6 @@ import 'package:really/components/primary/action_button.dart';
 import 'package:really/screens/ally/others/home/upload_image.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
-import 'package:provider/provider.dart';
-import 'package:really/utils/app_provider.dart';
 
 class JobInProgressScreen extends StatefulWidget {
   final String bookingId;
@@ -113,8 +111,7 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                   ActionButton(
                       title: "Continue",
                       onPressed: () {
-                        context.read<AppProvider>().setBookingId(widget.bookingId);
-                        openNewScreen(context, const UploadImageScreen());
+                        openNewScreen(context, UploadImageScreen(bookingId: widget.bookingId));
                       }),
                 if (data['status'] == 'Pending Approval')
                   const Center(

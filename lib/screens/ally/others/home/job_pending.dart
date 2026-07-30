@@ -139,75 +139,100 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                   ),
                 ),
                 const SizedBox(height: 50),
-                Text(
-                  "A ${PricingCalculator.getFeePercentageText(data['isMyAlly'] ?? false)} fee will be charged if you accept this offer",
-                  style: const TextStyle(
-                      fontWeight: FontWeight.bold, fontSize: 12),
-                ),
-                const SizedBox(height: 10),
-                ActionButton(
-                    title: "Accept",
-                    onPressed: () async {
-                      await FirebaseFirestore.instance
-                          .collection('bookings')
-                          .doc(widget.bookingId)
-                          .update({'status': 'In Progress'});
+                if (data['status'] == 'Awaiting Approval' || data['status'] == 'Pending Approval') ...[
+                  Text(
+                    "A ${PricingCalculator.getFeePercentageText(data['isMyAlly'] ?? false)} fee will be charged if you accept this offer",
+                    style: const TextStyle(
+                        fontWeight: FontWeight.bold, fontSize: 12),
+                  ),
+                  const SizedBox(height: 10),
+                  ActionButton(
+                      title: "Accept",
+                      onPressed: () async {
+                        await FirebaseFirestore.instance
+                            .collection('bookings')
+                            .doc(widget.bookingId)
+                            .update({'status': 'In Progress'});
 
-                      // NOTIFY BROKER
-                      if (data['agentId'] != null) {
-                        await sendNotification(
-                          userId: data['agentId'],
-                          title: "Job Accepted",
-                          message:
-                              "Your job at ${data['serviceAddress']} has been accepted.",
-                          type: "status_update",
-                          bookingId: widget.bookingId,
-                        );
-                      }
+                        // NOTIFY BROKER
+                        if (data['agentId'] != null) {
+                          await sendNotification(
+                            userId: data['agentId'],
+                            title: "Job Accepted",
+                            message:
+                                "Your job at ${data['serviceAddress']} has been accepted.",
+                            type: "status_update",
+                            bookingId: widget.bookingId,
+                          );
+                        }
 
-                      if (context.mounted) {
-                        showSuccessDialog(
-                            context: context,
-                            successMessage:
-                                "You have successfully accepted this offer",
-                            onTap: () {
-                              openAllyBottomTabsScreen(context);
-                            });
-                      }
-                    }),
-                const SizedBox(height: 10),
-                ActionButton(
-                    title: "Reject",
-                    buttonColor: Colors.transparent,
-                    buttonTextColor: ReallyColors.deepBlue,
-                    onPressed: () async {
-                      await FirebaseFirestore.instance
-                          .collection('bookings')
-                          .doc(widget.bookingId)
-                          .update({'status': 'Rejected'});
+                        if (context.mounted) {
+                          showSuccessDialog(
+                              context: context,
+                              successMessage:
+                                  "You have successfully accepted this offer",
+                              onTap: () {
+                                openAllyBottomTabsScreen(context);
+                              });
+                        }
+                      }),
+                  const SizedBox(height: 10),
+                  ActionButton(
+                      title: "Reject",
+                      buttonColor: Colors.transparent,
+                      buttonTextColor: ReallyColors.deepBlue,
+                      onPressed: () async {
+                        await FirebaseFirestore.instance
+                            .collection('bookings')
+                            .doc(widget.bookingId)
+                            .update({'status': 'Rejected'});
 
-                      // NOTIFY BROKER
-                      if (data['agentId'] != null) {
-                        await sendNotification(
-                          userId: data['agentId'],
-                          title: "Job Rejected",
-                          message:
-                              "Your job at ${data['serviceAddress']} was rejected.",
-                          type: "status_update",
-                          bookingId: widget.bookingId,
-                        );
-                      }
+                        // NOTIFY BROKER
+                        if (data['agentId'] != null) {
+                          await sendNotification(
+                            userId: data['agentId'],
+                            title: "Job Rejected",
+                            message:
+                                "Your job at ${data['serviceAddress']} was rejected.",
+                            type: "status_update",
+                            bookingId: widget.bookingId,
+                          );
+                        }
 
-                      if (context.mounted) {
-                        showSuccessDialog(
-                            context: context,
-                            successMessage:
-                                "You have successfully rejected this offer",
-                            onTap: () {
-                              openAllyBottomTabsScreen(context);
-                            });
-                      }
-                    })
+                        if (context.mounted) {
+                          showSuccessDialog(
+                              context: context,
+                              successMessage:
+                                  "You have successfully rejected this offer",
+                              onTap: () {
+                                openAllyBottomTabsScreen(context);
+                              });
+                        }
+                      }),
+                ] else ...[
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Center(
+                      child: Text(
+                        "Job is ${data['status']}",
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  ActionButton(
+                    title: "Go Back",
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+                const SizedBox(height: 30),
               ],
             ),
           ));

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:really/screens/broker/others/home/job_review.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
+import 'package:intl/intl.dart';
 
 class NotificationScreen extends StatefulWidget {
   const NotificationScreen({super.key});
@@ -88,12 +89,19 @@ class _NotificationScreenState extends State<NotificationScreen> {
                       final String? relatedId = data['relatedId'] as String?;
                       final String? collection = data['collection'] as String?;
 
+                      String? timestampStr;
+                      if (data['createdAt'] != null) {
+                        final dt = (data['createdAt'] as Timestamp).toDate();
+                        timestampStr = DateFormat('MMM d, h:mm a').format(dt);
+                      }
+
                       return notificationCard(
                         context,
                         title: data['title'] ?? "Notification",
                         message: data['body'] ?? "",
+                        timestamp: timestampStr,
                         onTap: () {
-                          if (type == 'review' && relatedId != null && relatedId.isNotEmpty) {
+                          if ((type == 'review' || type == 'work_submitted' || type == 'status_update' || type == 'sign_accepted' || type == 'sign_claimed') && relatedId != null && relatedId.isNotEmpty) {
                             openNewScreen(
                                 context, JobReviewScreen(
                                   bookingId: relatedId,
@@ -114,6 +122,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
     BuildContext context, {
     required String title,
     required String message,
+    String? timestamp,
     VoidCallback? onTap,
   }) {
     return Column(
@@ -130,12 +139,27 @@ class _NotificationScreenState extends State<NotificationScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ),
+                    if (timestamp != null)
+                      Text(
+                        timestamp,
+                        style: const TextStyle(
+                          fontSize: 10,
+                          color: ReallyColors.semiTransparent2,
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 6),
                 Text(

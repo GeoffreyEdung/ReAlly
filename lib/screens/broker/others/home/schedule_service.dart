@@ -19,11 +19,11 @@ class ScheduleServiceScreen extends StatefulWidget {
 
 class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
   DateTime selectedDate = DateTime.now();
-  TimeOfDay selectedTime = TimeOfDay(hour: 10, minute: 0);
+  TimeOfDay? selectedTime;
   bool needSignInstalled = false;
   bool differentSignDate = false;
   DateTime signInstallDate = DateTime.now();
-  TimeOfDay signInstallTime = TimeOfDay(hour: 10, minute: 0);
+  TimeOfDay? signInstallTime;
   final TextEditingController titleController = TextEditingController();
   final TextEditingController addressController = TextEditingController();
   final TextEditingController instructionsController = TextEditingController();
@@ -60,7 +60,7 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
   void _pickTime() async {
     final TimeOfDay? picked = await showTimePicker(
       context: context,
-      initialTime: selectedTime,
+      initialTime: selectedTime ?? const TimeOfDay(hour: 10, minute: 0),
     );
     if (picked != null) {
       setState(() {
@@ -72,7 +72,7 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
   void _pickSignTime() async {
     final TimeOfDay? picked = await showTimePicker(
       context: context,
-      initialTime: signInstallTime,
+      initialTime: signInstallTime ?? const TimeOfDay(hour: 10, minute: 0),
     );
     if (picked != null) {
       setState(() {
@@ -96,7 +96,7 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
         ? provider.serviceDescription
         : provider.propertyDescription; // fallback to property description
     titleController.text = provider.serviceTitle;
-    if (provider.bookingMode == "add") {
+    if (provider.bookingMode == "add" || provider.serviceTitle.toLowerCase().contains("sign")) {
       needSignInstalled = true;
     }
 
@@ -218,8 +218,12 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
                               width: 0.5,
                             )),
                         child: Text(
-                          selectedTime.format(context),
-                          style: const TextStyle(fontSize: 16),
+                          selectedTime?.format(context) ?? 'Select Time',
+                          style: TextStyle(
+                              fontSize: 16,
+                              color: selectedTime == null
+                                  ? Colors.grey
+                                  : Theme.of(context).colorScheme.onSurface),
                         ),
                       ),
                     ),
@@ -367,8 +371,12 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                signInstallTime.format(context),
-                                style: const TextStyle(fontSize: 16),
+                                signInstallTime?.format(context) ?? 'Select Time',
+                                style: TextStyle(
+                                    fontSize: 16,
+                                    color: signInstallTime == null
+                                        ? Colors.grey
+                                        : Theme.of(context).colorScheme.onSurface),
                               ),
                               const Icon(Icons.access_time, color: Colors.grey),
                             ],
@@ -395,7 +403,7 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
               // Continue Button
               ActionButton(
                 title: _isCheckingAvailability ? "Checking..." : "Continue",
-                onPressed: (_isAvailable && !_isCheckingAvailability)
+                onPressed: (_isAvailable && !_isCheckingAvailability && selectedTime != null && (!differentSignDate || signInstallTime != null))
                     ? () {
                         final prov = context.read<AppProvider>();
                         prov.serviceDate = selectedDate;

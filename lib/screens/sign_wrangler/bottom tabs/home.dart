@@ -336,15 +336,16 @@ class _HomeScreenState extends State<HomeScreen> {
                     final List<QueryDocumentSnapshot> docs;
 
                     if (selectedIndex == 0) {
-                      // Pending: jobs claimed from board OR directly booked by broker OR work submitted
+                      // Pending: jobs claimed from board OR directly booked by broker
                       docs = allDocs.where((d) {
                         final s = (d.data() as Map<String, dynamic>)['status'];
-                        return s == 'claimed' || s == 'pending_acceptance' || s == 'Pending Approval';
+                        return s == 'claimed' || s == 'pending_acceptance';
                       }).toList();
                     } else if (selectedIndex == 1) {
+                      // In Progress OR waiting for broker approval
                       docs = allDocs.where((d) {
                         final s = (d.data() as Map<String, dynamic>)['status'];
-                        return s == 'in_progress';
+                        return s == 'in_progress' || s == 'Pending Approval';
                       }).toList();
                     } else {
                       docs = allDocs.where((d) {
@@ -386,7 +387,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             if (selectedIndex == 0) {
                               openNewScreen(context,
                                   JobPendingScreen(bookingId: bookingId));
-                            } else if (selectedIndex == 1) {
+                            } else if (selectedIndex == 1 || selectedIndex == 2) {
                               openNewScreen(context,
                                   JobInProgressScreen(bookingId: bookingId));
                             }

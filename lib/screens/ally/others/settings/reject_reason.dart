@@ -1,9 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/screens/ally/others/home/upload_image.dart';
-import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
 
@@ -73,8 +71,7 @@ class RejectReasonScreen extends StatelessWidget {
                 ActionButton(
                     title: "Resubmit",
                     onPressed: () {
-                      context.read<AppProvider>().setBookingId(bookingId);
-                      openNewScreen(context, const UploadImageScreen());
+                      openNewScreen(context, UploadImageScreen(bookingId: bookingId));
                     })
               ],
             ),

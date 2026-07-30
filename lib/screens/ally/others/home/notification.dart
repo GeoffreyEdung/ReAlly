@@ -1,8 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:really/screens/ally/others/settings/reject_reason.dart';
 import 'package:really/screens/ally/others/home/job_pending.dart';
+import 'package:really/screens/ally/others/home/job_in_progress.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
 
@@ -88,10 +90,17 @@ class _NotificationScreenState extends State<NotificationScreen> {
                       final type = data['type'] ?? 'info';
                       final String? relatedId = data['relatedId'] as String?;
 
+                      String? timestampStr;
+                      if (data['createdAt'] != null) {
+                        final dt = (data['createdAt'] as Timestamp).toDate();
+                        timestampStr = DateFormat('MMM d, h:mm a').format(dt);
+                      }
+
                       return notificationCard(
                         context,
                         title: data['title'] ?? "Notification",
                         message: data['body'] ?? "",
+                        timestamp: timestampStr,
                         onTap: () {
                           if (type == 'job_request' && relatedId != null && relatedId.isNotEmpty) {
                             openNewScreen(
@@ -102,6 +111,9 @@ class _NotificationScreenState extends State<NotificationScreen> {
                           } else if (type == 'rejected' && relatedId != null && relatedId.isNotEmpty) {
                             openNewScreen(context,
                                 RejectReasonScreen(bookingId: relatedId));
+                          } else if ((type == 'completed' || type == 'status_update') && relatedId != null && relatedId.isNotEmpty) {
+                            openNewScreen(context,
+                                JobInProgressScreen(bookingId: relatedId));
                           }
                         },
                       );
@@ -117,6 +129,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
     BuildContext context, {
     required String title,
     required String message,
+    String? timestamp,
     VoidCallback? onTap,
   }) {
     return Column(
@@ -133,12 +146,27 @@ class _NotificationScreenState extends State<NotificationScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ),
+                    if (timestamp != null)
+                      Text(
+                        timestamp,
+                        style: const TextStyle(
+                          fontSize: 10,
+                          color: ReallyColors.semiTransparent2,
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 6),
                 Text(

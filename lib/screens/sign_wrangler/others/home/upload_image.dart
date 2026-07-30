@@ -114,48 +114,27 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
       }
 
       // SAVE TO DATABASE & NOTIFY BROKER
-      final bookingDoc =
-          await firestore.collection("bookings").doc(widget.bookingId).get();
-          
-      if (bookingDoc.exists) {
-        await firestore.collection("bookings").doc(widget.bookingId).update({
+      final firestore = FirebaseFirestore.instance;
+      final signJobDoc =
+          await firestore.collection("signJobs").doc(widget.bookingId).get();
+
+      if (signJobDoc.exists) {
+        await firestore.collection("signJobs").doc(widget.bookingId).update({
           'jobProofs': FieldValue.arrayUnion(uploadedUrls),
           'status': 'Pending Approval',
         });
-        
-        final bookingData = bookingDoc.data() as Map<String, dynamic>;
-        if (bookingData['agentId'] != null) {
+
+        // Notify Broker
+        final data = signJobDoc.data();
+        if (data != null && data['brokerId'] != null) {
           await sendNotification(
-            userId: bookingData['agentId'],
-            title: "Job Completed",
-            message:
-                "The Wrangler has uploaded proof images for your job at ${bookingData['serviceAddress']}.",
-            type: "review",
+            userId: data['brokerId'],
+            title: "Work Submitted",
+            message: "A Wrangler submitted photos for your sign install/removal.",
+            type: "work_submitted",
             bookingId: widget.bookingId,
-            collection: "bookings",
+            collection: "signJobs",
           );
-        }
-      } else {
-        // Fallback: It might be an Uber-style signJob
-        final signJobDoc = await firestore.collection("signJobs").doc(widget.bookingId).get();
-        if (signJobDoc.exists) {
-          await firestore.collection("signJobs").doc(widget.bookingId).update({
-            'jobProofs': FieldValue.arrayUnion(uploadedUrls),
-            'status': 'Pending Approval',
-          });
-          
-          final signJobData = signJobDoc.data() as Map<String, dynamic>;
-          if (signJobData['brokerId'] != null) {
-            await sendNotification(
-              userId: signJobData['brokerId'],
-              title: "Sign Job Completed",
-              message:
-                  "The Wrangler has uploaded proof images for your sign job at ${signJobData['address']}.",
-              type: "review",
-              bookingId: widget.bookingId,
-              collection: "signJobs",
-            );
-          }
         }
       }
 
