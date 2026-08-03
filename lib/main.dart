@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:really/screens/onboarding/pending_approval_screen.dart';
 import 'package:really/components/layout/desktop_container.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -228,6 +229,17 @@ class _HomeRouterState extends State<_HomeRouter> {
 
         if (!complianceAccepted) {
           return _buildComplianceScreen(userType);
+        }
+
+        // Approval Gate: Allies and Sign Wranglers must be approved by
+        // an Admin before they can access the platform. Brokers are always
+        // allowed in immediately. The isApproved flag is set in the Admin
+        // portal via the user_management screen.
+        final bool isApproved = data['isApproved'] ?? false;
+        final bool requiresApproval =
+            userType == UserType.ally || userType == UserType.signWrangler;
+        if (requiresApproval && !isApproved) {
+          return const DesktopContainer(child: PendingApprovalScreen());
         }
 
         switch (userType) {

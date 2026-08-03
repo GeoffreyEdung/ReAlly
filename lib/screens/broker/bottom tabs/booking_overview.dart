@@ -311,7 +311,18 @@ class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
 
     return GestureDetector(
       onTap: () {
-        if (booking["status"] == "Pending Approval" || booking["status"] == "In Progress") {
+        // Active statuses — covers both booking statuses and signJob statuses
+        final isActive = booking["status"] == "Pending Approval" ||
+            booking["status"] == "In Progress" ||
+            booking["status"] == "Awaiting Approval" ||
+            booking["status"] == "pending_acceptance" ||
+            booking["status"] == "in_progress" ||
+            booking["status"] == "open";
+
+        final isCompleted = booking["status"] == "Completed" ||
+            booking["status"] == "completed";
+
+        if (isActive) {
           openNewScreen(
             context,
             JobReviewScreen(
@@ -319,7 +330,7 @@ class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
               collection: chatCollection,
             ),
           );
-        } else if (booking["status"] == "Completed" && otherPartyId != null) {
+        } else if (isCompleted && otherPartyId != null) {
           _showSaveAllyDialog(context, otherPartyId);
         } else if (otherPartyId != null) {
           openNewScreen(

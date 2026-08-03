@@ -222,8 +222,49 @@ class _UserCard extends StatelessWidget {
                           if (customFee != null) ...[
                             _buildJobChip(context, "Custom: ${(customFee * 100).toStringAsFixed(0)}%", Colors.orange),
                           ],
+                          // Show approval status badge for Allies & Wranglers
+                          if (role == 'ally' || role == 'signWrangler') ...[
+                            _buildJobChip(
+                              context,
+                              (data['isApproved'] == true) ? "✓ Approved" : "⏳ Pending Approval",
+                              (data['isApproved'] == true) ? Colors.green : Colors.orange,
+                            ),
+                          ],
                         ],
                       ),
+                      // Approve / Suspend row for Allies
+                      if (role == 'ally') ...[
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            if (data['isApproved'] != true)
+                              ElevatedButton.icon(
+                                onPressed: () => _setApproval(context, uid, true),
+                                icon: const Icon(Icons.check_circle_outline, size: 14),
+                                label: const Text("Approve", style: TextStyle(fontSize: 12)),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.green,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                ),
+                              )
+                            else
+                              OutlinedButton.icon(
+                                onPressed: () => _setApproval(context, uid, false),
+                                icon: const Icon(Icons.block, size: 14, color: Colors.red),
+                                label: const Text("Suspend", style: TextStyle(fontSize: 12, color: Colors.red)),
+                                style: OutlinedButton.styleFrom(
+                                  side: const BorderSide(color: Colors.red),
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                   trailing: (role == 'ally')
@@ -321,6 +362,33 @@ class _UserCard extends StatelessWidget {
             )
           else
             const Text("No driver's license on file.", style: TextStyle(color: Colors.red, fontSize: 13)),
+          const SizedBox(height: 16),
+          // Approve / Suspend for Wranglers
+          Row(
+            children: [
+              if (data['isApproved'] != true)
+                ElevatedButton.icon(
+                  onPressed: () => _setApproval(context, uid, true),
+                  icon: const Icon(Icons.check_circle_outline, size: 14),
+                  label: const Text("Approve Access", style: TextStyle(fontSize: 12)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.green,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  ),
+                )
+              else
+                OutlinedButton.icon(
+                  onPressed: () => _setApproval(context, uid, false),
+                  icon: const Icon(Icons.block, size: 14, color: Colors.red),
+                  label: const Text("Suspend Access", style: TextStyle(fontSize: 12, color: Colors.red)),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: Colors.red),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );
@@ -362,6 +430,19 @@ class _UserCard extends StatelessWidget {
         style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: color),
       ),
     );
+  }
+
+  Future<void> _setApproval(BuildContext context, String uid, bool approve) async {
+    EasyLoading.show(status: approve ? 'Approving...' : 'Suspending...');
+    try {
+      await FirebaseFirestore.instance.collection('users').doc(uid).update({
+        'isApproved': approve,
+        'approvedAt': approve ? FieldValue.serverTimestamp() : null,
+      });
+      EasyLoading.showSuccess(approve ? 'Account approved!' : 'Account suspended.');
+    } catch (e) {
+      EasyLoading.showError('Failed: $e');
+    }
   }
 
   void _showFeeEditDialog(

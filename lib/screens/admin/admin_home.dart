@@ -75,8 +75,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               const SizedBox(height: 50),
               StreamBuilder<List<QuerySnapshot>>(
                 stream: Rx.combineLatest3<QuerySnapshot, QuerySnapshot, QuerySnapshot, List<QuerySnapshot>>(
-                  FirebaseFirestore.instance.collection('bookings').snapshots(),
-                  FirebaseFirestore.instance.collection('signJobs').snapshots(),
+                  FirebaseFirestore.instance.collection('bookings').where('status', isEqualTo: 'Completed').snapshots(),
+                  FirebaseFirestore.instance.collection('signJobs').where('status', isEqualTo: 'completed').snapshots(),
                   FirebaseFirestore.instance.collection('users').snapshots(),
                   (b, s, u) => [b, s, u],
                 ),
@@ -91,6 +91,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                     final signJobDocs = snapshot.data![1].docs;
                     final userDocs = snapshot.data![2].docs;
 
+                    // Only count completed jobs in the totals
                     jobCount = bookingDocs.length + signJobDocs.length;
                     userCount = userDocs.length;
 

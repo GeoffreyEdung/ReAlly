@@ -159,7 +159,7 @@ class _FeeSettingsScreenState extends State<FeeSettingsScreen> {
               InputField(
                 fieldName: "Photographer Admin Bonus (\$)",
                 controller: photographerBonusController,
-                hintText: "15.00",
+                hintText: "0.00",
                 keyboardType: TextInputType.number,
               ),
               const SizedBox(height: 40),
