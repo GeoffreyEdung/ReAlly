@@ -240,7 +240,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
             requiresDocuments: needsDocs,
           ));
     } catch (e, stack) {
-      debugPrint("Error in _submitProfile: $e");
       FirebaseCrashlytics.instance
           .recordError(e, stack, reason: 'Profile Setup Failure');
       EasyLoading.showError("Error: ${e.toString()}");

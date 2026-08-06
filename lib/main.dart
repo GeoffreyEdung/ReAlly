@@ -52,9 +52,7 @@ void main() async {
     Stripe.publishableKey = stripeKey;
     await Stripe.instance.applySettings();
   } else {
-    if (kDebugMode) {
-      print('Warning: STRIPE_PUBLISHABLE_KEY is not set. Stripe payments will not work.');
-    }
+    // Expected in some test environments
   }
 
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);

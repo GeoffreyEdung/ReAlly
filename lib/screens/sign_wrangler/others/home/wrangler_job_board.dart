@@ -182,6 +182,7 @@ class _SignJobCardState extends State<_SignJobCard> {
               '$wranglerName has claimed your ${widget.data['jobType']} job at ${widget.data['address']}.',
           type: 'sign_claimed',
           bookingId: widget.jobId,
+          collection: 'signJobs',
         );
       }
 

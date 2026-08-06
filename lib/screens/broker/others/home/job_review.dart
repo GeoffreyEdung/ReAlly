@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:really/components/primary/action_button.dart';
+import 'package:really/components/primary/profile_image.dart';
 import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/screens/common/chat_screen.dart';
@@ -76,7 +77,10 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
       await firestore
           .collection(widget.collection)
           .doc(widget.bookingId)
-          .update({'status': 'Completed'});
+          .update({
+        'status': 'Completed',
+        'completedAt': FieldValue.serverTimestamp(),
+      });
 
       // Notify the Wrangler/Freelancer
       final String? freelancerId = data?['freelancerId'];
@@ -94,13 +98,16 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
               "The Broker has approved your photo submissions. Great job!",
           type: "job_completed",
           bookingId: widget.bookingId,
+          collection: widget.collection,
         );
       }
 
       EasyLoading.dismiss();
       if (mounted) {
-        EasyLoading.showSuccess("Job Approved!");
-        Navigator.pop(context);
+        setState(() {
+          data?['status'] = 'Completed';
+        });
+        EasyLoading.showSuccess("Funds Released!");
       }
     } catch (e) {
       EasyLoading.dismiss();
@@ -137,6 +144,14 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
       );
     }
 
+    final bool isSignJob = widget.collection == 'signJobs';
+    final String title = isSignJob ? (data?['jobType'] ?? "Sign Job") : (data?['serviceTitle'] ?? "Untitled Job");
+    final String address = isSignJob ? (data?['address'] ?? "No Address") : (data?['serviceAddress'] ?? "No Address");
+    final String status = data?['status'] ?? "Unknown";
+    final double price = isSignJob ? toDouble(data?['charge']) : toDouble(data?['servicePrice']);
+    final String freelancerName = isSignJob ? (data?['wranglerName'] ?? "Unknown Wrangler") : (data?['freelancerName'] ?? "Unknown Ally");
+    final String photoUrl = isSignJob ? "" : (data?['freelancerPhotoURL'] ?? "");
+
     return Scaffold(
       backgroundColor: ReallyColors.slateDark,
       appBar: AppBar(
@@ -165,14 +180,13 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
                   (freelancerId != null && freelancerId.isNotEmpty)
                       ? freelancerId
                       : wranglerId;
-              final String otherPartyName = data?["freelancerName"] ?? data?["wranglerName"] ?? "Freelancer";
               
               if (receiverId != null) {
                 openNewScreen(
                   context,
                   ChatScreen(
                     jobId: widget.bookingId,
-                    otherPartyName: otherPartyName,
+                    otherPartyName: freelancerName,
                     collection: widget.collection,
                     receiverId: receiverId,
                   ),
@@ -182,25 +196,140 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              "Uploaded Proofs",
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // --- Job Info Context Card ---
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: ReallyColors.slateMedium,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        const Icon(Icons.location_on_outlined, size: 16, color: ReallyColors.primaryOrange),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            address,
+                            style: const TextStyle(color: ReallyColors.semiTransparent2, fontSize: 14),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: status == 'Completed' ? Colors.green.withValues(alpha: 0.2) : Colors.orange.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            status,
+                            style: TextStyle(
+                              color: status == 'Completed' ? Colors.greenAccent : Colors.orangeAccent,
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          "\$${price.toStringAsFixed(2)}",
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 10),
-            if (data?['completionMessage'] != null && data!['completionMessage'].toString().isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 20),
-                child: Container(
+              const SizedBox(height: 25),
+
+              // --- Freelancer Context Card ---
+              const Text(
+                "Assigned To",
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(
+                  color: ReallyColors.slateMedium,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+                ),
+                child: Row(
+                  children: [
+                    ProfileImage(
+                      photoURL: photoUrl,
+                      size: 50,
+                    ),
+                    const SizedBox(width: 15),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            freelancerName,
+                            style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            isSignJob ? "Sign Wrangler" : "Ally",
+                            style: const TextStyle(color: ReallyColors.semiTransparent2, fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 25),
+
+              // --- Proofs Section ---
+              const Text(
+                "Uploaded Proofs",
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 15),
+              
+              if (data?['completionMessage'] != null && data!['completionMessage'].toString().isNotEmpty)
+                Container(
+                  width: double.infinity,
                   padding: const EdgeInsets.all(15),
+                  margin: const EdgeInsets.only(bottom: 15),
                   decoration: BoxDecoration(
                     color: ReallyColors.slateMedium,
                     borderRadius: BorderRadius.circular(10),
@@ -209,7 +338,7 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        "Ally's Message / Link:",
+                        "Message / Links:",
                         style: TextStyle(
                             color: ReallyColors.semiTransparent2,
                             fontSize: 12,
@@ -223,23 +352,26 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
                     ],
                   ),
                 ),
-              ),
-            if (proofs.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 20),
-                child: Text(
-                  "No photos uploaded yet.",
-                  style: TextStyle(color: ReallyColors.semiTransparent2),
-                ),
-              ),
-            if (proofs.isNotEmpty)
-              Expanded(
-                child: GridView.builder(
-                  gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
+                
+              if (proofs.isEmpty)
+                const Center(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 30),
+                    child: Text(
+                      "No photos uploaded yet.",
+                      style: TextStyle(color: ReallyColors.semiTransparent2),
+                    ),
+                  ),
+                )
+              else
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
                     crossAxisSpacing: 10,
                     mainAxisSpacing: 10,
+                    childAspectRatio: 1,
                   ),
                   itemCount: proofs.length,
                   itemBuilder: (context, index) {
@@ -260,15 +392,14 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
                         child: Image.network(
                           proofs[index],
                           fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) =>
-                              Container(
-                            color: Colors.grey,
-                            child: const Icon(Icons.error),
+                          errorBuilder: (context, error, stackTrace) => Container(
+                            color: ReallyColors.slateMedium,
+                            child: const Icon(Icons.broken_image, color: Colors.white54),
                           ),
                           loadingBuilder: (context, child, loadingProgress) {
                             if (loadingProgress == null) return child;
                             return Container(
-                              color: Colors.grey[800],
+                              color: ReallyColors.slateMedium,
                               child: const Center(
                                 child: CircularProgressIndicator(),
                               ),
@@ -279,34 +410,64 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
                     );
                   },
                 ),
-              ),
-            const SizedBox(height: 20),
-            ActionButton(
-              title: "Job Completed (Release Funds)",
-              onPressed: _approveJob,
-            ),
-            if (signJobData != null && (signJobData!['wranglerId'] != null && signJobData!['wranglerId'].toString().isNotEmpty))
-              Padding(
-                padding: const EdgeInsets.only(top: 20),
-                child: ActionButton(
-                  title: "Chat with Sign Wrangler",
-                  buttonColor: Colors.transparent,
-                  buttonTextColor: ReallyColors.deepBlue,
-                  onPressed: () {
-                    openNewScreen(
-                      context,
-                      ChatScreen(
-                        jobId: signJobId!,
-                        otherPartyName: signJobData!["wranglerName"] ?? "Sign Wrangler",
-                        collection: 'signJobs',
-                        receiverId: signJobData!['wranglerId'],
+                
+              const SizedBox(height: 40),
+
+              // --- Actions Section ---
+              if (status != 'Completed')
+                ActionButton(
+                  title: "Release Funds",
+                  onPressed: _approveJob,
+                )
+              else
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  decoration: BoxDecoration(
+                    color: Colors.green.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(30),
+                    border: Border.all(color: Colors.green.withValues(alpha: 0.5)),
+                  ),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.check_circle, color: Colors.green),
+                      SizedBox(width: 8),
+                      Text(
+                        "Funds Released",
+                        style: TextStyle(
+                          color: Colors.green,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    );
-                  },
+                    ],
+                  ),
                 ),
-              ),
-            const SizedBox(height: 20),
-          ],
+
+              if (signJobData != null && (signJobData!['wranglerId'] != null && signJobData!['wranglerId'].toString().isNotEmpty))
+                Padding(
+                  padding: const EdgeInsets.only(top: 20),
+                  child: ActionButton(
+                    title: "Chat with Sign Wrangler",
+                    buttonColor: Colors.transparent,
+                    buttonTextColor: ReallyColors.deepBlue,
+                    onPressed: () {
+                      openNewScreen(
+                        context,
+                        ChatScreen(
+                          jobId: signJobId!,
+                          otherPartyName: signJobData!["wranglerName"] ?? "Sign Wrangler",
+                          collection: 'signJobs',
+                          receiverId: signJobData!['wranglerId'],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              const SizedBox(height: 20),
+            ],
+          ),
         ),
       ),
     );

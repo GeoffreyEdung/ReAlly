@@ -2,12 +2,31 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:really/utils/pricing_calculator.dart';
 import 'package:really/utils/functions.dart';
+import 'package:rxdart/rxdart.dart';
 
 class RevenueScreen extends StatelessWidget {
   const RevenueScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final bookingsStream = FirebaseFirestore.instance
+        .collection('bookings')
+        .where('status', isEqualTo: 'Completed')
+        .snapshots();
+
+    final signJobsStream = FirebaseFirestore.instance
+        .collection('signJobs')
+        .where('status', isEqualTo: 'Completed')
+        .snapshots();
+
+    final combinedStream = Rx.combineLatest2(
+      bookingsStream,
+      signJobsStream,
+      (QuerySnapshot bookings, QuerySnapshot signJobs) {
+        return [...bookings.docs, ...signJobs.docs];
+      },
+    );
+
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       appBar: AppBar(
@@ -19,27 +38,33 @@ class RevenueScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              StreamBuilder<QuerySnapshot>(
-                stream: FirebaseFirestore.instance
-                    .collection('bookings')
-                    .where('paymentStatus', isEqualTo: 'Paid')
-                    .snapshots(),
+              StreamBuilder<List<DocumentSnapshot>>(
+                stream: combinedStream,
                 builder: (context, snapshot) {
                   double grossVolume = 0;
                   double platformNet = 0;
                   double freelancerPayouts = 0;
 
                   if (snapshot.hasData) {
-                    for (var doc in snapshot.data!.docs) {
+                    for (var doc in snapshot.data!) {
                       final data = doc.data() as Map<String, dynamic>;
-                      final price = toDouble(data['servicePrice']);
-                      final payout = toDouble(data['payoutAmount']);
-                      final isMyAlly = data['isMyAlly'] ?? false;
+                      final isSignJob = doc.reference.parent.id == 'signJobs';
 
-                      grossVolume += price;
-                      final fee = PricingCalculator.calculatePlatformFee(price, isMyAlly);
-                      platformNet += fee;
-                      freelancerPayouts += (payout > 0) ? payout : (price - fee);
+                      if (isSignJob) {
+                        final price = toDouble(data['charge']);
+                        final payout = toDouble(data['wranglerPayout']);
+                        grossVolume += price;
+                        freelancerPayouts += payout;
+                        platformNet += (price - payout);
+                      } else {
+                        final price = toDouble(data['servicePrice']);
+                        final payout = toDouble(data['payoutAmount']);
+                        final isMyAlly = data['isMyAlly'] ?? false;
+                        grossVolume += price;
+                        final fee = PricingCalculator.calculatePlatformFee(price, isMyAlly);
+                        platformNet += fee;
+                        freelancerPayouts += (payout > 0) ? payout : (price - fee);
+                      }
                     }
                   }
 
@@ -101,19 +126,15 @@ class RevenueScreen extends StatelessWidget {
               ),
               const SizedBox(height: 15),
               Expanded(
-                child: StreamBuilder<QuerySnapshot>(
-                  stream: FirebaseFirestore.instance
-                      .collection('bookings')
-                      .where('paymentStatus', isEqualTo: 'Paid')
-                      .orderBy('createdAt', descending: true)
-                      .snapshots(),
+                child: StreamBuilder<List<DocumentSnapshot>>(
+                  stream: combinedStream,
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
                       return const Center(child: CircularProgressIndicator());
                     }
 
-                    final docs = snapshot.data?.docs ?? [];
-
+                    final docs = snapshot.data ?? [];
+                    
                     if (docs.isEmpty) {
                       return const Center(
                         child: Text(
@@ -123,20 +144,46 @@ class RevenueScreen extends StatelessWidget {
                       );
                     }
 
+                    // Sort combined documents by createdAt descending
+                    docs.sort((a, b) {
+                      final aData = a.data() as Map<String, dynamic>;
+                      final bData = b.data() as Map<String, dynamic>;
+                      final aTime = aData['createdAt'] as Timestamp?;
+                      final bTime = bData['createdAt'] as Timestamp?;
+                      if (aTime == null || bTime == null) return 0;
+                      return bTime.compareTo(aTime);
+                    });
+
                     return ListView.builder(
                       itemCount: docs.length,
                       itemBuilder: (context, index) {
-                        final data = docs[index].data() as Map<String, dynamic>;
+                        final doc = docs[index];
+                        final data = doc.data() as Map<String, dynamic>;
+                        final isSignJob = doc.reference.parent.id == 'signJobs';
+                        
                         final date = (data['createdAt'] as Timestamp?)
                                 ?.toDate()
                                 .toString()
                                 .split(' ')[0] ??
                             "Unknown";
-                        final double gross = toDouble(data['servicePrice']);
-                        final double payout = toDouble(data['payoutAmount']);
-                        final bool isMyAlly = data['isMyAlly'] ?? false;
-                        final double net = PricingCalculator.calculatePlatformFee(gross, isMyAlly);
-                        final String title = data['serviceTitle'] ?? 'Service';
+                            
+                        double gross = 0;
+                        double payout = 0;
+                        double net = 0;
+                        String title = '';
+                        
+                        if (isSignJob) {
+                          gross = toDouble(data['charge']);
+                          payout = toDouble(data['wranglerPayout']);
+                          net = gross - payout;
+                          title = data['jobType'] ?? 'Sign Service';
+                        } else {
+                          gross = toDouble(data['servicePrice']);
+                          payout = toDouble(data['payoutAmount']);
+                          final isMyAlly = data['isMyAlly'] ?? false;
+                          net = PricingCalculator.calculatePlatformFee(gross, isMyAlly);
+                          title = data['serviceTitle'] ?? 'Service';
+                        }
 
                         return Container(
                           margin: const EdgeInsets.only(bottom: 10),

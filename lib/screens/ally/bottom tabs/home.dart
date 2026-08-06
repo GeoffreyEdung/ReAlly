@@ -194,12 +194,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
                     var docs = List.from(snapshot.data?.docs ?? []);
 
-                    // Sort locally by createdAt descending
+                    // Sort locally by completedAt or createdAt descending
                     docs.sort((a, b) {
                       final dataA = a.data() as Map<String, dynamic>;
                       final dataB = b.data() as Map<String, dynamic>;
-                      final timeA = dataA['createdAt'] as Timestamp?;
-                      final timeB = dataB['createdAt'] as Timestamp?;
+                      final timeA = (dataA['completedAt'] as Timestamp?) ?? (dataA['createdAt'] as Timestamp?);
+                      final timeB = (dataB['completedAt'] as Timestamp?) ?? (dataB['createdAt'] as Timestamp?);
                       if (timeA == null && timeB == null) return 0;
                       if (timeA == null) return 1;
                       if (timeB == null) return -1;

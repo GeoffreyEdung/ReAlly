@@ -128,28 +128,18 @@ class _UserCard extends StatelessWidget {
     final String name = data['fullName'] ?? data['brokerageName'] ?? 'Unnamed User';
     final String email = data['email'] ?? '';
     final double? customFee = (data['customFeePercentage'] as num?)?.toDouble();
+    final int totalJobs = (data['totalJobs'] as num?)?.toInt() ?? 0;
+    final int completedJobs = (data['completedJobs'] as num?)?.toInt() ?? 0;
 
-    return FutureBuilder<QuerySnapshot>(
-      future: FirebaseFirestore.instance
-          .collection('bookings')
-          .where(role == 'broker' ? 'agentId' : 'freelancerId', isEqualTo: uid)
-          .get(),
-      builder: (context, bookingSnap) {
-        final totalJobs = bookingSnap.data?.docs.length ?? 0;
-        final completedJobs = bookingSnap.data?.docs
-                .where((d) => (d.data() as Map)['status'] == 'Completed')
-                .length ??
-            0;
-
-        return Container(
-          margin: const EdgeInsets.only(bottom: 12),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.07),
-            ),
-          ),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.07),
+        ),
+      ),
           child: role == 'signWrangler'
               ? _buildWranglerExpansionTile(context, name, email, totalJobs, completedJobs, customFee)
               : ListTile(
@@ -275,9 +265,7 @@ class _UserCard extends StatelessWidget {
                         )
                       : null,
                 ),
-        );
-      },
-    );
+      );
   }
 
   Widget _buildWranglerExpansionTile(BuildContext context, String name, String email,

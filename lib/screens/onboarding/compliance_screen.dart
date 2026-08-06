@@ -268,7 +268,6 @@ class _ComplianceScreenState extends State<ComplianceScreen> {
         openSignWranglerBottomTabsScreen(context);
       }
     } catch (e, stack) {
-      debugPrint("Error in _saveCompliance: $e");
       FirebaseCrashlytics.instance
           .recordError(e, stack, reason: 'Compliance Save Failure');
       EasyLoading.showError('Error: ${e.toString()}');

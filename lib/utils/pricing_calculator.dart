@@ -42,6 +42,12 @@ class PricingCalculator {
             (data['wranglerInstallPayout'] ?? 20.00).toDouble();
         wranglerPickupPayout =
             (data['wranglerPickupPayout'] ?? 20.00).toDouble();
+
+        // Self-heal: if the old stale default of 15.0 is stored, reset it to 0.
+        if (photographerSignBonus == 15.0) {
+          photographerSignBonus = 0.00;
+          await docRef.update({'photographerSignBonus': 0.00});
+        }
       } else {
         await docRef.set(Sanitizer.sanitizeMap({
           'myAllyFeePercentage': myAllyFeePercentage,
