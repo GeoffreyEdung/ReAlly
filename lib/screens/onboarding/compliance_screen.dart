@@ -253,7 +253,7 @@ class _ComplianceScreenState extends State<ComplianceScreen> {
       await _firestore
           .collection('users')
           .doc(userId)
-          .update(Sanitizer.sanitizeMap(updateData));
+          .set(Sanitizer.sanitizeMap(updateData), SetOptions(merge: true));
 
       EasyLoading.dismiss();
 
