@@ -90,8 +90,8 @@ class SelectRoleDialog extends StatelessWidget {
                 RoleOptionsBox(
                   boxText: "Ally (Freelancer)",
                   subtitle: allyAtCapacity 
-                      ? (brokerCount == 0 ? "Blocked - Brokers needed first" : "At Capacity - Join Waitlist")
-                      : (!statsExist ? "Open - Joining the network" : "Open - ${maxAllies - allyCount} spots left"),
+                      ? "At Capacity - Join Waitlist"
+                      : (!statsExist ? "Open - Accepting signups" : "Open - ${(maxAllies - allyCount).clamp(0, 999)} spot${(maxAllies - allyCount) == 1 ? '' : 's'} left"),
                   isDisabled: allyAtCapacity,
                   onTap: () {
                     if (allyAtCapacity) {
@@ -106,8 +106,8 @@ class SelectRoleDialog extends StatelessWidget {
                 RoleOptionsBox(
                   boxText: "Sign Wrangler",
                   subtitle: wranglerAtCapacity 
-                      ? (brokerCount == 0 ? "Blocked - Brokers needed first" : "At Capacity - Join Waitlist")
-                      : (!statsExist ? "Open - Joining the network" : "Open - ${maxWranglers - wranglerCount} spots left"),
+                      ? "At Capacity - Join Waitlist"
+                      : (!statsExist ? "Open - Accepting signups" : "Open - ${(maxWranglers - wranglerCount).clamp(0, 999)} spot${(maxWranglers - wranglerCount) == 1 ? '' : 's'} left"),
                   isDisabled: wranglerAtCapacity,
                   onTap: () {
                     if (wranglerAtCapacity) {

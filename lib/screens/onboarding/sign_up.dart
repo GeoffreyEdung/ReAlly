@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -34,7 +33,7 @@ class _SignupScreenState extends State<SignupScreen> {
   final TextEditingController passwordController = TextEditingController();
   final TextEditingController confirmPasswordController =
       TextEditingController();
-  final TextEditingController inviteCodeController = TextEditingController();
+
 
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
@@ -63,13 +62,7 @@ class _SignupScreenState extends State<SignupScreen> {
                         color: Theme.of(context).colorScheme.onSurfaceVariant),
                   ),
                   const SizedBox(height: 25),
-                  if (context.watch<AppProvider>().userType == UserType.ally || 
-                      context.watch<AppProvider>().userType == UserType.signWrangler)
-                    InputField(
-                      controller: inviteCodeController,
-                      hintText: "Enter your 6-character invite code",
-                      fieldName: 'Invite Code (Required)',
-                    ),
+
                   InputField(
                     controller: fullNameController,
                     hintText: "Enter your full name",
@@ -213,26 +206,6 @@ class _SignupScreenState extends State<SignupScreen> {
       return;
     }
 
-    if (selectedUserType == UserType.ally || selectedUserType == UserType.signWrangler) {
-      if (isInValid(inviteCodeController)) {
-        EasyLoading.showError("Invite Code is required for this role.");
-        return;
-      }
-      EasyLoading.show(status: "Verifying invite code...");
-      try {
-        final result = await FirebaseFunctions.instance.httpsCallable('validateInviteCode').call({
-          'code': inviteCodeController.text.trim(),
-        });
-        if (result.data['valid'] != true) {
-          EasyLoading.showError(result.data['message'] ?? "Invalid invite code");
-          return;
-        }
-      } catch (e) {
-        EasyLoading.showError("Failed to verify invite code");
-        return;
-      }
-    }
-
     try {
       EasyLoading.show(status: "Signing in with Google...");
       final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
@@ -312,26 +285,6 @@ class _SignupScreenState extends State<SignupScreen> {
     } else if (passwordController.text.length < 8) {
       EasyLoading.showError("Password must be at least 8 characters");
       return;
-    }
-
-    if (selectedUserType == UserType.ally || selectedUserType == UserType.signWrangler) {
-      if (isInValid(inviteCodeController)) {
-        EasyLoading.showError("Invite Code is required for this role.");
-        return;
-      }
-      EasyLoading.show(status: "Verifying invite code...");
-      try {
-        final result = await FirebaseFunctions.instance.httpsCallable('validateInviteCode').call({
-          'code': inviteCodeController.text.trim(),
-        });
-        if (result.data['valid'] != true) {
-          EasyLoading.showError(result.data['message'] ?? "Invalid invite code");
-          return;
-        }
-      } catch (e) {
-        EasyLoading.showError("Failed to verify invite code");
-        return;
-      }
     }
 
     final nav = Navigator.of(context);
