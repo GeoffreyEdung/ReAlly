@@ -299,8 +299,39 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
   }
 
   Widget _buildRatioIndicator(String label, int current, int max, Color color) {
-    double progress = max > 0 ? (current / max).clamp(0.0, 1.0) : 0.0;
-    bool isAtCapacity = max > 0 && current >= max;
+    // When there are no brokers yet, max is 0 — show a neutral "no data" state
+    if (max == 0) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+              Text("Open", style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: color)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: LinearProgressIndicator(
+              value: 0.0,
+              minHeight: 8,
+              backgroundColor: color.withValues(alpha: 0.1),
+              valueColor: AlwaysStoppedAnimation<Color>(color),
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.only(top: 4.0),
+            child: Text("Accepting signups — tap Sync to update counts", style: TextStyle(fontSize: 10, color: Colors.grey)),
+          ),
+        ],
+      );
+    }
+
+    final clamped = current.clamp(0, max + 10);
+    double progress = (clamped / max).clamp(0.0, 1.0);
+    bool isAtCapacity = current >= max;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -330,6 +361,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       ],
     );
   }
+
 
   void _syncStats() async {
     EasyLoading.show(status: "Auditing network...");
