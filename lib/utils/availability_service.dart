@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
+import 'package:really/utils/sanitizer.dart';
 
 class AvailabilityService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -30,9 +31,6 @@ class AvailabilityService {
     final Map<String, bool> results = {};
 
     try {
-      // For a senior implementation, we fetch the documents for all these UIDs.
-      // Firestore 'in' queries are limited to 10-30 IDs, so we handle chunky fetching.
-      // However, for most search results (typically < 20), we can just fetch them.
       final snapshot = await _firestore
           .collection(_collection)
           .where(FieldPath.documentId, whereIn: uids.take(30).toList())
@@ -72,9 +70,9 @@ class AvailabilityService {
     final doc = await docRef.get();
     
     if (!doc.exists) {
-      await docRef.set({
-        'blockedDates': [dayStr]
-      });
+      await docRef.set(Sanitizer.sanitizeMap({
+        'blockedDates': [dayStr],
+      }));
       return;
     }
 
@@ -86,6 +84,6 @@ class AvailabilityService {
       blockedDates.add(dayStr);
     }
 
-    await docRef.update({'blockedDates': blockedDates});
+    await docRef.update(Sanitizer.sanitizeMap({'blockedDates': blockedDates}));
   }
 }
