@@ -12,6 +12,7 @@ import 'package:really/utils/functions.dart';
 import 'package:really/utils/pricing_calculator.dart';
 import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/sanitizer.dart';
+import 'package:really/components/constants/user_type.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ProfilePreviewScreen extends StatefulWidget {

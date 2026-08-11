@@ -6,6 +6,7 @@ import 'package:really/components/primary/success.dart';
 import 'package:really/screens/common/chat_screen.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
 
 class JobPendingScreen extends StatefulWidget {
   final String bookingId;
