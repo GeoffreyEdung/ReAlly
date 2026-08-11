@@ -127,7 +127,9 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
         final List<String> portfolioUrls =
             List<String>.from(data["portfolio"] ?? []);
         final String videoReel = data["videoReel"] ?? "";
-        final bool isWrangler = data["userType"] == "signWrangler";
+        final bool isSelf = widget.freelancerId == _auth.currentUser?.uid;
+        final bool isWrangler = data['userType'] == 'signWrangler';
+        final bool isAdmin = context.read<AppProvider>().userType == UserType.admin;
         final String driversLicenseUrl = data["driversLicenseURL"] ?? data["driversLicense"] ?? "";
 
         final createdAt = data["createdAt"];
@@ -140,7 +142,6 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
           activeSince = createdAt.split('T')[0];
         }
 
-        final bool isSelf = widget.freelancerId == _auth.currentUser?.uid;
 
         return Scaffold(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -244,7 +245,7 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                 const SizedBox(height: 20),
 
                 // Ask Question / Message
-                if (!isSelf)
+                if (!isSelf && !isAdmin)
                   ActionButton(
                     title: isWrangler ? 'Message Wrangler' : 'Ask this Ally a Question',
                     onPressed: () async {
@@ -527,7 +528,7 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                 const SizedBox(height: 36),
 
                 // Book this Ally button — stays on this profile screen
-                if (!isSelf && !isWrangler)
+                if (!isSelf && !isWrangler && !isAdmin)
                   ActionButton(
                     title: 'Select Packages & Book',
                     onPressed: () {
@@ -557,7 +558,7 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                 if (!isSelf && !isWrangler) const SizedBox(height: 16),
 
                 // Save/Remove My Ally button
-                if (!isSelf && !_isLoading && !isWrangler)
+                if (!isSelf && !_isLoading && !isWrangler && !isAdmin)
                   ActionButton(
                     title: _isSaved
                         ? 'Remove from My Allies'

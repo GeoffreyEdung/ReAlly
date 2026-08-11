@@ -4,8 +4,7 @@ service cloud.firestore {
     
     // Helper: Is the caller an Admin?
     function isAdmin() {
-      return request.auth != null && 
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'admin';
+      return request.auth != null && request.auth.token.email == 'admin@re-ally.com';
     }
 
     // Helper: Validate user schema to prevent abuse (length limits, type checks)
@@ -62,8 +61,11 @@ service cloud.firestore {
     // --- USER PROFILES ---
     match /users/{userId} {
       allow read: if request.auth != null;
-      allow create, update: if request.auth != null && request.auth.uid == userId && isValidUserUpdate(request.resource.data);
-      allow delete: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.uid == userId && isValidUserUpdate(request.resource.data);
+      allow update: if request.auth != null && (
+        (request.auth.uid == userId && isValidUserUpdate(request.resource.data)) || isAdmin()
+      );
+      allow delete: if request.auth != null && (request.auth.uid == userId || isAdmin());
 
       // --- USER SUB-COLLECTIONS ---
       match /{subCollection}/{docId} {

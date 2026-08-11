@@ -367,14 +367,14 @@ class _SignJobCardState extends State<_SignJobCard> {
             const Divider(height: 1),
             const SizedBox(height: 12),
 
-            // Broker charge note
-            Text(
-              isInstall
-                  ? 'Broker is charged \$${charge.toStringAsFixed(2)} for this installation.'
-                  : 'This is a FREE pickup.',
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
-            ),
-            const SizedBox(height: 12),
+            if (!isInstall)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(
+                  'This is a FREE pickup.',
+                  style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
+                ),
+              ),
 
             // Claim Button
             SizedBox(

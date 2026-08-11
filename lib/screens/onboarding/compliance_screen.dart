@@ -109,7 +109,7 @@ class _ComplianceScreenState extends State<ComplianceScreen> {
                   });
                 },
                 title: const Text(
-                  '☑️ I have read and agree to these terms.',
+                  'I have read and agree to these terms.',
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
                 controlAffinity: ListTileControlAffinity.leading,

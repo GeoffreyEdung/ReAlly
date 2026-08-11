@@ -173,11 +173,16 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
 
       // 5. CALCULATE PAYOUT — respects per-user custom fee if admin has set one
       double? customFeePercentage;
+      String freelancerName = "Unknown Freelancer";
       if (provider.freelancerId.isNotEmpty) {
         final allyDoc = await firestore.collection("users").doc(provider.freelancerId).get();
-        final customFee = allyDoc.data()?['customFeePercentage'];
-        if (customFee != null) {
-          customFeePercentage = (customFee as num).toDouble();
+        final data = allyDoc.data();
+        if (data != null) {
+          freelancerName = data['fullName'] ?? data['brokerageName'] ?? "Unknown Freelancer";
+          final customFee = data['customFeePercentage'];
+          if (customFee != null) {
+            customFeePercentage = (customFee as num).toDouble();
+          }
         }
       }
 
@@ -213,7 +218,7 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
           "brokerName": provider.userName,
           "brokerageName": brokerageName,
           "wranglerId": provider.freelancerId,
-          "wranglerName": "",
+          "wranglerName": freelancerName,
           "jobType": provider.serviceTitle,
           "address": provider.serviceAddress,
           "notes": provider.serviceDescription,
@@ -251,6 +256,7 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
           "agentName": provider.userName,
           "freelancerType": provider.freelancerType,
           "freelancerId": provider.freelancerId,
+          "freelancerName": freelancerName,
           "propertyId": provider.propertyId,
           "status": "Awaiting Approval",
           "paymentStatus": "Paid",

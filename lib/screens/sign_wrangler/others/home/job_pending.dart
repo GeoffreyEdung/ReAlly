@@ -243,29 +243,36 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                   ActionButton(
                     title: "Start Job",
                     onPressed: () async {
-                      await FirebaseFirestore.instance
-                          .collection('signJobs')
-                          .doc(widget.bookingId)
-                          .update({'status': 'in_progress'});
+                      EasyLoading.show(status: 'Starting job...');
+                      try {
+                        await FirebaseFirestore.instance
+                            .collection('signJobs')
+                            .doc(widget.bookingId)
+                            .update({'status': 'in_progress'});
 
-                      if (data['brokerId'] != null) {
-                        await sendNotification(
-                          userId: data['brokerId'],
-                          title: '✅ Wrangler Started Your Sign Job',
-                          message:
-                              'Your sign job at ${data['address']} is now in progress.',
-                          type: 'sign_in_progress',
-                          bookingId: widget.bookingId,
-                        );
-                      }
+                        if (data['brokerId'] != null) {
+                          await sendNotification(
+                            userId: data['brokerId'],
+                            title: '✅ Wrangler Started Your Sign Job',
+                            message:
+                                'Your sign job at ${data['address']} is now in progress.',
+                            type: 'sign_in_progress',
+                            bookingId: widget.bookingId,
+                          );
+                        }
 
-                      if (context.mounted) {
-                        showSuccessDialog(
-                            context: context,
-                            successMessage: 'Job started! Mark it complete when done.',
-                            onTap: () {
-                              openSignWranglerBottomTabsScreen(context);
-                            });
+                        EasyLoading.dismiss();
+                        if (context.mounted) {
+                          showSuccessDialog(
+                              context: context,
+                              successMessage: 'Job started! Mark it complete when done.',
+                              onTap: () {
+                                openSignWranglerBottomTabsScreen(context);
+                              });
+                        }
+                      } catch (e) {
+                        EasyLoading.dismiss();
+                        EasyLoading.showError('Failed to start job');
                       }
                     },
                   ),

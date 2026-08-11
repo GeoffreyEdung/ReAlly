@@ -184,7 +184,7 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
                     const SizedBox(height: 8),
                     Text(
                       isInstall
-                          ? 'Post the date and location. Available Sign Wranglers will see the job and claim it — similar to how Uber works. You\'ll be notified when a Wrangler accepts.'
+                          ? 'Post the date and location. Available Sign Wranglers will see the job and claim it. You\'ll be notified when a Wrangler accepts.'
                           : 'Sign removal is FREE as long as ReAlly handled the original installation. Post the location and a Wrangler will handle pickup.',
                       style: TextStyle(
                         fontSize: 13,
