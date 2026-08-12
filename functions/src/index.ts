@@ -214,6 +214,28 @@ export const joinWaitlist = publicCallable(JoinWaitlistSchema, async (data, cont
   return { success: true };
 }, { windowMs: 3600000, maxCalls: 3 });
 
+const SubmitLeadSchema = z.object({
+  name: z.string().min(2).max(100),
+  email: z.string().email().max(100),
+  phone: z.string().max(20).optional(),
+  zip: z.string().min(2).max(20),
+  roles: z.array(z.enum(["broker", "ally", "signWrangler"])).min(1),
+}).strict();
+
+export const submitLead = publicCallable(SubmitLeadSchema, async (data, context) => {
+  await admin.firestore().collection("leads").add({
+    name: data.name.trim(),
+    email: data.email.trim().toLowerCase(),
+    phone: data.phone?.trim() || null,
+    zip: data.zip.trim(),
+    roles: data.roles,
+    source: "yourreally.info",
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    ip: context.rawRequest?.ip || "unknown",
+  });
+  return { success: true };
+}, { windowMs: 3600000, maxCalls: 5 }); // Max 5 leads per hour per IP
+
 const UpdateWaitlistStatusSchema = z.object({
   waitlistId: z.string(),
   status: z.enum(["accepted", "declined", "pending"]),

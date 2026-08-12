@@ -12,7 +12,6 @@ import 'package:really/services/notification_service.dart';
 import 'package:really/screens/onboarding/reset_password.dart';
 import 'package:really/screens/onboarding/sign_up.dart';
 import 'package:really/utils/app_provider.dart';
-import 'package:really/screens/admin/admin_home.dart';
 import 'package:really/screens/broker/bottom%20tabs/broker_buttom_tabs.dart';
 import 'package:really/screens/ally/bottom%20tabs/ally_buttom_tabs.dart';
 import 'package:really/screens/sign_wrangler/bottom%20tabs/sign_wrangler_buttom_tabs.dart';
@@ -295,23 +294,24 @@ class _LoginScreenState extends State<LoginScreen> {
       UserType userType = UserType.none;
       String? userName = "";
 
-      if (email.toLowerCase() == 'admin@re-ally.com') {
-        userType = UserType.admin;
-        userName = "Administrator";
-      } else {
-        var userInfo = (await firestore
-                .collection("users")
-                .doc(auth.currentUser!.uid)
-                .get())
-            .data();
+      var userInfo = (await firestore
+              .collection("users")
+              .doc(auth.currentUser!.uid)
+              .get())
+          .data();
 
-        if (userInfo == null) {
-          EasyLoading.showError("User profile not found.");
-          await auth.signOut();
-          return;
-        }
-        userType = fromString(userInfo['userType']);
-        userName = userInfo["fullName"];
+      if (userInfo == null) {
+        EasyLoading.showError("User profile not found.");
+        await auth.signOut();
+        return;
+      }
+      userType = fromString(userInfo['userType']);
+      userName = userInfo["fullName"];
+
+      if (userType == UserType.admin) {
+        EasyLoading.showError("Administrators must log in via the Web CRM");
+        await auth.signOut();
+        return;
       }
 
       EasyLoading.dismiss();
@@ -324,13 +324,7 @@ class _LoginScreenState extends State<LoginScreen> {
       // Initialize notifications to save FCM token for the newly logged in user
       await NotificationService().initialize();
 
-      if (userType == UserType.admin) {
-        nav.pushAndRemoveUntil(
-          MaterialPageRoute(
-              builder: (_) => const DesktopContainer(child: AdminHomeScreen())),
-          (route) => false,
-        );
-      } else if (userType == UserType.broker) {
+      if (userType == UserType.broker) {
         nav.pushAndRemoveUntil(
           MaterialPageRoute(
               builder: (_) =>

@@ -3,8 +3,13 @@ service cloud.firestore {
   match /databases/{database}/documents {
     
     // Helper: Is the caller an Admin?
+    // Checks BOTH the email address and the userType field in Firestore.
+    // This ensures both the mobile app AND the Web CRM admin sessions are recognised.
     function isAdmin() {
-      return request.auth != null && request.auth.token.email == 'admin@re-ally.com';
+      return request.auth != null && (
+        request.auth.token.email == 'admin@re-ally.com' ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'admin'
+      );
     }
 
     // Helper: Validate user schema to prevent abuse (length limits, type checks)
@@ -76,18 +81,20 @@ service cloud.firestore {
     // --- SIGN JOBS ---
     match /signJobs/{jobId} {
       allow read: if request.auth != null;
-      allow create: if request.auth != null && request.resource.data.brokerId == request.auth.uid;
+      allow create: if request.auth != null && (request.resource.data.brokerId == request.auth.uid || isAdmin());
       allow update: if request.auth != null && (
         resource.data.brokerId == request.auth.uid || 
         (!("wranglerId" in resource.data) || resource.data.wranglerId == "" || resource.data.wranglerId == null) ||
-        resource.data.wranglerId == request.auth.uid
+        resource.data.wranglerId == request.auth.uid ||
+        isAdmin()
       );
-      allow delete: if request.auth != null && resource.data.brokerId == request.auth.uid;
+      allow delete: if request.auth != null && (resource.data.brokerId == request.auth.uid || isAdmin());
 
       match /messages/{messageId} {
         allow read, write: if request.auth != null && (
           get(/databases/$(database)/documents/signJobs/$(jobId)).data.brokerId == request.auth.uid ||
-          get(/databases/$(database)/documents/signJobs/$(jobId)).data.wranglerId == request.auth.uid
+          get(/databases/$(database)/documents/signJobs/$(jobId)).data.wranglerId == request.auth.uid ||
+          isAdmin()
         );
       }
     }
@@ -142,6 +149,13 @@ service cloud.firestore {
     match /waitlist/{entryId} {
       allow create: if false; 
       allow read, update, delete: if isAdmin(); 
+    }
+
+    // --- LEADS (Expansion Interest form from the public landing page) ---
+    // Leads are created securely via the submitLead Firebase Function (which validates and rate limits).
+    // Only the admin can read, update, or delete leads.
+    match /leads/{leadId} {
+      allow read, update, delete: if isAdmin();
     }
 
     // --- RATE LIMITS & STATS ---

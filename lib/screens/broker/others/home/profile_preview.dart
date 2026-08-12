@@ -130,7 +130,6 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
         final String videoReel = data["videoReel"] ?? "";
         final bool isSelf = widget.freelancerId == _auth.currentUser?.uid;
         final bool isWrangler = data['userType'] == 'signWrangler';
-        final bool isAdmin = context.read<AppProvider>().userType == UserType.admin;
         final String driversLicenseUrl = data["driversLicenseURL"] ?? data["driversLicense"] ?? "";
 
         final createdAt = data["createdAt"];
@@ -246,7 +245,7 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                 const SizedBox(height: 20),
 
                 // Ask Question / Message
-                if (!isSelf && !isAdmin)
+                if (!isSelf)
                   ActionButton(
                     title: isWrangler ? 'Message Wrangler' : 'Ask this Ally a Question',
                     onPressed: () async {
@@ -529,7 +528,7 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                 const SizedBox(height: 36),
 
                 // Book this Ally button — stays on this profile screen
-                if (!isSelf && !isWrangler && !isAdmin)
+                if (!isSelf && !isWrangler)
                   ActionButton(
                     title: 'Select Packages & Book',
                     onPressed: () {
@@ -559,7 +558,7 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                 if (!isSelf && !isWrangler) const SizedBox(height: 16),
 
                 // Save/Remove My Ally button
-                if (!isSelf && !_isLoading && !isWrangler && !isAdmin)
+                if (!isSelf && !_isLoading && !isWrangler)
                   ActionButton(
                     title: _isSaved
                         ? 'Remove from My Allies'

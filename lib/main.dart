@@ -10,7 +10,6 @@ import 'package:provider/provider.dart';
 import 'package:really/components/constants/user_type.dart';
 import 'package:really/screens/broker/bottom%20tabs/broker_buttom_tabs.dart';
 import 'package:really/screens/ally/bottom%20tabs/ally_buttom_tabs.dart';
-import 'package:really/screens/admin/admin_home.dart';
 import 'package:really/screens/onboarding/login.dart';
 import 'package:really/screens/onboarding/email_verification_screen.dart';
 import 'package:really/screens/onboarding/splash_screen.dart';
@@ -198,16 +197,20 @@ class _HomeRouterState extends State<_HomeRouter> {
 
         final data = docSnap.data?.data() ?? {};
 
-        UserType userType = UserType.none;
-        bool complianceAccepted = false;
+        UserType userType = fromString(data['userType']);
+        bool complianceAccepted = data['complianceAccepted'] ?? false;
 
-        if (FirebaseAuth.instance.currentUser?.email?.toLowerCase() ==
-            'admin@re-ally.com') {
-          userType = UserType.admin;
-          complianceAccepted = true;
-        } else {
-          userType = fromString(data['userType']);
-          complianceAccepted = data['complianceAccepted'] ?? false;
+        if (userType == UserType.admin) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            FirebaseAuth.instance.signOut();
+          });
+          return const DesktopContainer(
+            child: Scaffold(
+              body: Center(
+                child: Text("Administrators must log in via the Web CRM"),
+              ),
+            ),
+          );
         }
 
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -217,9 +220,7 @@ class _HomeRouterState extends State<_HomeRouter> {
         });
 
         final bool profileCompleted = data['profileCompleted'] ?? false;
-        if (userType != UserType.admin &&
-            userType != UserType.none &&
-            !profileCompleted) {
+        if (userType != UserType.none && !profileCompleted) {
           return DesktopContainer(
             child: ProfileSetupScreen(userType: userType),
           );
@@ -248,8 +249,6 @@ class _HomeRouterState extends State<_HomeRouter> {
           case UserType.signWrangler:
             return const DesktopContainer(
                 child: SignWranglerBottomTabsScreen());
-          case UserType.admin:
-            return const DesktopContainer(child: AdminHomeScreen());
           case UserType.adSalesRep:
             return const DesktopContainer(child: AdRepBottomTabsScreen());
           default:
