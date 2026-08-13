@@ -1,0 +1,17 @@
+{
+  "projects": {
+    "default": "really-7cf21"
+  },
+  "targets": {
+    "really-7cf21": {
+      "hosting": {
+        "landing": [
+          "really-7cf21"
+        ],
+        "crm": [
+          "really-7cf21-crm"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,154 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { db } from '@/lib/firebase';
+import { collection, getDocs, query, orderBy, Timestamp } from 'firebase/firestore';
+import { format } from 'date-fns';
+
+interface SignJob {
+  id: string;
+  brokerId?: string;
+  brokerName?: string;
+  agentName?: string;
+  wranglerName?: string;
+  freelancerName?: string;
+  status?: string;
+  isInstall?: boolean;
+  charge?: number;
+  wranglerPayout?: number;
+  address?: string;
+  scheduledDate?: string;
+  createdAt?: Timestamp;
+}
+
+function statusBadge(status: string) {
+  const map: Record<string, string> = {
+    completed: 'badge-green', accepted: 'badge-blue',
+    pending: 'badge-yellow', cancelled: 'badge-red', inProgress: 'badge-orange',
+  };
+  return map[status] || 'badge-muted';
+}
+
+export default function SignJobsPage() {
+  const [jobs, setJobs] = useState<SignJob[]>([]);
+  const [filtered, setFiltered] = useState<SignJob[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+
+  useEffect(() => {
+    async function load() {
+      const snap = await getDocs(query(collection(db, 'signJobs'), orderBy('createdAt', 'desc')));
+      const data = snap.docs.map(d => ({ id: d.id, ...d.data() } as SignJob));
+      setJobs(data);
+      setFiltered(data);
+      setLoading(false);
+    }
+    load();
+  }, []);
+
+  useEffect(() => {
+    let result = jobs;
+    if (typeFilter === 'install') result = result.filter(j => j.isInstall);
+    if (typeFilter === 'pickup') result = result.filter(j => !j.isInstall);
+    if (statusFilter !== 'all') result = result.filter(j => j.status === statusFilter);
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      result = result.filter(j =>
+        (j.brokerName || j.agentName || '').toLowerCase().includes(q) ||
+        (j.wranglerName || j.freelancerName || '').toLowerCase().includes(q) ||
+        j.address?.toLowerCase().includes(q) ||
+        j.id.toLowerCase().includes(q)
+      );
+    }
+    setFiltered(result);
+  }, [jobs, search, typeFilter, statusFilter]);
+
+  const totalRevenue = filtered.reduce((sum, j) => sum + (j.charge || 0), 0);
+
+  return (
+    <>
+      <div className="topbar">
+        <span className="topbar-title">Sign Jobs</span>
+        <span style={{ color: 'var(--orange)', fontWeight: 700, fontSize: 14 }}>
+          ${totalRevenue.toFixed(2)} charged
+        </span>
+      </div>
+      <div className="page-body">
+        <div className="filter-bar">
+          <div className="search-box">
+            <span style={{ color: 'var(--text-muted)' }}>🔍</span>
+            <input
+              placeholder="Search by broker, wrangler, or address…"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
+          </div>
+          <select className="filter-select" value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
+            <option value="all">All Types</option>
+            <option value="install">Install</option>
+            <option value="pickup">Pickup (Free)</option>
+          </select>
+          <select className="filter-select" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+            <option value="all">All Statuses</option>
+            <option value="pending">Pending</option>
+            <option value="accepted">Accepted</option>
+            <option value="inProgress">In Progress</option>
+            <option value="completed">Completed</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+
+        <div className="card">
+          {loading ? (
+            <div className="empty-state"><div className="spinner" style={{ width: 28, height: 28, margin: '0 auto' }} /></div>
+          ) : filtered.length === 0 ? (
+            <div className="empty-state"><div className="empty-icon">🪧</div><p>No sign jobs found</p></div>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Type</th>
+                  <th>Broker</th>
+                  <th>Wrangler</th>
+                  <th>Broker Charge</th>
+                  <th>Wrangler Payout</th>
+                  <th>Status</th>
+                  <th>Scheduled</th>
+                  <th>Created</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map(j => (
+                  <tr key={j.id}>
+                    <td style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: 'monospace' }}>{j.id.slice(0, 10)}</td>
+                    <td>
+                      <span className={`badge ${j.isInstall ? 'badge-orange' : 'badge-green'}`}>
+                        {j.isInstall ? 'Install' : 'Pickup'}
+                      </span>
+                    </td>
+                    <td style={{ fontWeight: 500 }}>{j.brokerName || j.agentName || '—'}</td>
+                    <td>{j.wranglerName || j.freelancerName || '—'}</td>
+                    <td style={{ color: 'var(--orange)', fontWeight: 700 }}>
+                      {j.isInstall && j.charge ? `$${Number(j.charge).toFixed(2)}` : <span style={{ color: 'var(--green)' }}>FREE</span>}
+                    </td>
+                    <td style={{ color: 'var(--green)', fontWeight: 600 }}>
+                      {j.wranglerPayout ? `$${Number(j.wranglerPayout).toFixed(2)}` : '—'}
+                    </td>
+                    <td><span className={`badge ${statusBadge(j.status || '')}`}>{j.status || 'unknown'}</span></td>
+                    <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>{j.scheduledDate || '—'}</td>
+                    <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>
+                      {j.createdAt instanceof Timestamp ? format(j.createdAt.toDate(), 'MMM d, yyyy') : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}

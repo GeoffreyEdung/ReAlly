@@ -8,7 +8,17 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
-apply from: project(':flutter_config').projectDir.getPath() + "/dotenv.gradle"
+// Load .env file for API key injection into AndroidManifest
+def envFile = rootProject.file('../../.env')
+def envVars = [:]
+if (envFile.exists()) {
+    envFile.eachLine { line ->
+        if (line && !line.startsWith('#') && line.contains('=')) {
+            def parts = line.split('=', 2)
+            if (parts.length == 2) envVars[parts[0].trim()] = parts[1].trim()
+        }
+    }
+}
 
 android {
     namespace = "com.re_ally.app"
@@ -38,8 +48,7 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
 
-        // SECURITY: Inject Maps API key from secure environment context
-        def mapsKey = project.env.get("GOOGLE_MAPS_API_KEY") ?: "EMPTY_KEY"
+        def mapsKey = envVars['GOOGLE_MAPS_API_KEY'] ?: 'EMPTY_KEY'
 
         manifestPlaceholders = [googleMapsApiKey: mapsKey]
     }

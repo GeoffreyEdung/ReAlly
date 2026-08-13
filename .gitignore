@@ -45,3 +45,12 @@ build_log*.txt
 *.log
 # Secrets
 dart-defines.env
+
+# web-crm (Next.js)
+web-crm/.next/
+web-crm/node_modules/
+web-crm/.env.local
+web-crm/next-env.d.ts
+
+# Firebase build artifacts
+.firebase/

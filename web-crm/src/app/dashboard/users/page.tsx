@@ -1,0 +1,192 @@
+'use client';
+
+import { useEffect, useState, useCallback } from 'react';
+import { db } from '@/lib/firebase';
+import {
+  collection, getDocs, doc, updateDoc,
+  query, orderBy, Timestamp, serverTimestamp
+} from 'firebase/firestore';
+import { format } from 'date-fns';
+
+interface AppUser {
+  id: string;
+  fullName?: string;
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  userType?: string;
+  isApproved?: boolean;
+  createdAt?: Timestamp;
+  customFeePercentage?: number;
+  phone?: string;
+  serviceAddress?: string;
+}
+
+const ROLE_LABELS: Record<string, string> = {
+  broker: 'Broker', ally: 'Ally', signWrangler: 'Wrangler', admin: 'Admin', adSalesRep: 'Ad Sales',
+};
+
+function roleBadge(role: string) {
+  const map: Record<string, string> = { broker: 'badge-blue', ally: 'badge-orange', signWrangler: 'badge-green', admin: 'badge-red', adSalesRep: 'badge-yellow' };
+  return map[role] || 'badge-muted';
+}
+
+export default function UsersPage() {
+  const [users, setUsers] = useState<AppUser[]>([]);
+  const [filtered, setFiltered] = useState<AppUser[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
+
+  const fetchUsers = useCallback(async () => {
+    const snap = await getDocs(query(collection(db, 'users'), orderBy('createdAt', 'desc')));
+    const data = snap.docs.map(d => ({ id: d.id, ...d.data() } as AppUser));
+    setUsers(data);
+    setFiltered(data);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { fetchUsers(); }, [fetchUsers]);
+
+  useEffect(() => {
+    let result = users;
+    if (roleFilter !== 'all') result = result.filter(u => u.userType === roleFilter);
+    if (statusFilter === 'pending') result = result.filter(u => !u.isApproved && (u.userType === 'ally' || u.userType === 'signWrangler'));
+    if (statusFilter === 'approved') result = result.filter(u => u.isApproved);
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      result = result.filter(u =>
+        (u.fullName || `${u.firstName} ${u.lastName}`).toLowerCase().includes(q) ||
+        u.email?.toLowerCase().includes(q)
+      );
+    }
+    setFiltered(result);
+  }, [users, search, roleFilter, statusFilter]);
+
+  const setApproval = async (uid: string, approve: boolean) => {
+    setActionLoading(uid + (approve ? '_approve' : '_suspend'));
+    try {
+      await updateDoc(doc(db, 'users', uid), {
+        isApproved: approve,
+        approvedAt: approve ? serverTimestamp() : null,
+      });
+      setUsers(prev => prev.map(u => u.id === uid ? { ...u, isApproved: approve } : u));
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  return (
+    <>
+      <div className="topbar">
+        <span className="topbar-title">User Management</span>
+        <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>{filtered.length} users</span>
+      </div>
+      <div className="page-body">
+        <div className="filter-bar">
+          <div className="search-box">
+            <span style={{ color: 'var(--text-muted)' }}>🔍</span>
+            <input
+              placeholder="Search by name or email…"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
+          </div>
+          <select className="filter-select" value={roleFilter} onChange={e => setRoleFilter(e.target.value)}>
+            <option value="all">All Roles</option>
+            <option value="broker">Brokers</option>
+            <option value="ally">Allies</option>
+            <option value="signWrangler">Wranglers</option>
+            <option value="adSalesRep">Ad Sales</option>
+          </select>
+          <select className="filter-select" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+            <option value="all">All Status</option>
+            <option value="pending">Pending Approval</option>
+            <option value="approved">Approved</option>
+          </select>
+        </div>
+
+        <div className="card">
+          {loading ? (
+            <div className="empty-state"><div className="spinner" style={{ width: 28, height: 28, margin: '0 auto' }} /></div>
+          ) : filtered.length === 0 ? (
+            <div className="empty-state"><div className="empty-icon">👤</div><p>No users found</p></div>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Role</th>
+                  <th>Email</th>
+                  <th>Status</th>
+                  <th>Joined</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map(u => {
+                  const name = (u.fullName || `${u.firstName || ''} ${u.lastName || ''}`).trim() || 'No Name';
+                  const initials = name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+                  const needsApproval = (u.userType === 'ally' || u.userType === 'signWrangler');
+                  return (
+                    <tr key={u.id}>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <div className="avatar">{initials}</div>
+                          <div>
+                            <div style={{ fontWeight: 600, fontSize: 13.5 }}>{name}</div>
+                            {u.phone && <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>{u.phone}</div>}
+                          </div>
+                        </div>
+                      </td>
+                      <td><span className={`badge ${roleBadge(u.userType || '')}`}>{ROLE_LABELS[u.userType || ''] || u.userType}</span></td>
+                      <td style={{ color: 'var(--text-muted)', fontSize: 13 }}>{u.email || '—'}</td>
+                      <td>
+                        {!needsApproval ? (
+                          <span className="badge badge-blue">Auto</span>
+                        ) : u.isApproved ? (
+                          <span className="badge badge-green">✓ Approved</span>
+                        ) : (
+                          <span className="badge badge-yellow">⏳ Pending</span>
+                        )}
+                      </td>
+                      <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>
+                        {u.createdAt instanceof Timestamp ? format(u.createdAt.toDate(), 'MMM d, yyyy') : '—'}
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', gap: 6 }}>
+                          {needsApproval && !u.isApproved && (
+                            <button
+                              className="btn btn-success btn-sm"
+                              disabled={!!actionLoading}
+                              onClick={() => setApproval(u.id, true)}
+                            >
+                              {actionLoading === u.id + '_approve' ? '…' : '✓ Approve'}
+                            </button>
+                          )}
+                          {needsApproval && u.isApproved && (
+                            <button
+                              className="btn btn-danger btn-sm"
+                              disabled={!!actionLoading}
+                              onClick={() => setApproval(u.id, false)}
+                            >
+                              {actionLoading === u.id + '_suspend' ? '…' : 'Suspend'}
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
