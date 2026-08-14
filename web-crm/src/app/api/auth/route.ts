@@ -6,7 +6,7 @@ const ALLOWED_ADMINS = ['shane@yourreally.com', 'admin@re-ally.com'];
 // Simple in-memory rate limiter for serverless instances
 const rateLimitMap = new Map<string, { count: number; timestamp: number }>();
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
-const MAX_ATTEMPTS = 5;
+const MAX_ATTEMPTS = 20; // generous for real admin use, still blocks bots
 
 const AuthSchema = z.object({
   email: z.string().email().max(100).transform(e => e.trim().toLowerCase()),

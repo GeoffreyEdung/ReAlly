@@ -9,11 +9,15 @@ import { useRouter } from 'next/navigation';
 const ALLOWED_ADMINS = ['shane@yourreally.com', 'admin@re-ally.com'];
 
 async function setServerCookie(email: string, idToken: string) {
-  await fetch('/api/auth', {
+  const res = await fetch('/api/auth', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, idToken }),
   });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.error || `Session error (${res.status}). Please try again.`);
+  }
 }
 
 async function clearServerCookie() {
@@ -69,12 +73,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (!isSuperAdmin && !isDocAdmin) {
       await signOut(auth);
-      throw new Error(`Access restricted to administrators only. (Found: ${userDoc.exists() ? userDoc.data().userType : 'No Document'})`);
+      throw new Error(`Access restricted to administrators only.`);
     }
 
-    // Set session cookie server-side — works in all browsers including Brave with Shields up
-    const idToken = await cred.user.getIdToken();
-    await setServerCookie(cred.user.email!, idToken);
+    // Set session cookie server-side
+    try {
+      const idToken = await cred.user.getIdToken();
+      await setServerCookie(cred.user.email!, idToken);
+    } catch (cookieErr: unknown) {
+      // Sign out and surface the error clearly so the button unlocks
+      await signOut(auth);
+      const msg = cookieErr instanceof Error ? cookieErr.message : 'Session setup failed. Please try again.';
+      throw new Error(msg);
+    }
   };
 
   const logout = async () => {
