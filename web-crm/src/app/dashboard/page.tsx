@@ -102,7 +102,7 @@ export default function DashboardPage() {
         <div className="stats-grid">
           <StatCard label="Total Users" value={String(stats?.totalUsers ?? 0)} sub="All registered accounts" />
           <StatCard label="Pending Approvals" value={String(stats?.pendingApprovals ?? 0)} sub="Allies & Wranglers awaiting review" color="var(--yellow)" />
-          <StatCard label="Total Bookings" value={String(stats?.totalBookings ?? 0)} sub="All-time bookings" color="var(--blue)" />
+          <StatCard label="Total Bookings" value={String(stats?.totalBookings ?? 0)} sub="All time bookings" color="var(--blue)" />
           <StatCard label="Sign Jobs" value={String(stats?.totalSignJobs ?? 0)} sub="Install & pickup jobs" color="var(--orange)" />
           <StatCard label="Total Revenue" value={`$${(stats?.totalRevenue ?? 0).toFixed(2)}`} sub="Gross platform revenue" color="var(--green)" />
         </div>
