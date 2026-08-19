@@ -10,7 +10,7 @@ const STRIPE_SECRET_KEY = defineSecret("STRIPE_SECRET_KEY");
 admin.initializeApp();
 
 function getStripe(): Stripe {
-  return new Stripe(STRIPE_SECRET_KEY.value() || "", {
+  return new Stripe((STRIPE_SECRET_KEY.value() || "").trim(), {
     apiVersion: "2023-08-16",
   });
 }
@@ -111,6 +111,7 @@ const JoinWaitlistSchema = z.object({
   phone: z.string().max(20).optional(),
   address: z.string().max(200).optional(),
   driversLicense: z.string().max(50).optional(),
+  portfolioUrl: z.string().url().max(200).optional(),
   role: z.enum(["ally", "signWrangler"]),
 }).strict();
 
@@ -206,6 +207,7 @@ export const joinWaitlist = publicCallable(JoinWaitlistSchema, async (data, cont
     phone: data.phone || null,
     address: data.address || null,
     driversLicense: data.driversLicense || null,
+    portfolioUrl: data.portfolioUrl || null,
     userType: data.role,
     requestedAt: admin.firestore.FieldValue.serverTimestamp(),
     status: "pending",
@@ -238,7 +240,7 @@ export const submitLead = publicCallable(SubmitLeadSchema, async (data, context)
 
 const UpdateWaitlistStatusSchema = z.object({
   waitlistId: z.string(),
-  status: z.enum(["accepted", "declined", "pending"]),
+  status: z.enum(["accepted", "declined", "pending", "hired"]),
 }).strict();
 
 export const updateWaitlistStatus = securedCallable(UpdateWaitlistStatusSchema, async (data, context) => {

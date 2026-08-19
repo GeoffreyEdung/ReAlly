@@ -17,7 +17,7 @@ interface AppUser {
   userType?: string;
   isApproved?: boolean;
   createdAt?: Timestamp;
-  customFeePercentage?: number;
+  customFeePercentage?: number | null;
   phone?: string;
   serviceAddress?: string;
 }
@@ -40,6 +40,9 @@ export default function UsersPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
+  const [selectedUser, setSelectedUser] = useState<AppUser | null>(null);
+  const [feePercent, setFeePercent] = useState<string>('');
+
   const fetchUsers = useCallback(async () => {
     const snap = await getDocs(query(collection(db, 'users'), orderBy('createdAt', 'desc')));
     const data = snap.docs.map(d => ({ id: d.id, ...d.data() } as AppUser));
@@ -58,7 +61,7 @@ export default function UsersPage() {
     if (search.trim()) {
       const q = search.toLowerCase();
       result = result.filter(u =>
-        (u.fullName || `${u.firstName} ${u.lastName}`).toLowerCase().includes(q) ||
+        (u.fullName || `${u.firstName || ''} ${u.lastName || ''}`).toLowerCase().includes(q) ||
         u.email?.toLowerCase().includes(q)
       );
     }
@@ -73,6 +76,27 @@ export default function UsersPage() {
         approvedAt: approve ? serverTimestamp() : null,
       });
       setUsers(prev => prev.map(u => u.id === uid ? { ...u, isApproved: approve } : u));
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const openEditModal = (u: AppUser) => {
+    setSelectedUser(u);
+    setFeePercent(u.customFeePercentage ? (u.customFeePercentage * 100).toString() : '');
+  };
+
+  const saveCustomFee = async () => {
+    if (!selectedUser) return;
+    setActionLoading('saving_fee');
+    const val = parseFloat(feePercent) / 100;
+    try {
+      const updates = isNaN(val) ? { customFeePercentage: null } : { customFeePercentage: val };
+      await updateDoc(doc(db, 'users', selectedUser.id), updates);
+      setUsers(prev => prev.map(u => u.id === selectedUser.id ? { ...u, ...updates } : u));
+      setSelectedUser(null);
     } catch (e) {
       console.error(e);
     } finally {
@@ -160,13 +184,19 @@ export default function UsersPage() {
                       </td>
                       <td>
                         <div style={{ display: 'flex', gap: 6 }}>
+                          <button
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => openEditModal(u)}
+                          >
+                            Manage
+                          </button>
                           {needsApproval && !u.isApproved && (
                             <button
                               className="btn btn-success btn-sm"
                               disabled={!!actionLoading}
                               onClick={() => setApproval(u.id, true)}
                             >
-                              {actionLoading === u.id + '_approve' ? '…' : '✓ Approve'}
+                              {actionLoading === u.id + '_approve' ? '…' : 'Approve'}
                             </button>
                           )}
                           {needsApproval && u.isApproved && (
@@ -189,6 +219,55 @@ export default function UsersPage() {
           )}
         </div>
       </div>
+
+      {selectedUser && (
+        <div className="modal-overlay">
+          <div className="modal-content" style={{ maxWidth: 500 }}>
+            <h3 style={{ marginTop: 0, marginBottom: 16 }}>Manage User</h3>
+            
+            <div style={{ marginBottom: 20, padding: 12, background: 'var(--bg-elevated)', borderRadius: 8 }}>
+              <div style={{ fontWeight: 600, marginBottom: 8 }}>{selectedUser.fullName || selectedUser.firstName + ' ' + selectedUser.lastName}</div>
+              <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 4 }}>Email: {selectedUser.email || 'N/A'}</div>
+              <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 4 }}>Phone: {selectedUser.phone || 'N/A'}</div>
+              <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>Role: {ROLE_LABELS[selectedUser.userType || ''] || selectedUser.userType}</div>
+            </div>
+
+            <div style={{ marginBottom: 24 }}>
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 8, textTransform: 'uppercase' }}>
+                Custom Split Percentage (%)
+              </label>
+              <input 
+                type="number"
+                placeholder="e.g. 15 for 15%"
+                className="admin-input"
+                style={{ width: '100%' }}
+                value={feePercent}
+                onChange={e => setFeePercent(e.target.value)}
+              />
+              <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 6, lineHeight: 1.4 }}>
+                Leave blank to use the global platform split. Enter a number (like 15) to override the split for this specific user.
+              </p>
+            </div>
+
+            <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+              <button 
+                className="btn btn-secondary" 
+                onClick={() => setSelectedUser(null)}
+                disabled={actionLoading === 'saving_fee'}
+              >
+                Cancel
+              </button>
+              <button 
+                className="btn btn-primary" 
+                onClick={saveCustomFee}
+                disabled={actionLoading === 'saving_fee'}
+              >
+                {actionLoading === 'saving_fee' ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

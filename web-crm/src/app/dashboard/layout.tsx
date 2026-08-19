@@ -10,6 +10,7 @@ const navItems = [
   { href: '/dashboard/users',    icon: '👥', label: 'User Management' },
   { href: '/dashboard/bookings', icon: '📋', label: 'Bookings' },
   { href: '/dashboard/sign-jobs',icon: '🪧', label: 'Sign Jobs' },
+  { href: '/dashboard/waitlist', icon: '📝', label: 'Applications' },
   { href: '/dashboard/leads',    icon: '📍', label: 'Expansion Leads' },
   { href: '/dashboard/ad-sales', icon: '📈', label: 'Ad Sales' },
   { href: '/dashboard/settings', icon: '⚙️', label: 'Platform Settings' },

@@ -11,6 +11,9 @@ interface PricingSettings {
 
 interface PlatformSettings {
   allowNewSignups: boolean;
+  enforceHireRatios?: boolean;
+  wranglerRatio?: number;
+  allyRatio?: number;
 }
 
 export default function SettingsPage() {
@@ -25,6 +28,9 @@ export default function SettingsPage() {
   
   const [platform, setPlatform] = useState<PlatformSettings>({
     allowNewSignups: true,
+    enforceHireRatios: false,
+    wranglerRatio: 7,
+    allyRatio: 5,
   });
 
   useEffect(() => {
@@ -45,6 +51,9 @@ export default function SettingsPage() {
         if (platformSnap.exists()) {
           setPlatform({
             allowNewSignups: platformSnap.data().allowNewSignups ?? true,
+            enforceHireRatios: platformSnap.data().enforceHireRatios ?? false,
+            wranglerRatio: platformSnap.data().wranglerRatio ?? 7,
+            allyRatio: platformSnap.data().allyRatio ?? 5,
           });
         }
       } catch (err) {
@@ -177,6 +186,72 @@ export default function SettingsPage() {
                   </div>
                 </div>
               </label>
+            </div>
+          </div>
+
+          <div className="card" style={{ marginBottom: 32 }}>
+            <div className="card-header">
+              <span className="card-title">Hiring Ratio Enforcement</span>
+            </div>
+            <div style={{ padding: '24px' }}>
+              <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 24, lineHeight: 1.5 }}>
+                Enforce a maximum ratio of freelancers to active brokers. If enabled, the system will warn you when trying to accept new applications that exceed the allowed ratio.
+              </p>
+              
+              <label style={{ display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer', padding: '16px', background: 'var(--bg-elevated)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-bright)', marginBottom: 24 }}>
+                <input 
+                  type="checkbox" 
+                  checked={platform.enforceHireRatios}
+                  onChange={e => setPlatform({ ...platform, enforceHireRatios: e.target.checked })}
+                  style={{ width: 20, height: 20, accentColor: 'var(--orange)' }}
+                />
+                <div>
+                  <div style={{ fontWeight: 600, fontSize: 15 }}>Enforce Hiring Ratios</div>
+                  <div style={{ color: 'var(--text-muted)', fontSize: 13, marginTop: 4 }}>
+                    {platform.enforceHireRatios 
+                      ? 'Ratio enforcement is active. You will be warned if limits are exceeded.' 
+                      : 'Ratio enforcement is disabled. You can hire unlimited freelancers.'}
+                  </div>
+                </div>
+              </label>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 1 }}>
+                    Wrangler to Broker Ratio (e.g. 7)
+                  </label>
+                  <input 
+                    type="number" 
+                    min="1"
+                    className="admin-input" 
+                    style={{ width: '100%' }}
+                    value={platform.wranglerRatio}
+                    onChange={e => setPlatform({ ...platform, wranglerRatio: parseInt(e.target.value) || 7 })}
+                    disabled={!platform.enforceHireRatios}
+                  />
+                  <div style={{ marginTop: 8, fontSize: 12, color: 'var(--green)' }}>
+                    {platform.wranglerRatio}:1 (Wranglers per Broker)
+                  </div>
+                </div>
+                
+                <div>
+                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 1 }}>
+                    Ally to Broker Ratio (e.g. 5)
+                  </label>
+                  <input 
+                    type="number" 
+                    min="1"
+                    className="admin-input" 
+                    style={{ width: '100%' }}
+                    value={platform.allyRatio}
+                    onChange={e => setPlatform({ ...platform, allyRatio: parseInt(e.target.value) || 5 })}
+                    disabled={!platform.enforceHireRatios}
+                  />
+                  <div style={{ marginTop: 8, fontSize: 12, color: 'var(--orange)' }}>
+                    {platform.allyRatio}:1 (Allies per Broker)
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
