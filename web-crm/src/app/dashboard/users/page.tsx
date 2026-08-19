@@ -141,15 +141,15 @@ export default function UsersPage() {
             <div className="empty-state"><div className="empty-icon">👤</div><p>No users found</p></div>
           ) : (
             <div className="table-responsive">
-            <table>
+            <table style={{ minWidth: 900 }}>
               <thead>
                 <tr>
-                  <th>User</th>
-                  <th>Role</th>
-                  <th>Email</th>
-                  <th>Status</th>
-                  <th>Joined</th>
-                  <th>Actions</th>
+                  <th style={{ minWidth: 200 }}>User</th>
+                  <th style={{ minWidth: 100 }}>Role</th>
+                  <th style={{ minWidth: 220 }}>Email</th>
+                  <th style={{ minWidth: 120 }}>Status</th>
+                  <th style={{ minWidth: 120 }}>Joined</th>
+                  <th style={{ minWidth: 200 }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -159,18 +159,18 @@ export default function UsersPage() {
                   const needsApproval = (u.userType === 'ally' || u.userType === 'signWrangler');
                   return (
                     <tr key={u.id}>
-                      <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                           <div className="avatar">{initials}</div>
                           <div>
-                            <div style={{ fontWeight: 600, fontSize: 13.5 }}>{name}</div>
-                            {u.phone && <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>{u.phone}</div>}
+                            <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--text-primary)' }}>{name}</div>
+                            {u.phone && <div style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 2 }}>{u.phone}</div>}
                           </div>
                         </div>
                       </td>
-                      <td><span className={`badge ${roleBadge(u.userType || '')}`}>{ROLE_LABELS[u.userType || ''] || u.userType}</span></td>
+                      <td style={{ whiteSpace: 'nowrap' }}><span className={`badge ${roleBadge(u.userType || '')}`}>{ROLE_LABELS[u.userType || ''] || u.userType}</span></td>
                       <td style={{ color: 'var(--text-muted)', fontSize: 13 }}>{u.email || '—'}</td>
-                      <td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
                         {!needsApproval ? (
                           <span className="badge badge-blue">Auto</span>
                         ) : u.isApproved ? (
@@ -179,13 +179,13 @@ export default function UsersPage() {
                           <span className="badge badge-yellow">⏳ Pending</span>
                         )}
                       </td>
-                      <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>
+                      <td style={{ color: 'var(--text-muted)', fontSize: 13, whiteSpace: 'nowrap' }}>
                         {u.createdAt instanceof Timestamp ? format(u.createdAt.toDate(), 'MMM d, yyyy') : '—'}
                       </td>
-                      <td>
-                        <div style={{ display: 'flex', gap: 6 }}>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                           <button
-                            className="btn btn-secondary btn-sm"
+                            className="btn btn-ghost btn-sm"
                             onClick={() => openEditModal(u)}
                           >
                             Manage

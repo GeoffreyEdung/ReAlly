@@ -164,7 +164,15 @@ export default function DashboardPage() {
                   <tr key={b.id}>
                     <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>{b.id.slice(0, 8)}…</td>
                     <td>{b.agentName || b.brokerName || '—'}</td>
-                    <td>{b.freelancerName || b.allyName || '—'}</td>
+                    <td>
+                      {b.freelancerName || b.allyName ? (
+                        b.freelancerName || b.allyName
+                      ) : (
+                        <span className="badge badge-muted">
+                          {(b.status || '').toLowerCase() === 'completed' ? 'Unknown' : 'Unassigned'}
+                        </span>
+                      )}
+                    </td>
                     <td style={{ color: 'var(--green)', fontWeight: 600 }}>
                       {(b.servicePrice || b.amount || b.totalAmount)
                         ? `$${Number(b.servicePrice || b.amount || b.totalAmount).toFixed(2)}`

@@ -71,6 +71,17 @@ export default function LeadsPage() {
         <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>{leads.length} total submissions</span>
       </div>
       <div className="page-body">
+        <div style={{ background: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.2)', padding: '16px 20px', borderRadius: 'var(--radius-sm)', marginBottom: 24, display: 'flex', gap: 16, alignItems: 'flex-start' }}>
+          <div style={{ fontSize: 24 }}>💡</div>
+          <div>
+            <div style={{ fontWeight: 700, color: 'var(--blue)', marginBottom: 4 }}>How to use Expansion Leads</div>
+            <div style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+              These are users who submitted the waitlist form on your landing page because ReAlly is not yet active in their area. 
+              Use this list to gauge geographic demand, and export these emails to notify them when you launch in their ZIP code.
+            </div>
+          </div>
+        </div>
+
         {/* Mini Stats */}
         <div className="stats-grid" style={{ marginBottom: 24 }}>
           <div className="stat-card"><div className="stat-label">Total Leads</div><div className="stat-value">{leads.length}</div></div>

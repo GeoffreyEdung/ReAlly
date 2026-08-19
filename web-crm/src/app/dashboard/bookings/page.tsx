@@ -123,7 +123,15 @@ export default function BookingsPage() {
                   <tr key={b.id}>
                     <td style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: 'monospace' }}>{b.id.slice(0, 10)}</td>
                     <td style={{ fontWeight: 500 }}>{b.agentName || b.brokerName || '—'}</td>
-                    <td>{b.freelancerName || b.allyName || '—'}</td>
+                    <td>
+                      {b.freelancerName || b.allyName ? (
+                        b.freelancerName || b.allyName
+                      ) : (
+                        <span className="badge badge-muted">
+                          {(b.status || '').toLowerCase() === 'completed' ? 'Unknown' : 'Unassigned'}
+                        </span>
+                      )}
+                    </td>
                     <td style={{ color: 'var(--text-muted)', fontSize: 12, maxWidth: 180 }}>
                       {b.serviceTitle || b.packageNames?.join(', ') || '—'}
                     </td>

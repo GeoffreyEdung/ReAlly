@@ -135,7 +135,15 @@ export default function SignJobsPage() {
                       </span>
                     </td>
                     <td style={{ fontWeight: 500 }}>{j.brokerName || j.agentName || '—'}</td>
-                    <td>{j.wranglerName || j.freelancerName || '—'}</td>
+                    <td>
+                      {j.wranglerName || j.freelancerName ? (
+                        j.wranglerName || j.freelancerName
+                      ) : (
+                        <span className="badge badge-muted">
+                          {(j.status || '').toLowerCase() === 'completed' ? 'Unknown' : 'Unassigned'}
+                        </span>
+                      )}
+                    </td>
                     <td style={{ color: 'var(--orange)', fontWeight: 700 }}>
                       {j.isInstall && j.charge ? `$${Number(j.charge).toFixed(2)}` : <span style={{ color: 'var(--green)' }}>FREE</span>}
                     </td>
