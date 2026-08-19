@@ -55,7 +55,8 @@ export async function POST(request: NextRequest) {
 
     // 3. Set cookie server-side — works in all browsers including Brave with Shields up
     const response = NextResponse.json({ success: true });
-    response.cookies.set('really-admin-session', 'true', {
+    // FIREBASE HOSTING STRICTLY STRIPS ALL COOKIES EXCEPT "__session"
+    response.cookies.set('__session', 'true', {
       httpOnly: false,        // needs to be readable by middleware
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
@@ -72,7 +73,7 @@ export async function POST(request: NextRequest) {
 // DELETE /api/auth — clears the session cookie on logout
 export async function DELETE() {
   const response = NextResponse.json({ success: true });
-  response.cookies.set('really-admin-session', '', {
+  response.cookies.set('__session', '', {
     httpOnly: false,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',

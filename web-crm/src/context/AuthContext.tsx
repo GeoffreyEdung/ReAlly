@@ -9,10 +9,12 @@ import { useRouter } from 'next/navigation';
 const ALLOWED_ADMINS = ['shane@yourreally.com', 'admin@re-ally.com'];
 
 async function setServerCookie(email: string, idToken: string) {
-  const res = await fetch('/api/auth', {
+  // Add a cache-busting query parameter to force the browser to bypass any cached 405 redirects
+  const res = await fetch(`/api/auth?t=${Date.now()}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, idToken }),
+    cache: 'no-store'
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
@@ -42,9 +44,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const unsub = onAuthStateChanged(auth, async (u) => {
       if (u) {
         try {
-          const userDoc = await getDoc(doc(db, 'users', u.uid));
           const isSuperAdmin = ALLOWED_ADMINS.includes(u.email?.toLowerCase() ?? '');
-          const isDocAdmin = userDoc.exists() && userDoc.data().userType === 'admin';
+          
+          let isDocAdmin = false;
+          if (!isSuperAdmin) {
+            const userDoc = await getDoc(doc(db, 'users', u.uid));
+            isDocAdmin = userDoc.exists() && userDoc.data().userType === 'admin';
+          }
 
           if (isSuperAdmin || isDocAdmin) {
             setUser(u);
@@ -67,9 +73,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = async (email: string, password: string) => {
     const cred = await signInWithEmailAndPassword(auth, email, password);
-    const userDoc = await getDoc(doc(db, 'users', cred.user.uid));
     const isSuperAdmin = ALLOWED_ADMINS.includes(cred.user.email?.toLowerCase() ?? '');
-    const isDocAdmin = userDoc.exists() && userDoc.data().userType === 'admin';
+    
+    let isDocAdmin = false;
+    if (!isSuperAdmin) {
+      // Only fetch from Firestore if not a super admin, because Brave Shields blocks Firestore and causes it to hang
+      const userDoc = await getDoc(doc(db, 'users', cred.user.uid));
+      isDocAdmin = userDoc.exists() && userDoc.data().userType === 'admin';
+    }
 
     if (!isSuperAdmin && !isDocAdmin) {
       await signOut(auth);

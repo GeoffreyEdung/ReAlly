@@ -17,16 +17,20 @@ interface SignJob {
   charge?: number;
   wranglerPayout?: number;
   address?: string;
+  // App stores scheduledDateTime as a Timestamp, not a string
+  scheduledDateTime?: Timestamp;
   scheduledDate?: string;
   createdAt?: Timestamp;
 }
 
 function statusBadge(status: string) {
-  const map: Record<string, string> = {
-    completed: 'badge-green', accepted: 'badge-blue',
-    pending: 'badge-yellow', cancelled: 'badge-red', inProgress: 'badge-orange',
-  };
-  return map[status] || 'badge-muted';
+  const s = (status || '').toLowerCase();
+  if (s === 'completed') return 'badge-green';
+  if (s === 'confirmed' || s === 'accepted') return 'badge-blue';
+  if (s === 'pending' || s === 'awaiting approval' || s === 'pending_acceptance' || s === 'open') return 'badge-yellow';
+  if (s === 'cancelled') return 'badge-red';
+  if (s === 'inprogress' || s === 'in progress' || s === 'in_progress') return 'badge-orange';
+  return 'badge-muted';
 }
 
 export default function SignJobsPage() {
@@ -106,6 +110,7 @@ export default function SignJobsPage() {
           ) : filtered.length === 0 ? (
             <div className="empty-state"><div className="empty-icon">🪧</div><p>No sign jobs found</p></div>
           ) : (
+            <div className="table-responsive">
             <table>
               <thead>
                 <tr>
@@ -138,7 +143,11 @@ export default function SignJobsPage() {
                       {j.wranglerPayout ? `$${Number(j.wranglerPayout).toFixed(2)}` : '—'}
                     </td>
                     <td><span className={`badge ${statusBadge(j.status || '')}`}>{j.status || 'unknown'}</span></td>
-                    <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>{j.scheduledDate || '—'}</td>
+                    <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>
+                      {j.scheduledDateTime instanceof Timestamp
+                        ? format(j.scheduledDateTime.toDate(), 'MMM d, yyyy')
+                        : j.scheduledDate || '—'}
+                    </td>
                     <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>
                       {j.createdAt instanceof Timestamp ? format(j.createdAt.toDate(), 'MMM d, yyyy') : '—'}
                     </td>
@@ -146,6 +155,7 @@ export default function SignJobsPage() {
                 ))}
               </tbody>
             </table>
+          </div>
           )}
         </div>
       </div>

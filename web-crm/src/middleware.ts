@@ -10,7 +10,7 @@ export function middleware(request: NextRequest) {
   }
 
   const isLoginPage = pathname === '/';
-  const sessionCookie = request.cookies.get('really-admin-session');
+  const sessionCookie = request.cookies.get('__session');
 
   if (!isLoginPage && !sessionCookie) {
     return NextResponse.redirect(new URL('/', request.url));

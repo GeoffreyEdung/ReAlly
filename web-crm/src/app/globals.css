@@ -212,7 +212,15 @@ input, select, textarea { font-family: inherit; }
 .card-title { font-size: 17px; font-weight: 800; letter-spacing: -0.3px; }
 .card-actions { display: flex; gap: 10px; }
 
-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+table { 
+  width: 100%; border-collapse: separate; border-spacing: 0;
+}
 thead th {
   text-align: left;
   font-size: 12px; font-weight: 700;
@@ -225,15 +233,17 @@ thead th {
 }
 tbody tr { 
   transition: all var(--transition);
+}
+tbody tr td:first-child {
   position: relative;
 }
-tbody tr::before {
+tbody tr td:first-child::before {
   content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
   background: var(--orange); opacity: 0; transition: opacity var(--transition);
 }
 tbody tr:not(:last-child) td { border-bottom: 1px solid var(--border); }
 tbody tr:hover { background: var(--bg-elevated); transform: scale(1.002); }
-tbody tr:hover::before { opacity: 1; }
+tbody tr:hover td:first-child::before { opacity: 1; }
 td { padding: 18px 24px; font-size: 14px; vertical-align: middle; color: var(--text-secondary); }
 td strong { color: var(--text-primary); font-weight: 600; }
 
@@ -475,6 +485,5 @@ td strong { color: var(--text-primary); font-weight: 600; }
   .page-body { padding: 20px; }
   .stats-grid { grid-template-columns: 1fr; gap: 16px; }
   .card-header { padding: 16px 20px; }
-  table { display: block; overflow-x: auto; white-space: nowrap; }
   th, td { padding: 16px 20px; }
 }

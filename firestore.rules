@@ -64,6 +64,17 @@ service cloud.firestore {
              data.ownerId is string && data.ownerId.size() <= 100;
     }
 
+    // Helper: Validate ad sale schema
+    function isValidAdSale(data) {
+      return data.brokerName is string && data.brokerName.size() <= 100 &&
+             (!('email' in data) || data.email is string && data.email.size() <= 150) &&
+             data.zipCode is string && data.zipCode.size() <= 20 &&
+             data.price is number && data.price >= 0 &&
+             data.status is string && data.status.size() <= 50 &&
+             data.startDate is timestamp &&
+             data.createdAt is timestamp;
+    }
+
     // --- USER PROFILES ---
     match /users/{userId} {
       allow read: if request.auth != null;
@@ -192,6 +203,13 @@ service cloud.firestore {
         resource.data.ownerId == request.auth.uid || 
         isAdmin()
       ) && isValidAd(request.resource.data);
+    }
+
+    // --- AD SALES ---
+    match /adSales/{saleId} {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin() && isValidAdSale(request.resource.data);
+      allow delete: if isAdmin();
     }
   }
 }

@@ -7,25 +7,33 @@ import { format } from 'date-fns';
 
 interface Booking {
   id: string;
-  brokerName?: string;
+  // Firestore field is agentName (broker), not brokerName
   agentName?: string;
-  allyName?: string;
+  brokerName?: string;
+  // Firestore field is freelancerName (ally)
   freelancerName?: string;
+  allyName?: string;
   status?: string;
+  // Firestore field is servicePrice, not amount
+  servicePrice?: number;
   amount?: number;
   totalAmount?: number;
+  serviceDateTime?: Timestamp;  // stored as Timestamp, not a string
   serviceDate?: string;
   serviceAddress?: string;
+  serviceTitle?: string;
   createdAt?: Timestamp;
   packageNames?: string[];
 }
 
 function statusBadge(status: string) {
-  const map: Record<string, string> = {
-    completed: 'badge-green', confirmed: 'badge-blue',
-    pending: 'badge-yellow', cancelled: 'badge-red', inProgress: 'badge-orange',
-  };
-  return map[status] || 'badge-muted';
+  const s = (status || '').toLowerCase();
+  if (s === 'completed') return 'badge-green';
+  if (s === 'confirmed' || s === 'accepted') return 'badge-blue';
+  if (s === 'pending' || s === 'awaiting approval' || s === 'pending_acceptance' || s === 'open') return 'badge-yellow';
+  if (s === 'cancelled') return 'badge-red';
+  if (s === 'inprogress' || s === 'in progress' || s === 'in_progress') return 'badge-orange';
+  return 'badge-muted';
 }
 
 export default function BookingsPage() {
@@ -60,7 +68,7 @@ export default function BookingsPage() {
     setFiltered(result);
   }, [bookings, search, statusFilter]);
 
-  const totalRevenue = filtered.reduce((sum, b) => sum + (b.amount || b.totalAmount || 0), 0);
+  const totalRevenue = filtered.reduce((sum, b) => sum + (b.servicePrice || b.amount || b.totalAmount || 0), 0);
 
   return (
     <>
@@ -96,6 +104,7 @@ export default function BookingsPage() {
           ) : filtered.length === 0 ? (
             <div className="empty-state"><div className="empty-icon">📋</div><p>No bookings found</p></div>
           ) : (
+            <div className="table-responsive">
             <table>
               <thead>
                 <tr>
@@ -113,18 +122,24 @@ export default function BookingsPage() {
                 {filtered.map(b => (
                   <tr key={b.id}>
                     <td style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: 'monospace' }}>{b.id.slice(0, 10)}</td>
-                    <td style={{ fontWeight: 500 }}>{b.brokerName || b.agentName || '—'}</td>
-                    <td>{b.allyName || b.freelancerName || '—'}</td>
+                    <td style={{ fontWeight: 500 }}>{b.agentName || b.brokerName || '—'}</td>
+                    <td>{b.freelancerName || b.allyName || '—'}</td>
                     <td style={{ color: 'var(--text-muted)', fontSize: 12, maxWidth: 180 }}>
-                      {b.packageNames?.join(', ') || '—'}
+                      {b.serviceTitle || b.packageNames?.join(', ') || '—'}
                     </td>
                     <td style={{ color: 'var(--green)', fontWeight: 700 }}>
-                      {(b.amount || b.totalAmount) ? `$${Number(b.amount || b.totalAmount).toFixed(2)}` : '—'}
+                      {(b.servicePrice || b.amount || b.totalAmount)
+                        ? `$${Number(b.servicePrice || b.amount || b.totalAmount).toFixed(2)}`
+                        : '—'}
                     </td>
                     <td>
                       <span className={`badge ${statusBadge(b.status || '')}`}>{b.status || 'unknown'}</span>
                     </td>
-                    <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>{b.serviceDate || '—'}</td>
+                    <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>
+                      {b.serviceDateTime instanceof Timestamp
+                        ? format(b.serviceDateTime.toDate(), 'MMM d, yyyy')
+                        : b.serviceDate || '—'}
+                    </td>
                     <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>
                       {b.createdAt instanceof Timestamp ? format(b.createdAt.toDate(), 'MMM d, yyyy') : '—'}
                     </td>
@@ -132,6 +147,7 @@ export default function BookingsPage() {
                 ))}
               </tbody>
             </table>
+          </div>
           )}
         </div>
       </div>

@@ -11,6 +11,8 @@ const navItems = [
   { href: '/dashboard/bookings', icon: '📋', label: 'Bookings' },
   { href: '/dashboard/sign-jobs',icon: '🪧', label: 'Sign Jobs' },
   { href: '/dashboard/leads',    icon: '📍', label: 'Expansion Leads' },
+  { href: '/dashboard/ad-sales', icon: '📈', label: 'Ad Sales' },
+  { href: '/dashboard/settings', icon: '⚙️', label: 'Platform Settings' },
 ];
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {

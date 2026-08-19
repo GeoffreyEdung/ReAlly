@@ -105,6 +105,7 @@ export default function LeadsPage() {
               <p>No leads yet. Share the landing page to start collecting interest!</p>
             </div>
           ) : (
+            <div className="table-responsive">
             <table>
               <thead>
                 <tr>
@@ -139,6 +140,7 @@ export default function LeadsPage() {
                 ))}
               </tbody>
             </table>
+          </div>
           )}
         </div>
       </div>

@@ -10,16 +10,22 @@ interface Stats {
   pendingApprovals: number;
   totalBookings: number;
   totalSignJobs: number;
-  totalRevenue: number;
+  totalGrossRevenue: number;
+  totalNetRevenue: number;
 }
 
 interface RecentBooking {
   id: string;
+  // Bookings collection uses agentName for the broker
+  agentName?: string;
   brokerName?: string;
-  allyName?: string;
+  // Bookings collection uses freelancerName for the ally
   freelancerName?: string;
+  allyName?: string;
   status?: string;
+  servicePrice?: number;
   amount?: number;
+  totalAmount?: number;
   createdAt?: Timestamp;
 }
 
@@ -34,14 +40,14 @@ function StatCard({ label, value, sub, color = 'var(--text-primary)' }: { label:
 }
 
 function statusBadge(status: string) {
-  const map: Record<string, string> = {
-    completed: 'badge-green',
-    confirmed: 'badge-blue',
-    pending: 'badge-yellow',
-    cancelled: 'badge-red',
-    inProgress: 'badge-orange',
-  };
-  return map[status] || 'badge-muted';
+  // Map every status string the Flutter app actually writes to a badge style
+  const s = (status || '').toLowerCase();
+  if (s === 'completed') return 'badge-green';
+  if (s === 'confirmed' || s === 'accepted') return 'badge-blue';
+  if (s === 'pending' || s === 'awaiting approval' || s === 'pending_acceptance' || s === 'open') return 'badge-yellow';
+  if (s === 'cancelled') return 'badge-red';
+  if (s === 'inprogress' || s === 'in progress' || s === 'in_progress') return 'badge-orange';
+  return 'badge-muted';
 }
 
 export default function DashboardPage() {
@@ -54,20 +60,43 @@ export default function DashboardPage() {
       try {
         const [usersSnap, pendingSnap, bookingsSnap, signJobsSnap] = await Promise.all([
           getDocs(collection(db, 'users')),
-          getDocs(query(collection(db, 'users'), where('isApproved', '==', false), where('userType', 'in', ['ally', 'signWrangler']))),
+          // App stores status='pending' on ally/signWrangler accounts awaiting approval
+          getDocs(query(collection(db, 'users'), where('status', '==', 'pending'), where('userType', 'in', ['ally', 'signWrangler']))),
           getDocs(collection(db, 'bookings')),
           getDocs(collection(db, 'signJobs')),
         ]);
 
-        let revenue = 0;
-        bookingsSnap.forEach(d => { revenue += (d.data().amount || d.data().totalAmount || 0); });
+        let grossRevenue = 0;
+        let netRevenue = 0;
+
+        // Calculate Revenue from Bookings
+        bookingsSnap.forEach(d => { 
+          const data = d.data();
+          const basePrice = (data.servicePrice || data.amount || data.totalAmount || 0);
+          grossRevenue += basePrice;
+          
+          // Platform takes a cut, Ally gets payoutAmount
+          // If payoutAmount is missing, assume platform took 20% by default for historical records
+          const payout = data.payoutAmount ?? (basePrice * 0.8);
+          netRevenue += (basePrice - payout);
+        });
+
+        // Calculate Revenue from Sign Jobs
+        signJobsSnap.forEach(d => {
+          const data = d.data();
+          const charge = data.charge || 0;
+          const payout = data.wranglerPayout || 0;
+          grossRevenue += charge;
+          netRevenue += (charge - payout);
+        });
 
         setStats({
           totalUsers: usersSnap.size,
           pendingApprovals: pendingSnap.size,
           totalBookings: bookingsSnap.size,
           totalSignJobs: signJobsSnap.size,
-          totalRevenue: revenue,
+          totalGrossRevenue: grossRevenue,
+          totalNetRevenue: netRevenue,
         });
 
         const recentQ = query(collection(db, 'bookings'), orderBy('createdAt', 'desc'), limit(8));
@@ -104,7 +133,8 @@ export default function DashboardPage() {
           <StatCard label="Pending Approvals" value={String(stats?.pendingApprovals ?? 0)} sub="Allies & Wranglers awaiting review" color="var(--yellow)" />
           <StatCard label="Total Bookings" value={String(stats?.totalBookings ?? 0)} sub="All time bookings" color="var(--blue)" />
           <StatCard label="Sign Jobs" value={String(stats?.totalSignJobs ?? 0)} sub="Install & pickup jobs" color="var(--orange)" />
-          <StatCard label="Total Revenue" value={`$${(stats?.totalRevenue ?? 0).toFixed(2)}`} sub="Gross platform revenue" color="var(--green)" />
+          <StatCard label="Gross Revenue" value={`$${(stats?.totalGrossRevenue ?? 0).toFixed(2)}`} sub="Total money processed" color="var(--text-primary)" />
+          <StatCard label="Net Revenue" value={`$${(stats?.totalNetRevenue ?? 0).toFixed(2)}`} sub="ReAlly actual earnings" color="var(--green)" />
         </div>
 
         <div className="card">
@@ -117,6 +147,7 @@ export default function DashboardPage() {
               <p>No bookings yet</p>
             </div>
           ) : (
+            <div className="table-responsive">
             <table>
               <thead>
                 <tr>
@@ -132,10 +163,12 @@ export default function DashboardPage() {
                 {recentBookings.map(b => (
                   <tr key={b.id}>
                     <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>{b.id.slice(0, 8)}…</td>
-                    <td>{b.brokerName || '—'}</td>
-                    <td>{b.allyName || b.freelancerName || '—'}</td>
+                    <td>{b.agentName || b.brokerName || '—'}</td>
+                    <td>{b.freelancerName || b.allyName || '—'}</td>
                     <td style={{ color: 'var(--green)', fontWeight: 600 }}>
-                      {b.amount ? `$${Number(b.amount).toFixed(2)}` : '—'}
+                      {(b.servicePrice || b.amount || b.totalAmount)
+                        ? `$${Number(b.servicePrice || b.amount || b.totalAmount).toFixed(2)}`
+                        : '—'}
                     </td>
                     <td>
                       <span className={`badge ${statusBadge(b.status || '')}`}>
@@ -151,6 +184,7 @@ export default function DashboardPage() {
                 ))}
               </tbody>
             </table>
+          </div>
           )}
         </div>
       </div>

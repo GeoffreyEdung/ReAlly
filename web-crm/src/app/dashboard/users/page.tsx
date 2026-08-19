@@ -116,6 +116,7 @@ export default function UsersPage() {
           ) : filtered.length === 0 ? (
             <div className="empty-state"><div className="empty-icon">👤</div><p>No users found</p></div>
           ) : (
+            <div className="table-responsive">
             <table>
               <thead>
                 <tr>
@@ -184,6 +185,7 @@ export default function UsersPage() {
                 })}
               </tbody>
             </table>
+          </div>
           )}
         </div>
       </div>
