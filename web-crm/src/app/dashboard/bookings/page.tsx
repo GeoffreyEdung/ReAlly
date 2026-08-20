@@ -86,6 +86,7 @@ export default function BookingsPage() {
   }, [bookings, search, statusFilter]);
 
   const totalRevenue = filtered.reduce((sum, b) => sum + (b.servicePrice || b.amount || b.totalAmount || 0), 0);
+  const hasActions = filtered.some(b => !(b.status || '').toLowerCase().includes('completed') && !(b.status || '').toLowerCase().includes('cancel'));
 
   return (
     <>
@@ -133,7 +134,7 @@ export default function BookingsPage() {
                   <th>Status</th>
                   <th>Service Date</th>
                   <th>Created</th>
-                  <th>Actions</th>
+                  {hasActions && <th>Actions</th>}
                 </tr>
               </thead>
               <tbody>
@@ -169,17 +170,19 @@ export default function BookingsPage() {
                     <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>
                       {b.createdAt instanceof Timestamp ? format(b.createdAt.toDate(), 'MMM d, yyyy') : 'No date'}
                     </td>
-                    <td>
-                      {!(b.status || '').toLowerCase().includes('completed') && !(b.status || '').toLowerCase().includes('cancel') && (
-                        <button 
-                          className="btn btn-ghost btn-sm" 
-                          onClick={() => handleForceComplete(b.id)}
-                          style={{ color: 'var(--blue)' }}
-                        >
-                          Force Complete
-                        </button>
-                      )}
-                    </td>
+                    {hasActions && (
+                      <td>
+                        {!(b.status || '').toLowerCase().includes('completed') && !(b.status || '').toLowerCase().includes('cancel') && (
+                          <button 
+                            className="btn btn-ghost btn-sm" 
+                            onClick={() => handleForceComplete(b.id)}
+                            style={{ color: 'var(--blue)' }}
+                          >
+                            Force Complete
+                          </button>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

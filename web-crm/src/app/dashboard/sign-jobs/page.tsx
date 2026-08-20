@@ -86,6 +86,7 @@ export default function SignJobsPage() {
   }, [jobs, search, typeFilter, statusFilter]);
 
   const totalRevenue = filtered.reduce((sum, j) => sum + (j.charge || 0), 0);
+  const hasActions = filtered.some(j => !(j.status || '').toLowerCase().includes('completed') && !(j.status || '').toLowerCase().includes('cancel'));
 
   return (
     <>
@@ -139,7 +140,7 @@ export default function SignJobsPage() {
                   <th>Status</th>
                   <th>Scheduled</th>
                   <th>Created</th>
-                  <th>Actions</th>
+                  {hasActions && <th>Actions</th>}
                 </tr>
               </thead>
               <tbody>
@@ -176,17 +177,19 @@ export default function SignJobsPage() {
                     <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>
                       {j.createdAt instanceof Timestamp ? format(j.createdAt.toDate(), 'MMM d, yyyy') : 'No date'}
                     </td>
-                    <td>
-                      {!(j.status || '').toLowerCase().includes('completed') && !(j.status || '').toLowerCase().includes('cancel') && (
-                        <button 
-                          className="btn btn-ghost btn-sm" 
-                          onClick={() => handleForceComplete(j.id)}
-                          style={{ color: 'var(--blue)' }}
-                        >
-                          Force Complete
-                        </button>
-                      )}
-                    </td>
+                    {hasActions && (
+                      <td>
+                        {!(j.status || '').toLowerCase().includes('completed') && !(j.status || '').toLowerCase().includes('cancel') && (
+                          <button 
+                            className="btn btn-ghost btn-sm" 
+                            onClick={() => handleForceComplete(j.id)}
+                            style={{ color: 'var(--blue)' }}
+                          >
+                            Force Complete
+                          </button>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
