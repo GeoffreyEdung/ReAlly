@@ -173,7 +173,7 @@ export default function UsersPage() {
                         </div>
                       </td>
                       <td style={{ whiteSpace: 'nowrap' }}><span className={`badge ${roleBadge(u.userType || '')}`}>{ROLE_LABELS[u.userType || ''] || u.userType}</span></td>
-                      <td style={{ color: 'var(--text-muted)', fontSize: 13 }}>{u.email || '—'}</td>
+                      <td style={{ color: 'var(--text-muted)', fontSize: 13 }}>{u.email || 'No email'}</td>
                       <td style={{ whiteSpace: 'nowrap' }}>
                         {!needsApproval ? (
                           <span className="badge badge-blue">Auto</span>
@@ -184,7 +184,7 @@ export default function UsersPage() {
                         )}
                       </td>
                       <td style={{ color: 'var(--text-muted)', fontSize: 13, whiteSpace: 'nowrap' }}>
-                        {u.createdAt instanceof Timestamp ? format(u.createdAt.toDate(), 'MMM d, yyyy') : '—'}
+                        {u.createdAt instanceof Timestamp ? format(u.createdAt.toDate(), 'MMM d, yyyy') : 'No date'}
                       </td>
                       <td style={{ whiteSpace: 'nowrap' }}>
                         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>

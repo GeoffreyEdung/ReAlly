@@ -140,7 +140,7 @@ export default function BookingsPage() {
                 {filtered.map(b => (
                   <tr key={b.id}>
                     <td style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: 'monospace' }}>{b.id.slice(0, 10)}</td>
-                    <td style={{ fontWeight: 500 }}>{b.agentName || b.brokerName || '—'}</td>
+                    <td style={{ fontWeight: 500 }}>{b.agentName || b.brokerName || 'No name on file'}</td>
                     <td>
                       {b.freelancerName || b.allyName ? (
                         b.freelancerName || b.allyName
@@ -151,12 +151,12 @@ export default function BookingsPage() {
                       )}
                     </td>
                     <td style={{ color: 'var(--text-muted)', fontSize: 12, maxWidth: 180 }}>
-                      {b.serviceTitle || b.packageNames?.join(', ') || '—'}
+                      {b.serviceTitle || b.packageNames?.join(', ') || 'No service listed'}
                     </td>
                     <td style={{ color: 'var(--green)', fontWeight: 700 }}>
                       {(b.servicePrice || b.amount || b.totalAmount)
                         ? `$${Number(b.servicePrice || b.amount || b.totalAmount).toFixed(2)}`
-                        : '—'}
+                        : 'Not set'}
                     </td>
                     <td>
                       <span className={`badge ${statusBadge(b.status || '')}`}>{b.status || 'unknown'}</span>
@@ -164,10 +164,10 @@ export default function BookingsPage() {
                     <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>
                       {b.serviceDateTime instanceof Timestamp
                         ? format(b.serviceDateTime.toDate(), 'MMM d, yyyy')
-                        : b.serviceDate || '—'}
+                        : b.serviceDate || 'Not scheduled'}
                     </td>
                     <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>
-                      {b.createdAt instanceof Timestamp ? format(b.createdAt.toDate(), 'MMM d, yyyy') : '—'}
+                      {b.createdAt instanceof Timestamp ? format(b.createdAt.toDate(), 'MMM d, yyyy') : 'No date'}
                     </td>
                     <td>
                       {!(b.status || '').toLowerCase().includes('completed') && !(b.status || '').toLowerCase().includes('cancel') && (

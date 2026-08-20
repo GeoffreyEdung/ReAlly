@@ -115,8 +115,7 @@ export default function SettingsPage() {
             </div>
             <div style={{ padding: '24px' }}>
               <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 24, lineHeight: 1.5 }}>
-                Adjust the global platform fee percentage taken from Ally service payouts. 
-                Enter as a decimal (e.g., 0.10 for 10%). Note: Per-user custom fees can be set directly on individual Ally profiles via the mobile app admin tools.
+                Set the global platform fee taken from Ally service payouts. Enter as a decimal so 0.10 means 10%. If you need to give a specific Ally a different rate just go to User Management and hit Manage on their profile.
               </p>
               
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
@@ -167,7 +166,7 @@ export default function SettingsPage() {
             </div>
             <div style={{ padding: '24px' }}>
               <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 24, lineHeight: 1.5 }}>
-                Control whether new users are allowed to join the platform automatically. If disabled, users may still register but will be placed in a queue awaiting manual approval from the User Management tab.
+                Turn this on or off to control whether new users can join on their own. If you turn it off they can still sign up but they wont get in until you manually approve them from the User Management tab.
               </p>
               
               <label style={{ display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer', padding: '16px', background: 'var(--bg-elevated)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-bright)' }}>
@@ -181,8 +180,8 @@ export default function SettingsPage() {
                   <div style={{ fontWeight: 600, fontSize: 15 }}>Allow New Signups</div>
                   <div style={{ color: 'var(--text-muted)', fontSize: 13, marginTop: 4 }}>
                     {platform.allowNewSignups 
-                      ? 'New signups are permitted and will follow standard routing.' 
-                      : 'New signups are disabled. Users will be placed in a pending queue.'}
+                      ? 'New signups are open and users will go through the normal flow.' 
+                      : 'New signups are turned off. Anyone trying to join will sit in a pending queue until you let them through.'}
                   </div>
                 </div>
               </label>
@@ -195,7 +194,7 @@ export default function SettingsPage() {
             </div>
             <div style={{ padding: '24px' }}>
               <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 24, lineHeight: 1.5 }}>
-                Enforce a maximum ratio of freelancers to active brokers. If enabled, the system will warn you when trying to accept new applications that exceed the allowed ratio.
+                If you turn this on the system will stop you from accepting more Allies or Wranglers than your broker count allows. Good way to keep things balanced as you grow.
               </p>
               
               <label style={{ display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer', padding: '16px', background: 'var(--bg-elevated)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-bright)', marginBottom: 24 }}>
@@ -209,8 +208,8 @@ export default function SettingsPage() {
                   <div style={{ fontWeight: 600, fontSize: 15 }}>Enforce Hiring Ratios</div>
                   <div style={{ color: 'var(--text-muted)', fontSize: 13, marginTop: 4 }}>
                     {platform.enforceHireRatios 
-                      ? 'Ratio enforcement is active. You will be warned if limits are exceeded.' 
-                      : 'Ratio enforcement is disabled. You can hire unlimited freelancers.'}
+                      ? 'Ratio enforcement is on. You will get a warning before going over the limit.' 
+                      : 'Ratios are off right now. You can hire as many freelancers as you want.'}
                   </div>
                 </div>
               </label>

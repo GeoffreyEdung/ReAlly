@@ -151,7 +151,7 @@ export default function SignJobsPage() {
                         {j.isInstall ? 'Install' : 'Pickup'}
                       </span>
                     </td>
-                    <td style={{ fontWeight: 500 }}>{j.brokerName || j.agentName || '—'}</td>
+                    <td style={{ fontWeight: 500 }}>{j.brokerName || j.agentName || 'No name on file'}</td>
                     <td>
                       {j.wranglerName || j.freelancerName ? (
                         j.wranglerName || j.freelancerName
@@ -165,16 +165,16 @@ export default function SignJobsPage() {
                       {j.isInstall && j.charge ? `$${Number(j.charge).toFixed(2)}` : <span style={{ color: 'var(--green)' }}>FREE</span>}
                     </td>
                     <td style={{ color: 'var(--green)', fontWeight: 600 }}>
-                      {j.wranglerPayout ? `$${Number(j.wranglerPayout).toFixed(2)}` : '—'}
+                      {j.wranglerPayout ? `$${Number(j.wranglerPayout).toFixed(2)}` : 'Not set'}
                     </td>
                     <td><span className={`badge ${statusBadge(j.status || '')}`}>{j.status || 'unknown'}</span></td>
                     <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>
                       {j.scheduledDateTime instanceof Timestamp
                         ? format(j.scheduledDateTime.toDate(), 'MMM d, yyyy')
-                        : j.scheduledDate || '—'}
+                        : j.scheduledDate || 'Not scheduled'}
                     </td>
                     <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>
-                      {j.createdAt instanceof Timestamp ? format(j.createdAt.toDate(), 'MMM d, yyyy') : '—'}
+                      {j.createdAt instanceof Timestamp ? format(j.createdAt.toDate(), 'MMM d, yyyy') : 'No date'}
                     </td>
                     <td>
                       {!(j.status || '').toLowerCase().includes('completed') && !(j.status || '').toLowerCase().includes('cancel') && (

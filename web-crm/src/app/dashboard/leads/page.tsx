@@ -120,10 +120,10 @@ export default function LeadsPage() {
               <tbody>
                 {filtered.map(l => (
                   <tr key={l.id}>
-                    <td style={{ fontWeight: 600 }}>{l.name || '—'}</td>
-                    <td style={{ color: 'var(--text-muted)', fontSize: 13 }}>{l.email || '—'}</td>
-                    <td style={{ color: 'var(--text-muted)', fontSize: 13 }}>{l.phone || '—'}</td>
-                    <td style={{ fontSize: 13 }}>{l.zip || '—'}</td>
+                    <td style={{ fontWeight: 600 }}>{l.name || 'No name'}</td>
+                    <td style={{ color: 'var(--text-muted)', fontSize: 13 }}>{l.email || 'No email'}</td>
+                    <td style={{ color: 'var(--text-muted)', fontSize: 13 }}>{l.phone || 'No phone'}</td>
+                    <td style={{ fontSize: 13 }}>{l.zip || 'No ZIP'}</td>
                     <td>
                       <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                         {(l.roles || []).map(r => (
@@ -134,7 +134,7 @@ export default function LeadsPage() {
                       </div>
                     </td>
                     <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>
-                      {l.createdAt instanceof Timestamp ? format(l.createdAt.toDate(), 'MMM d, yyyy') : '—'}
+                      {l.createdAt instanceof Timestamp ? format(l.createdAt.toDate(), 'MMM d, yyyy') : 'No date'}
                     </td>
                   </tr>
                 ))}

@@ -129,12 +129,12 @@ export default function DashboardPage() {
       </div>
       <div className="page-body">
         <div className="stats-grid">
-          <StatCard label="Total Users" value={String(stats?.totalUsers ?? 0)} sub="All registered accounts" />
-          <StatCard label="Pending Approvals" value={String(stats?.pendingApprovals ?? 0)} sub="Allies & Wranglers awaiting review" color="var(--yellow)" />
-          <StatCard label="Total Bookings" value={String(stats?.totalBookings ?? 0)} sub="All time bookings" color="var(--blue)" />
-          <StatCard label="Sign Jobs" value={String(stats?.totalSignJobs ?? 0)} sub="Install & pickup jobs" color="var(--orange)" />
-          <StatCard label="Gross Revenue" value={`$${(stats?.totalGrossRevenue ?? 0).toFixed(2)}`} sub="Total money processed" color="var(--text-primary)" />
-          <StatCard label="Net Revenue" value={`$${(stats?.totalNetRevenue ?? 0).toFixed(2)}`} sub="ReAlly actual earnings" color="var(--green)" />
+          <StatCard label="Total Users" value={String(stats?.totalUsers ?? 0)} sub="Everyone registered on ReAlly" />
+          <StatCard label="Pending Approvals" value={String(stats?.pendingApprovals ?? 0)} sub="Allies and Wranglers waiting on you" color="var(--yellow)" />
+          <StatCard label="Total Bookings" value={String(stats?.totalBookings ?? 0)} sub="All bookings ever placed" color="var(--blue)" />
+          <StatCard label="Sign Jobs" value={String(stats?.totalSignJobs ?? 0)} sub="Install and pickup jobs" color="var(--orange)" />
+          <StatCard label="Gross Revenue" value={`$${(stats?.totalGrossRevenue ?? 0).toFixed(2)}`} sub="Total money that came through" color="var(--text-primary)" />
+          <StatCard label="Net Revenue" value={`$${(stats?.totalNetRevenue ?? 0).toFixed(2)}`} sub="What ReAlly actually keeps" color="var(--green)" />
         </div>
 
         <div className="card">
@@ -163,7 +163,7 @@ export default function DashboardPage() {
                 {recentBookings.map(b => (
                   <tr key={b.id}>
                     <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>{b.id.slice(0, 8)}…</td>
-                    <td>{b.agentName || b.brokerName || '—'}</td>
+                    <td>{b.agentName || b.brokerName || 'No name on file'}</td>
                     <td>
                       {b.freelancerName || b.allyName ? (
                         b.freelancerName || b.allyName
@@ -176,7 +176,7 @@ export default function DashboardPage() {
                     <td style={{ color: 'var(--green)', fontWeight: 600 }}>
                       {(b.servicePrice || b.amount || b.totalAmount)
                         ? `$${Number(b.servicePrice || b.amount || b.totalAmount).toFixed(2)}`
-                        : '—'}
+                        : 'Not set'}
                     </td>
                     <td>
                       <span className={`badge ${statusBadge(b.status || '')}`}>
@@ -186,7 +186,7 @@ export default function DashboardPage() {
                     <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>
                       {b.createdAt instanceof Timestamp
                         ? format(b.createdAt.toDate(), 'MMM d, yyyy')
-                        : '—'}
+                        : 'No date'}
                     </td>
                   </tr>
                 ))}

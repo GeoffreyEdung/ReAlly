@@ -155,16 +155,16 @@ export default function AdSalesPage() {
               <tbody>
                 {filtered.map(s => (
                   <tr key={s.id}>
-                    <td style={{ fontWeight: 600 }}>{s.brokerName || '—'}</td>
-                    <td style={{ color: 'var(--text-muted)', fontSize: 13 }}>{s.email || '—'}</td>
-                    <td style={{ fontWeight: 700, color: 'var(--blue)' }}>{s.zipCode || '—'}</td>
-                    <td style={{ color: 'var(--green)', fontWeight: 600 }}>{s.price ? `$${s.price.toFixed(2)}` : '—'}</td>
+                    <td style={{ fontWeight: 600 }}>{s.brokerName || 'No name'}</td>
+                    <td style={{ color: 'var(--text-muted)', fontSize: 13 }}>{s.email || 'No email'}</td>
+                    <td style={{ fontWeight: 700, color: 'var(--blue)' }}>{s.zipCode || 'No ZIP'}</td>
+                    <td style={{ color: 'var(--green)', fontWeight: 600 }}>{s.price ? `$${s.price.toFixed(2)}` : 'Not set'}</td>
                     <td><span className={`badge ${statusBadge(s.status || '')}`}>{s.status || 'Unknown'}</span></td>
                     <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>
-                      {s.startDate instanceof Timestamp ? format(s.startDate.toDate(), 'MMM d, yyyy') : '—'}
+                      {s.startDate instanceof Timestamp ? format(s.startDate.toDate(), 'MMM d, yyyy') : 'Not started'}
                     </td>
                     <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>
-                      {s.endDate instanceof Timestamp ? format(s.endDate.toDate(), 'MMM d, yyyy') : '—'}
+                      {s.endDate instanceof Timestamp ? format(s.endDate.toDate(), 'MMM d, yyyy') : 'Open ended'}
                     </td>
                   </tr>
                 ))}

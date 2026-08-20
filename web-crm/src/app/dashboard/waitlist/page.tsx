@@ -235,7 +235,7 @@ export default function WaitlistPage() {
                         </span>
                       </td>
                       <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>
-                        {e.requestedAt instanceof Timestamp ? format(e.requestedAt.toDate(), 'MMM d, yyyy') : '—'}
+                        {e.requestedAt instanceof Timestamp ? format(e.requestedAt.toDate(), 'MMM d, yyyy') : 'No date'}
                       </td>
                       <td>
                         <select 
