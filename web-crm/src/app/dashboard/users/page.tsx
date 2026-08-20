@@ -221,21 +221,72 @@ export default function UsersPage() {
       </div>
 
       {selectedUser && (
-        <div className="modal-overlay">
-          <div className="modal-content" style={{ maxWidth: 500 }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(5,6,8,0.8)', backdropFilter: 'blur(4px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          <div className="card" style={{ width: '100%', maxWidth: 500, padding: 32, position: 'relative', maxHeight: '90vh', overflowY: 'auto' }}>
+            <button 
+              onClick={() => setSelectedUser(null)}
+              style={{ position: 'absolute', top: 20, right: 24, fontSize: 18, color: 'var(--text-muted)' }}
+            >✕</button>
             <h3 style={{ marginTop: 0, marginBottom: 16 }}>Manage User</h3>
             
-            <div style={{ marginBottom: 20, padding: 12, background: 'var(--bg-elevated)', borderRadius: 8 }}>
-              <div style={{ fontWeight: 600, marginBottom: 8 }}>{selectedUser.fullName || selectedUser.firstName + ' ' + selectedUser.lastName}</div>
+            <div style={{ marginBottom: 20, padding: 16, background: 'var(--bg-elevated)', borderRadius: 8, border: '1px solid var(--border-bright)' }}>
+              <div style={{ fontWeight: 700, marginBottom: 8, fontSize: 16, color: 'var(--text-primary)' }}>{selectedUser.fullName || selectedUser.firstName + ' ' + selectedUser.lastName}</div>
               <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 4 }}>Email: {selectedUser.email || 'N/A'}</div>
               <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 4 }}>Phone: {selectedUser.phone || 'N/A'}</div>
               <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>Role: {ROLE_LABELS[selectedUser.userType || ''] || selectedUser.userType}</div>
             </div>
 
+            {/* Profile Documents Section */}
+            {(selectedUser.userType === 'ally' || selectedUser.userType === 'signWrangler') && (
+              <div style={{ marginBottom: 24 }}>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 12, textTransform: 'uppercase' }}>Profile Documents</label>
+                
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  {/* Driver's License */}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', background: 'var(--bg-hover)', borderRadius: 8 }}>
+                    <div style={{ fontSize: 14, fontWeight: 500 }}>Driver's License</div>
+                    {(selectedUser.driversLicenseURL || selectedUser.driversLicense) ? (
+                      <a href={selectedUser.driversLicenseURL || selectedUser.driversLicense} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm" style={{ color: 'var(--blue)' }}>View Document</a>
+                    ) : (
+                      <span className="badge badge-muted">Not Uploaded</span>
+                    )}
+                  </div>
+                  
+                  {/* Insurance (Wrangler) */}
+                  {selectedUser.userType === 'signWrangler' && (
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', background: 'var(--bg-hover)', borderRadius: 8 }}>
+                      <div style={{ fontSize: 14, fontWeight: 500 }}>Liability Insurance</div>
+                      {selectedUser.insuranceURL ? (
+                        <a href={selectedUser.insuranceURL} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm" style={{ color: 'var(--blue)' }}>View Document</a>
+                      ) : (
+                        <span className="badge badge-muted">Not Uploaded</span>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Portfolio (Ally) */}
+                  {selectedUser.userType === 'ally' && (
+                    <div style={{ padding: '12px 16px', background: 'var(--bg-hover)', borderRadius: 8 }}>
+                      <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 8 }}>Portfolio Images</div>
+                      {(selectedUser.portfolio && Array.isArray(selectedUser.portfolio) && selectedUser.portfolio.length > 0) ? (
+                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                          {selectedUser.portfolio.map((imgUrl: string, idx: number) => (
+                            <a key={idx} href={imgUrl} target="_blank" rel="noreferrer" style={{ width: 60, height: 60, borderRadius: 6, overflow: 'hidden', border: '1px solid var(--border-bright)' }}>
+                              <img src={imgUrl} alt={`Portfolio ${idx}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                            </a>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="badge badge-muted">No Portfolio Uploaded</span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
             <div style={{ marginBottom: 24 }}>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 8, textTransform: 'uppercase' }}>
-                Custom Split Percentage (%)
-              </label>
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 8, textTransform: 'uppercase' }}>Custom Split Percentage (%)</label>
               <input 
                 type="number"
                 placeholder="e.g. 15 for 15%"

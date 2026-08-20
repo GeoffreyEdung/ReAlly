@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, query, orderBy, Timestamp } from 'firebase/firestore';
+import { collection, getDocs, query, orderBy, Timestamp, doc, updateDoc } from 'firebase/firestore';
 import { format } from 'date-fns';
 
 interface Booking {
@@ -45,14 +45,31 @@ export default function BookingsPage() {
 
   useEffect(() => {
     async function load() {
-      const snap = await getDocs(query(collection(db, 'bookings'), orderBy('createdAt', 'desc')));
-      const data = snap.docs.map(d => ({ id: d.id, ...d.data() } as Booking));
-      setBookings(data);
-      setFiltered(data);
-      setLoading(false);
+      try {
+        const snap = await getDocs(query(collection(db, 'bookings'), orderBy('createdAt', 'desc')));
+        const data = snap.docs.map(d => ({ id: d.id, ...d.data() } as Booking));
+        setBookings(data);
+        setFiltered(data);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
     }
     load();
   }, []);
+
+  const handleForceComplete = async (bookingId: string) => {
+    if (!confirm("Are you sure you want to force complete this booking?")) return;
+    try {
+      await updateDoc(doc(db, 'bookings', bookingId), { status: 'Completed' });
+      // Update local state
+      setBookings(prev => prev.map(b => b.id === bookingId ? { ...b, status: 'Completed' } : b));
+    } catch (err) {
+      console.error(err);
+      alert("Failed to force complete booking.");
+    }
+  };
 
   useEffect(() => {
     let result = bookings;
@@ -116,6 +133,7 @@ export default function BookingsPage() {
                   <th>Status</th>
                   <th>Service Date</th>
                   <th>Created</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -150,6 +168,17 @@ export default function BookingsPage() {
                     </td>
                     <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>
                       {b.createdAt instanceof Timestamp ? format(b.createdAt.toDate(), 'MMM d, yyyy') : '—'}
+                    </td>
+                    <td>
+                      {!(b.status || '').toLowerCase().includes('completed') && !(b.status || '').toLowerCase().includes('cancel') && (
+                        <button 
+                          className="btn btn-ghost btn-sm" 
+                          onClick={() => handleForceComplete(b.id)}
+                          style={{ color: 'var(--blue)' }}
+                        >
+                          Force Complete
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
