@@ -20,6 +20,10 @@ interface AppUser {
   customFeePercentage?: number | null;
   phone?: string;
   serviceAddress?: string;
+  driversLicense?: string;
+  driversLicenseURL?: string;
+  insuranceURL?: string;
+  portfolio?: string[];
 }
 
 const ROLE_LABELS: Record<string, string> = {
