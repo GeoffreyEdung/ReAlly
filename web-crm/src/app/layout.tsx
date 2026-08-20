@@ -6,8 +6,8 @@ export const metadata: Metadata = {
   title: 'ReAlly CRM — Admin Dashboard',
   description: 'Internal admin dashboard for managing the ReAlly platform.',
   icons: {
-    icon: '/favicon.png',
-    apple: '/favicon.png',
+    icon: '/really-icon.png',
+    apple: '/really-icon.png',
   },
 };
 
