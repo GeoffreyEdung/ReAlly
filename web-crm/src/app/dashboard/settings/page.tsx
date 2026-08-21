@@ -217,7 +217,7 @@ export default function SettingsPage() {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
                 <div>
                   <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 1 }}>
-                    Wrangler to Broker Ratio (e.g. 7)
+                    Broker to Wrangler Ratio (e.g. 7)
                   </label>
                   <input 
                     type="number" 
@@ -229,13 +229,13 @@ export default function SettingsPage() {
                     disabled={!platform.enforceHireRatios}
                   />
                   <div style={{ marginTop: 8, fontSize: 12, color: 'var(--green)' }}>
-                    {platform.wranglerRatio}:1 (Wranglers per Broker)
+                    {platform.wranglerRatio}:1 (Brokers per Wrangler)
                   </div>
                 </div>
                 
                 <div>
                   <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 1 }}>
-                    Ally to Broker Ratio (e.g. 5)
+                    Broker to Ally Ratio (e.g. 5)
                   </label>
                   <input 
                     type="number" 
@@ -247,7 +247,7 @@ export default function SettingsPage() {
                     disabled={!platform.enforceHireRatios}
                   />
                   <div style={{ marginTop: 8, fontSize: 12, color: 'var(--orange)' }}>
-                    {platform.allyRatio}:1 (Allies per Broker)
+                    {platform.allyRatio}:1 (Brokers per Ally)
                   </div>
                 </div>
               </div>

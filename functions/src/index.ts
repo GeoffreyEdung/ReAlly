@@ -240,7 +240,7 @@ export const submitLead = publicCallable(SubmitLeadSchema, async (data, context)
 
 const UpdateWaitlistStatusSchema = z.object({
   waitlistId: z.string(),
-  status: z.enum(["accepted", "declined", "pending", "hired"]),
+  status: z.enum(["accepted", "declined", "pending", "hired", "in_review"]),
 }).strict();
 
 export const updateWaitlistStatus = securedCallable(UpdateWaitlistStatusSchema, async (data, context) => {
@@ -249,9 +249,16 @@ export const updateWaitlistStatus = securedCallable(UpdateWaitlistStatusSchema, 
     throw new functions.https.HttpsError("permission-denied", "Access denied.");
   }
 
-  const waitlistRef = admin.firestore().collection("waitlist").doc(data.waitlistId);
-  const doc = await waitlistRef.get();
-  if (!doc.exists) throw new functions.https.HttpsError("not-found", "Waitlist entry not found");
+  let docRef = admin.firestore().collection("waitlist").doc(data.waitlistId);
+  let doc = await docRef.get();
+  let isLead = false;
+
+  if (!doc.exists) {
+    docRef = admin.firestore().collection("leads").doc(data.waitlistId);
+    doc = await docRef.get();
+    isLead = true;
+    if (!doc.exists) throw new functions.https.HttpsError("not-found", "Waitlist/Lead entry not found");
+  }
 
   const updates: any = { status: data.status, updatedAt: admin.firestore.FieldValue.serverTimestamp() };
 
@@ -263,7 +270,7 @@ export const updateWaitlistStatus = securedCallable(UpdateWaitlistStatusSchema, 
     // Store invite code in a separate collection for easy validation
     await admin.firestore().collection("inviteCodes").doc(inviteCode).set({
       email: doc.data()?.email,
-      role: doc.data()?.userType,
+      role: isLead ? (doc.data()?.roles?.[0] || 'ally') : doc.data()?.userType,
       expiresAt: admin.firestore.Timestamp.fromDate(expiresAt),
       used: false,
       waitlistId: data.waitlistId,
@@ -274,7 +281,7 @@ export const updateWaitlistStatus = securedCallable(UpdateWaitlistStatusSchema, 
     updates.inviteExpiresAt = admin.firestore.Timestamp.fromDate(expiresAt);
   }
 
-  await waitlistRef.update(updates);
+  await docRef.update(updates);
   return { success: true };
 });
 

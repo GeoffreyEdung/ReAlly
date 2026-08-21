@@ -109,6 +109,7 @@ class StripePaymentService {
           setupIntentClientSecret: data['setupIntent'],
           customerEphemeralKeySecret: data['ephemeralKey'],
           customerId: data['customer'],
+          returnURL: 'flutterstripe://redirect',
           appearance: const PaymentSheetAppearance(
             colors: PaymentSheetAppearanceColors(
               primary: Color(0xFFE8762C),

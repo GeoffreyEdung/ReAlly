@@ -25,6 +25,7 @@ const ROLE_LABELS: Record<string, string> = {
 
 const STATUS_LABELS: Record<string, string> = {
   pending: 'Needs Reviewed',
+  in_review: 'In Review',
   accepted: 'Accepted & In Queue',
   hired: 'Hired',
   declined: 'Rejected'
@@ -45,11 +46,37 @@ export default function WaitlistPage() {
 
   const loadData = useCallback(async () => {
     try {
-      // 1. Load Waitlist
-      const snap = await getDocs(query(collection(db, 'waitlist'), orderBy('requestedAt', 'desc')));
-      const data = snap.docs.map(d => ({ id: d.id, ...d.data() } as WaitlistEntry));
-      setEntries(data);
-      setFiltered(data);
+      // 1. Load Waitlist & Leads
+      const [waitlistSnap, leadsSnap] = await Promise.all([
+        getDocs(query(collection(db, 'waitlist'), orderBy('requestedAt', 'desc'))),
+        getDocs(query(collection(db, 'leads'), orderBy('createdAt', 'desc')))
+      ]);
+      const waitlistData = waitlistSnap.docs.map(d => ({ id: d.id, ...d.data() } as WaitlistEntry));
+      
+      const leadsData = leadsSnap.docs
+        .map(d => {
+          const l = d.data();
+          return {
+            id: d.id,
+            fullName: l.name,
+            email: l.email,
+            phone: l.phone,
+            address: l.zip,
+            userType: (l.roles || []).includes('ally') ? 'ally' : (l.roles || []).includes('signWrangler') ? 'signWrangler' : null,
+            status: l.status || 'pending',
+            requestedAt: l.createdAt
+          } as WaitlistEntry;
+        })
+        .filter(e => e.userType !== null);
+      
+      const combined = [...waitlistData, ...leadsData].sort((a, b) => {
+        const tA = (a.requestedAt as any)?.toMillis?.() || 0;
+        const tB = (b.requestedAt as any)?.toMillis?.() || 0;
+        return tB - tA;
+      });
+
+      setEntries(combined);
+      setFiltered(combined);
       
       // 2. Load Active Users for Ratios
       const usersSnap = await getDocs(collection(db, 'users'));
@@ -90,7 +117,8 @@ export default function WaitlistPage() {
       const q = search.toLowerCase();
       result = result.filter(e =>
         e.fullName?.toLowerCase().includes(q) ||
-        e.email?.toLowerCase().includes(q)
+        e.email?.toLowerCase().includes(q) ||
+        e.address?.toLowerCase().includes(q)
       );
     }
     setFiltered(result);
@@ -100,15 +128,15 @@ export default function WaitlistPage() {
     if (newStatus === 'accepted' && ratios.enforce) {
       // Check limits
       if (role === 'ally') {
-        const limit = activeBrokers * ratios.ally;
+        const limit = Math.floor(activeBrokers / ratios.ally);
         if (activeAllies >= limit) {
-          alert(`Hiring Ratio Exceeded!\nYou currently have ${activeAllies} Allies and ${activeBrokers} Brokers.\nThe limit is ${ratios.ally}:1 (${limit} max).`);
+          alert(`Hiring Ratio Exceeded!\nYou currently have ${activeAllies} Allies and ${activeBrokers} Brokers.\nThe limit requires ${ratios.ally} Brokers per Ally (Max allowed: ${limit}).`);
           return;
         }
       } else if (role === 'signWrangler') {
-        const limit = activeBrokers * ratios.wrangler;
+        const limit = Math.floor(activeBrokers / ratios.wrangler);
         if (activeWranglers >= limit) {
-          alert(`Hiring Ratio Exceeded!\nYou currently have ${activeWranglers} Wranglers and ${activeBrokers} Brokers.\nThe limit is ${ratios.wrangler}:1 (${limit} max).`);
+          alert(`Hiring Ratio Exceeded!\nYou currently have ${activeWranglers} Wranglers and ${activeBrokers} Brokers.\nThe limit requires ${ratios.wrangler} Brokers per Wrangler (Max allowed: ${limit}).`);
           return;
         }
       }
@@ -148,14 +176,14 @@ export default function WaitlistPage() {
               <div className="stat-value">{activeBrokers}</div>
             </div>
             <div className="stat-card">
-              <div className="stat-label">Allies (Limit: {activeBrokers * ratios.ally})</div>
-              <div className="stat-value" style={{ color: activeAllies >= (activeBrokers * ratios.ally) ? 'var(--red)' : 'var(--orange)' }}>
+              <div className="stat-label">Allies (Limit: {Math.floor(activeBrokers / ratios.ally)})</div>
+              <div className="stat-value" style={{ color: activeAllies >= Math.floor(activeBrokers / ratios.ally) ? 'var(--red)' : 'var(--orange)' }}>
                 {activeAllies}
               </div>
             </div>
             <div className="stat-card">
-              <div className="stat-label">Wranglers (Limit: {activeBrokers * ratios.wrangler})</div>
-              <div className="stat-value" style={{ color: activeWranglers >= (activeBrokers * ratios.wrangler) ? 'var(--red)' : 'var(--green)' }}>
+              <div className="stat-label">Wranglers (Limit: {Math.floor(activeBrokers / ratios.wrangler)})</div>
+              <div className="stat-value" style={{ color: activeWranglers >= Math.floor(activeBrokers / ratios.wrangler) ? 'var(--red)' : 'var(--green)' }}>
                 {activeWranglers}
               </div>
             </div>
@@ -166,7 +194,7 @@ export default function WaitlistPage() {
           <div className="search-box">
             <span style={{ color: 'var(--text-muted)' }}>🔍</span>
             <input
-              placeholder="Search by name or email…"
+              placeholder="Search by name, email, or location…"
               value={search}
               onChange={e => setSearch(e.target.value)}
             />
@@ -174,6 +202,7 @@ export default function WaitlistPage() {
           <select className="filter-select" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
             <option value="all">All Statuses</option>
             <option value="pending">Needs Reviewed</option>
+            <option value="in_review">In Review</option>
             <option value="accepted">Accepted & In Queue</option>
             <option value="hired">Hired</option>
             <option value="declined">Rejected</option>
@@ -228,6 +257,7 @@ export default function WaitlistPage() {
                       <td>
                         <span className={`badge ${
                           e.status === 'pending' ? 'badge-yellow' : 
+                          e.status === 'in_review' ? 'badge-orange' : 
                           e.status === 'accepted' ? 'badge-blue' : 
                           e.status === 'hired' ? 'badge-green' : 'badge-red'
                         }`}>
@@ -246,6 +276,7 @@ export default function WaitlistPage() {
                           onChange={(ev) => updateStatus(e.id, e.userType || '', ev.target.value)}
                         >
                           <option value="pending">Needs Reviewed</option>
+                          <option value="in_review">In Review</option>
                           <option value="accepted">Accepted & In Queue</option>
                           <option value="hired">Hired</option>
                           <option value="declined">Rejected</option>

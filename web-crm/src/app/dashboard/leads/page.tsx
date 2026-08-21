@@ -37,10 +37,35 @@ export default function LeadsPage() {
 
   useEffect(() => {
     async function load() {
-      const snap = await getDocs(query(collection(db, 'leads'), orderBy('createdAt', 'desc')));
-      const data = snap.docs.map(d => ({ id: d.id, ...d.data() } as Lead));
-      setLeads(data);
-      setFiltered(data);
+      const [leadsSnap, waitlistSnap] = await Promise.all([
+        getDocs(query(collection(db, 'leads'), orderBy('createdAt', 'desc'))),
+        getDocs(query(collection(db, 'waitlist'), orderBy('requestedAt', 'desc')))
+      ]);
+
+      const leadsData = leadsSnap.docs.map(d => ({ id: d.id, ...d.data(), source: 'Website Form' } as Lead));
+      
+      const waitlistData = waitlistSnap.docs.map(d => {
+        const w = d.data();
+        return {
+          id: d.id,
+          name: w.fullName,
+          email: w.email,
+          phone: w.phone,
+          zip: w.address,
+          roles: w.userType ? [w.userType] : [],
+          source: 'Mobile App',
+          createdAt: w.requestedAt
+        } as Lead;
+      });
+
+      const combined = [...leadsData, ...waitlistData].sort((a, b) => {
+        const tA = (a.createdAt as any)?.toMillis?.() || 0;
+        const tB = (b.createdAt as any)?.toMillis?.() || 0;
+        return tB - tA;
+      });
+
+      setLeads(combined);
+      setFiltered(combined);
       setLoading(false);
     }
     load();
