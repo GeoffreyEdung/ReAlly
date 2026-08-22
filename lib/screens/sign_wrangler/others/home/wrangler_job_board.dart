@@ -113,7 +113,7 @@ class _WranglerJobBoardScreenState extends State<WranglerJobBoardScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Check back soon — new jobs appear here\nas brokers post them.',
+                    'Check back soon, new jobs appear here\nas brokers post them.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 13, color: Colors.grey.shade400),
                   ),
