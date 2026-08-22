@@ -321,16 +321,53 @@ export const onUserCreated = functions.firestore
     const role = data?.userType;
     if (!role) return;
 
+    // 1. Update platform stats
     const statsRef = admin.firestore().collection("system").doc("stats");
     const increment = admin.firestore.FieldValue.increment(1);
-
     const update: any = {};
     if (role === "broker") update.brokerCount = increment;
     if (role === "ally") update.allyCount = increment;
     if (role === "signWrangler") update.wranglerCount = increment;
-
     if (Object.keys(update).length > 0) {
       await statsRef.set(update, { merge: true });
+    }
+
+    // 2. Auto-approve if the user was already accepted on the waitlist or leads.
+    //    This closes the loop: Admin accepts in CRM → user downloads app → user is
+    //    automatically granted access without a second manual approval step.
+    if ((role === "ally" || role === "signWrangler") && data?.email) {
+      const emailLower = data.email.toLowerCase();
+
+      // Check waitlist first
+      const waitlistSnap = await admin.firestore()
+        .collection("waitlist")
+        .where("email", "==", emailLower)
+        .where("status", "==", "accepted")
+        .limit(1)
+        .get();
+
+      if (!waitlistSnap.empty) {
+        const waitlistDoc = waitlistSnap.docs[0];
+        await snapshot.ref.update({ isApproved: true });
+        await waitlistDoc.ref.update({ status: "hired", hiredAt: admin.firestore.FieldValue.serverTimestamp() });
+        console.log(`Auto-approved user ${snapshot.id} via waitlist match.`);
+        return;
+      }
+
+      // Check leads collection as fallback
+      const leadsSnap = await admin.firestore()
+        .collection("leads")
+        .where("email", "==", emailLower)
+        .where("status", "==", "accepted")
+        .limit(1)
+        .get();
+
+      if (!leadsSnap.empty) {
+        const leadDoc = leadsSnap.docs[0];
+        await snapshot.ref.update({ isApproved: true });
+        await leadDoc.ref.update({ status: "hired", hiredAt: admin.firestore.FieldValue.serverTimestamp() });
+        console.log(`Auto-approved user ${snapshot.id} via leads match.`);
+      }
     }
   });
 

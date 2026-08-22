@@ -124,7 +124,16 @@ export default function WaitlistPage() {
     setFiltered(result);
   }, [entries, search, statusFilter]);
 
-  const updateStatus = async (id: string, role: string, newStatus: string) => {
+  const triggerAcceptedEmail = (email: string, name: string, role: string) => {
+    const roleLabel = role === 'ally' ? 'Ally' : 'Sign Wrangler';
+    const subject = encodeURIComponent(`You're In! Welcome to ReAlly as a ${roleLabel}`);
+    const body = encodeURIComponent(
+      `Hi ${name || 'there'},\n\nGreat news — your application to join ReAlly as a ${roleLabel} has been approved!\n\nYou can now download the app and set up your account using the links below:\n\n• App Store (iPhone): https://apps.apple.com/app/really\n• Google Play (Android): https://play.google.com/store/apps/details?id=com.really\n\nOnce you are inside the app, complete your profile setup and you will have immediate access to the platform.\n\nIf you have any questions, feel free to reach out.\n\nWelcome to the team!\nThe ReAlly Team`
+    );
+    window.open(`mailto:${email}?subject=${subject}&body=${body}`, '_blank');
+  };
+
+  const updateStatus = async (id: string, role: string, newStatus: string, applicantEmail?: string, applicantName?: string) => {
     if (newStatus === 'accepted' && ratios.enforce) {
       // Check limits
       if (role === 'ally') {
@@ -152,6 +161,10 @@ export default function WaitlistPage() {
       if (newStatus === 'accepted') {
         if (role === 'ally') setActiveAllies(a => a + 1);
         if (role === 'signWrangler') setActiveWranglers(w => w + 1);
+        // Automatically open a pre-drafted welcome email to the applicant
+        if (applicantEmail) {
+          triggerAcceptedEmail(applicantEmail, applicantName || '', role);
+        }
       }
     } catch (e: any) {
       alert(`Error updating status: ${e.message}`);
@@ -273,7 +286,7 @@ export default function WaitlistPage() {
                           style={{ padding: '6px 12px', fontSize: 12, minWidth: 140 }}
                           value={e.status || 'pending'}
                           disabled={actionLoading === e.id}
-                          onChange={(ev) => updateStatus(e.id, e.userType || '', ev.target.value)}
+                          onChange={(ev) => updateStatus(e.id, e.userType || '', ev.target.value, e.email, e.fullName)}
                         >
                           <option value="pending">Needs Reviewed</option>
                           <option value="in_review">In Review</option>

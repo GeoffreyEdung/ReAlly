@@ -108,6 +108,16 @@ export default function UsersPage() {
     }
   };
 
+  const resendAppLink = (user: AppUser) => {
+    const name = (user.fullName || `${user.firstName || ''} ${user.lastName || ''}`).trim() || 'there';
+    const roleLabel = user.userType === 'ally' ? 'Ally' : user.userType === 'signWrangler' ? 'Sign Wrangler' : 'Broker';
+    const subject = encodeURIComponent(`Your ReAlly ${roleLabel} App Link`);
+    const body = encodeURIComponent(
+      `Hi ${name},\n\nHere are the links to download the ReAlly app so you can set up your account:\n\n• App Store (iPhone): https://apps.apple.com/app/really\n• Google Play (Android): https://play.google.com/store/apps/details?id=com.really\n\nOnce you have downloaded the app, go ahead and create your account. If you run into any issues, just reply to this email and we will get you sorted.\n\nLooking forward to having you on the platform!\nThe ReAlly Team`
+    );
+    window.open(`mailto:${user.email}?subject=${subject}&body=${body}`, '_blank');
+  };
+
   return (
     <>
       <div className="topbar">
@@ -193,6 +203,13 @@ export default function UsersPage() {
                             onClick={() => openEditModal(u)}
                           >
                             Manage
+                          </button>
+                          <button
+                            className="btn btn-ghost btn-sm"
+                            title="Resend App Download Link"
+                            onClick={() => resendAppLink(u)}
+                          >
+                            📧 Resend Link
                           </button>
                           {needsApproval && !u.isApproved && (
                             <button
