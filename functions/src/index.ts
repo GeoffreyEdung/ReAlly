@@ -427,46 +427,51 @@ export const createConnectOnboardingLink = securedCallable(
     const uid = context.auth!.uid;
     const stripe = getStripe();
 
-    const userDocRef = admin.firestore().collection("users").doc(uid);
-    const userDoc = await userDocRef.get();
-    const userData = userDoc.data();
+    try {
+      const userDocRef = admin.firestore().collection("users").doc(uid);
+      const userDoc = await userDocRef.get();
+      const userData = userDoc.data();
 
-    if (!userData) {
-      throw new functions.https.HttpsError("not-found", "User not found");
-    }
-
-    let stripeAccountId = userData.stripeAccountId;
-
-    // 1. Create a Stripe Express account if it doesn't exist
-    if (!stripeAccountId) {
-      const email = context.auth!.token.email || userData.email;
-      
-      const accountConfig: any = {
-        type: "express",
-        metadata: { firebaseUID: uid },
-        capabilities: {
-          transfers: { requested: true },
-        },
-      };
-      
-      if (email) {
-        accountConfig.email = email;
+      if (!userData) {
+        throw new functions.https.HttpsError("not-found", "User not found");
       }
 
-      const account = await stripe.accounts.create(accountConfig);
-      stripeAccountId = account.id;
-      await userDocRef.set({ stripeAccountId }, { merge: true });
+      let stripeAccountId = userData.stripeAccountId;
+
+      // 1. Create a Stripe Express account if it doesn't exist
+      if (!stripeAccountId) {
+        const email = context.auth!.token.email || userData.email;
+        
+        const accountConfig: any = {
+          type: "express",
+          metadata: { firebaseUID: uid },
+          capabilities: {
+            transfers: { requested: true },
+          },
+        };
+        
+        if (email) {
+          accountConfig.email = email;
+        }
+
+        const account = await stripe.accounts.create(accountConfig);
+        stripeAccountId = account.id;
+        await userDocRef.set({ stripeAccountId }, { merge: true });
+      }
+
+      // 2. Create an Account Link for onboarding
+      const accountLink = await stripe.accountLinks.create({
+        account: stripeAccountId,
+        refresh_url: "https://yourreally.info",
+        return_url: "https://yourreally.info",
+        type: "account_onboarding",
+      });
+
+      return { url: accountLink.url };
+    } catch (error: any) {
+      console.error("Stripe Connect Onboarding Error:", error);
+      throw new functions.https.HttpsError("internal", error.message || "Failed to generate Stripe onboarding link");
     }
-
-    // 2. Create an Account Link for onboarding
-    const accountLink = await stripe.accountLinks.create({
-      account: stripeAccountId,
-      refresh_url: "https://re-ally.app/payouts/refresh",
-      return_url: "https://re-ally.app/payouts/return",
-      type: "account_onboarding",
-    });
-
-    return { url: accountLink.url };
   }
 );
 
