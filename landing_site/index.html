@@ -288,6 +288,28 @@
             width: 100%; height: 100%;
             object-fit: cover;
         }
+        .mute-toggle {
+            position: absolute;
+            bottom: 16px;
+            right: 16px;
+            width: 40px;
+            height: 40px;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 20;
+            transition: all 0.2s ease;
+            font-size: 1.1rem;
+        }
+        .mute-toggle:hover {
+            background: rgba(0,0,0,0.8);
+            transform: scale(1.05);
+        }
 
         @media(max-width:768px){
             .nav-links { display:none; }
@@ -331,10 +353,18 @@
         <div class="video-grid reveal">
             <!-- Adding playsinline is critical for iOS autoplay -->
             <div class="video-card">
-                <video src="videos/ad1.mp4" autoplay loop muted playsinline preload="auto"></video>
+                <video id="vid1" src="videos/ad1.mp4" autoplay loop muted playsinline preload="auto"></video>
+                <div class="mute-toggle" onclick="toggleMute('vid1', this)" title="Mute/Unmute">
+                    <span class="icon-muted">🔇</span>
+                    <span class="icon-unmuted" style="display:none;">🔊</span>
+                </div>
             </div>
             <div class="video-card">
-                <video src="videos/ad2.mp4" autoplay loop muted playsinline preload="auto"></video>
+                <video id="vid2" src="videos/ad2.mp4" autoplay loop muted playsinline preload="auto"></video>
+                <div class="mute-toggle" onclick="toggleMute('vid2', this)" title="Mute/Unmute">
+                    <span class="icon-muted">🔇</span>
+                    <span class="icon-unmuted" style="display:none;">🔊</span>
+                </div>
             </div>
         </div>
     </section>
@@ -603,6 +633,24 @@
             entries.forEach(e => { if(e.isIntersecting){ e.target.classList.add('active'); observer.unobserve(e.target); } });
         }, { threshold: 0.08 });
         document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+    </script>
+    <script>
+        // Mute Toggle Logic
+        function toggleMute(videoId, btn) {
+            const video = document.getElementById(videoId);
+            const iconMuted = btn.querySelector('.icon-muted');
+            const iconUnmuted = btn.querySelector('.icon-unmuted');
+            
+            if (video.muted) {
+                video.muted = false;
+                iconMuted.style.display = 'none';
+                iconUnmuted.style.display = 'inline-block';
+            } else {
+                video.muted = true;
+                iconMuted.style.display = 'inline-block';
+                iconUnmuted.style.display = 'none';
+            }
+        }
     </script>
 </body>
 </html>
