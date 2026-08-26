@@ -163,34 +163,44 @@ export const createSetupIntent = securedCallable(
     const uid = context.auth!.uid;
     const stripe = getStripe();
 
-    const userDoc = await admin.firestore().collection("users").doc(uid).get();
-    let customerId = userDoc.data()?.stripeCustomerId;
+    try {
+      const userDoc = await admin.firestore().collection("users").doc(uid).get();
+      let customerId = userDoc.data()?.stripeCustomerId;
 
-    if (!customerId) {
-      const customer = await stripe.customers.create({
-        email: context.auth!.token.email || "unknown@re-ally.app",
-        metadata: { firebaseUID: uid },
+      if (!customerId) {
+        const email = context.auth!.token.email;
+        if (!email) {
+          throw new functions.https.HttpsError("failed-precondition", "Your account does not have an email address. Please contact support.");
+        }
+        const customer = await stripe.customers.create({
+          email,
+          metadata: { firebaseUID: uid },
+        });
+        customerId = customer.id;
+        await admin.firestore().collection("users").doc(uid).set({ stripeCustomerId: customerId }, { merge: true });
+      }
+
+      const ephemeralKey = await stripe.ephemeralKeys.create(
+        { customer: customerId },
+        { apiVersion: "2023-08-16" }
+      );
+
+      const setupIntent = await stripe.setupIntents.create({
+        customer: customerId,
+        automatic_payment_methods: { enabled: true },
+        usage: "off_session",
       });
-      customerId = customer.id;
-      await admin.firestore().collection("users").doc(uid).set({ stripeCustomerId: customerId }, { merge: true });
+
+      return {
+        setupIntent: setupIntent.client_secret,
+        ephemeralKey: ephemeralKey.secret,
+        customer: customerId,
+      };
+    } catch (err: any) {
+      if (err instanceof functions.https.HttpsError) throw err;
+      const stripeMsg = err?.raw?.message || err?.message || "An unexpected error occurred.";
+      throw new functions.https.HttpsError("internal", `Payment setup failed: ${stripeMsg}`);
     }
-
-    const ephemeralKey = await stripe.ephemeralKeys.create(
-      { customer: customerId },
-      { apiVersion: "2023-08-16" }
-    );
-
-    const setupIntent = await stripe.setupIntents.create({
-      customer: customerId,
-      automatic_payment_methods: { enabled: true },
-      usage: "off_session",
-    });
-
-    return {
-      setupIntent: setupIntent.client_secret,
-      ephemeralKey: ephemeralKey.secret,
-      customer: customerId,
-    };
   }
 );
 
@@ -332,13 +342,11 @@ export const onUserCreated = functions.firestore
       await statsRef.set(update, { merge: true });
     }
 
-    // 2. Auto-approve if the user was already accepted on the waitlist or leads.
-    //    This closes the loop: Admin accepts in CRM → user downloads app → user is
-    //    automatically granted access without a second manual approval step.
     if ((role === "ally" || role === "signWrangler") && data?.email) {
       const emailLower = data.email.toLowerCase();
 
-      // Check waitlist first
+      // 2. Check if this user was pre-accepted via the CRM waitlist.
+      //    If yes, auto-approve them and mark waitlist entry as hired.
       const waitlistSnap = await admin.firestore()
         .collection("waitlist")
         .where("email", "==", emailLower)
@@ -350,11 +358,10 @@ export const onUserCreated = functions.firestore
         const waitlistDoc = waitlistSnap.docs[0];
         await snapshot.ref.update({ isApproved: true });
         await waitlistDoc.ref.update({ status: "hired", hiredAt: admin.firestore.FieldValue.serverTimestamp() });
-        console.log(`Auto-approved user ${snapshot.id} via waitlist match.`);
         return;
       }
 
-      // Check leads collection as fallback
+      // Check leads collection as a second fallback
       const leadsSnap = await admin.firestore()
         .collection("leads")
         .where("email", "==", emailLower)
@@ -366,7 +373,29 @@ export const onUserCreated = functions.firestore
         const leadDoc = leadsSnap.docs[0];
         await snapshot.ref.update({ isApproved: true });
         await leadDoc.ref.update({ status: "hired", hiredAt: admin.firestore.FieldValue.serverTimestamp() });
-        console.log(`Auto-approved user ${snapshot.id} via leads match.`);
+        return;
+      }
+
+      // 3. Auto-funnel: This user signed up directly in the app (not via the landing site).
+      //    Create a waitlist entry for them so they appear in the CRM Application Queue
+      //    for the admin to review, even if they didn't apply through the website.
+      const existingEntrySnap = await admin.firestore()
+        .collection("waitlist")
+        .where("email", "==", emailLower)
+        .limit(1)
+        .get();
+
+      if (existingEntrySnap.empty) {
+        await admin.firestore().collection("waitlist").add({
+          fullName: data.fullName || data.firstName || "New Applicant",
+          email: emailLower,
+          phone: data.phone || null,
+          userType: role,
+          status: "pending",
+          source: "app_signup",
+          firebaseUID: snapshot.id,
+          requestedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
       }
     }
   });
@@ -459,11 +488,14 @@ export const createConnectOnboardingLink = securedCallable(
         await userDocRef.set({ stripeAccountId }, { merge: true });
       }
 
-      // 2. Create an Account Link for onboarding
+      // 2. Create an Account Link for onboarding.
+      //    return_url uses the really:// deep link scheme so iOS auto-redirects
+      //    back into the app after the user completes Stripe onboarding in Safari.
+      //    refresh_url falls back to the landing site if the link expires.
       const accountLink = await stripe.accountLinks.create({
         account: stripeAccountId,
         refresh_url: "https://yourreally.info",
-        return_url: "https://yourreally.info",
+        return_url: "really://stripe-return",
         type: "account_onboarding",
       });
 

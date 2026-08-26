@@ -253,6 +253,19 @@ export default function SettingsPage() {
               </div>
             </div>
           </div>
+          <div className="card" style={{ marginBottom: 32 }}>
+            <div className="card-header">
+              <span className="card-title">Tax Reporting (1099-K)</span>
+            </div>
+            <div style={{ padding: '24px' }}>
+              <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 8, lineHeight: 1.5 }}>
+                <strong>Automated by Stripe:</strong> ReAlly uses Stripe Connect Express accounts for all Allies and Sign Wranglers. Stripe automatically tracks their gross earnings and handles sending 1099-K tax forms to both the IRS and the freelancers directly at the end of the year if they meet the reporting threshold (typically $600/year).
+              </p>
+              <p style={{ color: 'var(--text-muted)', fontSize: 14, lineHeight: 1.5 }}>
+                You do not need to manually issue 1099s. All required tax info (SSN/EIN) was collected securely during their initial bank onboarding flow.
+              </p>
+            </div>
+          </div>
 
           <button 
             className="btn btn-primary" 

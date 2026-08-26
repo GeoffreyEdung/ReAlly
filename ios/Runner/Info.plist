@@ -34,6 +34,16 @@
 				<string>com.googleusercontent.apps.727648552961-bk68aei8appd1h0le8tqhr5rucdv7fim</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.example.really.stripe</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>really</string>
+			</array>
+		</dict>
 	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
