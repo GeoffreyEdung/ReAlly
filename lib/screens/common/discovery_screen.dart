@@ -19,8 +19,9 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
   GoogleMapController? _mapController;
   Position? _currentPosition;
   final Set<Marker> _markers = {};
-  final double _searchRadius = 25.0; // Miles
+  final double _searchRadius = 25.0;
   bool _isLoading = false;
+  bool _isLocating = true;
 
   @override
   void initState() {
@@ -30,19 +31,22 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
 
   Future<void> _loadInitialLocation() async {
     final pos = await _locationService.getCurrentLocation();
-    if (pos != null && mounted) {
+    if (mounted) {
       setState(() {
         _currentPosition = pos;
+        _isLocating = false;
       });
-      _searchNearbyPros();
-      _mapController?.animateCamera(
-        CameraUpdate.newCameraPosition(
-          CameraPosition(
-            target: LatLng(pos.latitude, pos.longitude),
-            zoom: 10,
+      if (pos != null) {
+        _searchNearbyPros();
+        _mapController?.animateCamera(
+          CameraUpdate.newCameraPosition(
+            CameraPosition(
+              target: LatLng(pos.latitude, pos.longitude),
+              zoom: 12,
+            ),
           ),
-        ),
-      );
+        );
+      }
     }
   }
 
@@ -103,87 +107,101 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_isLocating) {
+      return DesktopContainer(
+        child: Scaffold(
+          appBar: AppBar(
+            title: const Text("Map", style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+          body: const Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                CircularProgressIndicator(),
+                SizedBox(height: 16),
+                Text("Getting your location...", style: TextStyle(fontSize: 14, color: Colors.grey)),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Default to Nashville, TN (the launch market) if GPS is unavailable
+    final double mapLat = _currentPosition?.latitude ?? 36.1627;
+    final double mapLng = _currentPosition?.longitude ?? -86.7816;
+
     return DesktopContainer(
       child: Scaffold(
         appBar: AppBar(
           title: const Text("Map", style: TextStyle(fontWeight: FontWeight.bold)),
           actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _isLoading ? null : _searchNearbyPros,
-          ),
-          IconButton(
-            icon: const Icon(Icons.filter_list),
-            onPressed: () {
-              // Distance filter coming in future update
-            },
-          ),
-        ],
-      ),
-      body: Stack(
-        children: [
-          GoogleMap(
-            initialCameraPosition: CameraPosition(
-              target: LatLng(
-                _currentPosition?.latitude ?? 37.7749, // Default to SF if null
-                _currentPosition?.longitude ?? -122.4194,
-              ),
-              zoom: 12,
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              onPressed: _isLoading ? null : _searchNearbyPros,
             ),
-            onMapCreated: (controller) {
-              _mapController = controller;
-              if (_currentPosition != null) {
-                _searchNearbyPros();
-              }
-            },
-            markers: _markers,
-            myLocationEnabled: true,
-            myLocationButtonEnabled: true,
-          ),
-          
-          if (_isLoading)
-            const Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: LinearProgressIndicator(color: ReallyColors.deepBlue2),
-            ),
-          
-          // Floating overlay for results summary
-          Positioned(
-            bottom: 20,
-            left: 20,
-            right: 20,
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surface,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.1),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+          ],
+        ),
+        body: Stack(
+          children: [
+            GoogleMap(
+              initialCameraPosition: CameraPosition(
+                target: LatLng(mapLat, mapLng),
+                zoom: 12,
               ),
-              child: const Row(
-                children: [
-                  Icon(Icons.info_outline, color: ReallyColors.deepBlue2),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      "Find local Allies and Sign Wranglers near your location.",
-                      style: TextStyle(fontSize: 14),
+              onMapCreated: (controller) {
+                _mapController = controller;
+                if (_currentPosition != null) {
+                  _searchNearbyPros();
+                }
+              },
+              markers: _markers,
+              myLocationEnabled: true,
+              myLocationButtonEnabled: true,
+            ),
+            if (_isLoading)
+              const Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: LinearProgressIndicator(color: ReallyColors.deepBlue2),
+              ),
+            Positioned(
+              bottom: 20,
+              left: 20,
+              right: 20,
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.1),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
                     ),
-                  ),
-                ],
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.info_outline, color: ReallyColors.deepBlue2),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        _currentPosition != null
+                            ? "Showing professionals within ${_searchRadius.toInt()} miles of your location."
+                            : "Enable location for personalized results. Showing Nashville, TN.",
+                        style: const TextStyle(fontSize: 14),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 }
