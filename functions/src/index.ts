@@ -891,16 +891,23 @@ export const createAdSubscription = securedCallable(
       product: product.id,
     });
 
-    // 4. Create the Subscription with 10% auto-transfer to Ad Rep
-    const subscription = await stripe.subscriptions.create({
-      customer: customerId,
-      items: [{ price: price.id }],
-      payment_behavior: "default_incomplete",
-      expand: ["latest_invoice.payment_intent"],
-      transfer_data: {
-        destination: adRepStripeAccountId,
-        amount_percent: 10,
-      },
+      // Determine the commission percentage (default 10%, or custom override)
+      // Note: The web CRM saves customFeePercentage as a decimal (e.g. 0.15 for 15%)
+      let commissionPercent = 10;
+      if (repData.customFeePercentage !== undefined && repData.customFeePercentage !== null) {
+        commissionPercent = Math.round(repData.customFeePercentage * 100);
+      }
+
+      // 4. Create the Subscription with auto-transfer to Ad Rep
+      const subscription = await stripe.subscriptions.create({
+        customer: customerId,
+        items: [{ price: price.id }],
+        payment_behavior: "default_incomplete",
+        expand: ["latest_invoice.payment_intent"],
+        transfer_data: {
+          destination: adRepStripeAccountId,
+          amount_percent: commissionPercent,
+        },
       metadata: {
         adId: data.adId,
         zipCode: data.zipCode,
