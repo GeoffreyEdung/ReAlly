@@ -268,23 +268,28 @@
             max-width: 1200px;
             margin: 0 auto;
         }
-        .video-grid {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 2.5rem;
-            justify-content: center;
-        }
-        .video-card {
+        .video-carousel {
             position: relative;
-            flex: 1 1 300px;
+            width: 100%;
             max-width: 380px;
+            margin: 0 auto;
             aspect-ratio: 9 / 16;
             min-height: 500px;
+        }
+        .video-card {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
             border-radius: 24px;
             overflow: hidden;
             background: #000;
             box-shadow: 0 30px 60px rgba(0,0,0,0.3), 0 0 0 1px var(--border);
-            transition: all 0.35s ease;
+            transition: opacity 0.8s ease, transform 0.8s ease;
+            opacity: 0; pointer-events: none;
+            transform: scale(0.95);
+        }
+        .video-card.active-ad {
+            opacity: 1; pointer-events: auto;
+            transform: scale(1);
         }
         .video-card:hover {
             transform: translateY(-8px);
@@ -358,9 +363,9 @@
 
     <!-- ── Video Showcase ── -->
     <section id="showcase" class="showcase">
-        <div class="video-grid reveal">
+        <div class="video-carousel reveal">
             <!-- Adding playsinline is critical for iOS autoplay -->
-            <div class="video-card">
+            <div class="video-card active-ad">
                 <video id="vid1" src="videos/ad1.mp4" autoplay loop muted playsinline preload="auto"></video>
                 <div class="mute-toggle" onclick="toggleMute('vid1', this)" title="Mute/Unmute">
                     <span class="icon-muted">🔇</span>
@@ -658,6 +663,26 @@
                 iconMuted.style.display = 'inline-block';
                 iconUnmuted.style.display = 'none';
             }
+        }
+
+        // Ad Carousel Logic
+        const ads = document.querySelectorAll('.video-card');
+        let currentAd = 0;
+        if (ads.length > 1) {
+            setInterval(() => {
+                const prev = currentAd;
+                currentAd = (currentAd + 1) % ads.length;
+                ads[prev].classList.remove('active-ad');
+                ads[currentAd].classList.add('active-ad');
+                
+                // Automatically mute previous ad
+                const prevVid = ads[prev].querySelector('video');
+                if (prevVid) { prevVid.muted = true; }
+                const iconMuted = ads[prev].querySelector('.icon-muted');
+                const iconUnmuted = ads[prev].querySelector('.icon-unmuted');
+                if (iconMuted) iconMuted.style.display = 'inline-block';
+                if (iconUnmuted) iconUnmuted.style.display = 'none';
+            }, 10000); // 10 seconds
         }
     </script>
 </body>

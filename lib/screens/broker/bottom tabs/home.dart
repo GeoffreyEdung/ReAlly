@@ -11,7 +11,7 @@ import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/images.dart';
 import 'package:really/utils/really_colors.dart';
-import 'package:really/components/primary/ad_banner.dart';
+import 'package:really/components/secondary/ad_carousel_banner.dart';
 import 'package:really/screens/common/inbox_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -228,7 +228,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   );
                 },
               ),
-              const AdBanner(),
+              AdCarouselBanner(zipCode: context.read<AppProvider>().userZipCode ?? ''),
             ],
           ),
         ),

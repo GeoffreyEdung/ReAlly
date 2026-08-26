@@ -835,3 +835,169 @@ export const onSignJobCompleted = functions.firestore
       }
     }
   });
+
+// ─────────────────────────────────────────────────────────────
+//  AD SALES SUBSCRIPTIONS
+// ─────────────────────────────────────────────────────────────
+
+const CreateAdSubscriptionSchema = z.object({
+  sponsorEmail: z.string().email(),
+  sponsorName: z.string().min(2),
+  monthlyPrice: z.number().int().positive(), // in cents
+  zipCode: z.string().length(5),
+  adId: z.string(), // Pre-created Firestore ad document ID
+}).strict();
+
+export const createAdSubscription = securedCallable(
+  CreateAdSubscriptionSchema,
+  async (data, context) => {
+    const uid = context.auth!.uid; // Ad Rep ID
+    const stripe = getStripe();
+
+    // 1. Get Ad Rep's Stripe Connect account ID (for the 10% commission transfer)
+    const repDoc = await admin.firestore().collection("users").doc(uid).get();
+    const repData = repDoc.data();
+    if (!repData || !repData.stripeAccountId) {
+      throw new functions.https.HttpsError("failed-precondition", "Ad Rep must complete Stripe Connect onboarding first.");
+    }
+    const adRepStripeAccountId = repData.stripeAccountId;
+
+    // 2. Look up or create Customer for the Sponsor
+    const customers = await stripe.customers.search({
+      query: `email:\'${data.sponsorEmail}\'`,
+      limit: 1,
+    });
+    
+    let customerId;
+    if (customers.data.length > 0) {
+      customerId = customers.data[0].id;
+    } else {
+      const newCustomer = await stripe.customers.create({
+        email: data.sponsorEmail,
+        name: data.sponsorName,
+      });
+      customerId = newCustomer.id;
+    }
+
+    // 3. Create a dynamic Price for the subscription (we don't pre-create products)
+    const product = await stripe.products.create({
+      name: `ReAlly Ad Placement - ${data.zipCode}`,
+    });
+    
+    const price = await stripe.prices.create({
+      unit_amount: data.monthlyPrice,
+      currency: "usd",
+      recurring: { interval: "month" },
+      product: product.id,
+    });
+
+    // 4. Create the Subscription with 10% auto-transfer to Ad Rep
+    const subscription = await stripe.subscriptions.create({
+      customer: customerId,
+      items: [{ price: price.id }],
+      payment_behavior: "default_incomplete",
+      expand: ["latest_invoice.payment_intent"],
+      transfer_data: {
+        destination: adRepStripeAccountId,
+        amount_percent: 10,
+      },
+      metadata: {
+        adId: data.adId,
+        zipCode: data.zipCode,
+        adRepId: uid,
+      },
+    });
+
+    // 5. Update the ad document with the pending subscription ID
+    await admin.firestore().collection("ads").doc(data.adId).update({
+      stripeSubscriptionId: subscription.id,
+      monthlyPrice: data.monthlyPrice / 100, // stored in dollars for easy display
+      sponsorEmail: data.sponsorEmail,
+      sponsorName: data.sponsorName,
+      zipCode: data.zipCode,
+      status: "pending_payment", // Will switch to active on webhook
+    });
+
+    // 6. Return clientSecret so the frontend can collect card details
+    const latestInvoice = subscription.latest_invoice as Stripe.Invoice;
+    const paymentIntent = latestInvoice.payment_intent as Stripe.PaymentIntent;
+
+    return {
+      subscriptionId: subscription.id,
+      clientSecret: paymentIntent.client_secret,
+      ephemeralKey: "", 
+      customer: customerId,
+    };
+  }
+);
+
+const STRIPE_WEBHOOK_SECRET = defineSecret("STRIPE_WEBHOOK_SECRET");
+
+export const stripeWebhookHandler = functions.runWith({ secrets: ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"] }).https.onRequest(async (req, res) => {
+  const stripe = getStripe();
+  const signature = req.headers["stripe-signature"];
+
+  if (!signature) {
+    res.status(400).send("Missing stripe-signature header");
+    return;
+  }
+
+  let event: Stripe.Event;
+
+  try {
+    event = stripe.webhooks.constructEvent(
+      req.rawBody,
+      signature,
+      STRIPE_WEBHOOK_SECRET.value()
+    );
+  } catch (err: any) {
+    console.error(`Webhook signature verification failed.`, err.message);
+    res.status(400).send(`Webhook Error: ${err.message}`);
+    return;
+  }
+
+  try {
+    switch (event.type) {
+      case "invoice.payment_succeeded": {
+        const invoice = event.data.object as Stripe.Invoice;
+        if (invoice.subscription) {
+          const subscription = await stripe.subscriptions.retrieve(invoice.subscription as string);
+          const adId = subscription.metadata.adId;
+          
+          if (adId) {
+            await admin.firestore().collection("ads").doc(adId).update({
+              status: "active",
+              active: true,
+              lastPaymentDate: admin.firestore.FieldValue.serverTimestamp(),
+            });
+            console.log(`Ad ${adId} marked as active.`);
+          }
+        }
+        break;
+      }
+      
+      case "customer.subscription.deleted":
+      case "customer.subscription.updated": {
+        const subscription = event.data.object as Stripe.Subscription;
+        const adId = subscription.metadata.adId;
+
+        if (adId) {
+          const isActive = subscription.status === "active";
+          await admin.firestore().collection("ads").doc(adId).update({
+            status: isActive ? "active" : "cancelled",
+            active: isActive,
+          });
+          console.log(`Ad ${adId} updated to status: ${subscription.status}.`);
+        }
+        break;
+      }
+      
+      default:
+        console.log(`Unhandled event type ${event.type}`);
+    }
+    res.json({ received: true });
+  } catch (err) {
+    console.error("Error processing webhook:", err);
+    res.status(500).send("Webhook handler failed.");
+  }
+});
