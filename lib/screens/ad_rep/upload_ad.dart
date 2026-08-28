@@ -183,7 +183,14 @@ class _UploadAdScreenState extends State<UploadAdScreen> {
                 children: [
                   Expanded(child: InputField(controller: _zipCodeController, hintText: "e.g. 90210", fieldName: "Target Zip Code *", keyboardType: TextInputType.number)),
                   const SizedBox(width: 12),
-                  Expanded(child: InputField(controller: _priceController, hintText: "e.g. 99.00", fieldName: "Monthly Price (\$) *", keyboardType: const TextInputWithOptions(decimal: true))),
+                  Expanded(
+                    child: InputField(
+                      controller: _priceController,
+                      hintText: "e.g. 99.00",
+                      fieldName: "Monthly Price (\$) *",
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 12),

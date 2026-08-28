@@ -298,9 +298,9 @@ class _SignupScreenState extends State<SignupScreen> {
       await auth.currentUser?.sendEmailVerification();
 
       final userData = Sanitizer.sanitizeMap({
-        "fullName": fullNameController.text,
+        "fullName": fullNameController.text.trim(),
         "status": "Active",
-        "email": emailController.text.toLowerCase(),
+        "email": emailController.text.trim().toLowerCase(),
         "userType": selectedUserType.name,
         "complianceAccepted": false,
         "emailVerified": false,

@@ -197,9 +197,16 @@ export const createSetupIntent = securedCallable(
         customer: customerId,
       };
     } catch (err: any) {
+      console.error("Stripe setup intent error:", err);
       if (err instanceof functions.https.HttpsError) throw err;
       const stripeMsg = err?.raw?.message || err?.message || "An unexpected error occurred.";
-      throw new functions.https.HttpsError("internal", `Payment setup failed: ${stripeMsg}`);
+      
+      if (stripeMsg.includes("No such customer")) {
+        await admin.firestore().collection("users").doc(uid).update({ stripeCustomerId: admin.firestore.FieldValue.delete() });
+        throw new functions.https.HttpsError("unknown", `Customer record was out of sync. We fixed it—please try adding your card again.`);
+      }
+
+      throw new functions.https.HttpsError("unknown", `Payment setup failed: ${stripeMsg}`);
     }
   }
 );
@@ -211,9 +218,16 @@ export const updateProfile = securedCallable(UpdateProfileSchema, async (data, c
 });
 
 export const joinWaitlist = publicCallable(JoinWaitlistSchema, async (data, context) => {
+  const emailLower = data.email.toLowerCase();
+  
+  const existing = await admin.firestore().collection("waitlist").where("email", "==", emailLower).limit(1).get();
+  if (!existing.empty) {
+    throw new functions.https.HttpsError("already-exists", "You have already applied with this email address.");
+  }
+
   await admin.firestore().collection("waitlist").add({
     fullName: data.fullName,
-    email: data.email.toLowerCase(),
+    email: emailLower,
     phone: data.phone || null,
     address: data.address || null,
     driversLicense: data.driversLicense || null,

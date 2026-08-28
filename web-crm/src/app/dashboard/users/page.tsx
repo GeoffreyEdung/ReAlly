@@ -50,8 +50,9 @@ export default function UsersPage() {
   const fetchUsers = useCallback(async () => {
     const snap = await getDocs(query(collection(db, 'users'), orderBy('createdAt', 'desc')));
     const data = snap.docs.map(d => ({ id: d.id, ...d.data() } as AppUser));
-    setUsers(data);
-    setFiltered(data);
+    const validData = data.filter(u => u.userType && u.userType !== 'admin');
+    setUsers(validData);
+    setFiltered(validData);
     setLoading(false);
   }, []);
 

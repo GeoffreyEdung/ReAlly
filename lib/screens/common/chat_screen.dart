@@ -6,6 +6,7 @@ import 'package:really/utils/app_provider.dart';
 import 'dart:io';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:really/utils/chat_service.dart';
 import 'package:really/utils/really_colors.dart';
@@ -112,21 +113,18 @@ class _ChatScreenState extends State<ChatScreen> {
                                 padding: const EdgeInsets.only(bottom: 4.0),
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(8),
-                                  child: Image.network(
-                                    data['imageUrl'],
+                                  child: CachedNetworkImage(
+                                    imageUrl: data['imageUrl'],
                                     fit: BoxFit.cover,
-                                    loadingBuilder: (context, child, loadingProgress) {
-                                      if (loadingProgress == null) return child;
-                                      return Container(
-                                        height: 200,
-                                        width: 200,
-                                        color: Colors.grey[200],
-                                        child: const Center(
-                                          child: CircularProgressIndicator(),
-                                        ),
-                                      );
-                                    },
-                                    errorBuilder: (context, error, stackTrace) => Container(
+                                    placeholder: (context, url) => Container(
+                                      height: 200,
+                                      width: 200,
+                                      color: Colors.grey[200],
+                                      child: const Center(
+                                        child: CircularProgressIndicator(),
+                                      ),
+                                    ),
+                                    errorWidget: (context, url, error) => Container(
                                       height: 200,
                                       width: 200,
                                       color: Colors.grey[300],

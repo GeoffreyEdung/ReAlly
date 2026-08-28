@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/profile_image.dart';
@@ -389,22 +390,19 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
                       },
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(10),
-                        child: Image.network(
-                          proofs[index],
+                        child: CachedNetworkImage(
+                          imageUrl: proofs[index],
                           fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => Container(
+                          errorWidget: (context, url, error) => Container(
                             color: ReallyColors.slateMedium,
                             child: const Icon(Icons.broken_image, color: Colors.white54),
                           ),
-                          loadingBuilder: (context, child, loadingProgress) {
-                            if (loadingProgress == null) return child;
-                            return Container(
-                              color: ReallyColors.slateMedium,
-                              child: const Center(
-                                child: CircularProgressIndicator(),
-                              ),
-                            );
-                          },
+                          placeholder: (context, url) => Container(
+                            color: ReallyColors.slateMedium,
+                            child: const Center(
+                              child: CircularProgressIndicator(),
+                            ),
+                          ),
                         ),
                       ),
                     );
@@ -528,16 +526,13 @@ class _FullScreenImageViewerState extends State<_FullScreenImageViewer> {
             minScale: 0.8,
             maxScale: 5.0,
             child: Center(
-              child: Image.network(
-                widget.imageUrls[index],
+              child: CachedNetworkImage(
+                imageUrl: widget.imageUrls[index],
                 fit: BoxFit.contain,
-                loadingBuilder: (context, child, progress) {
-                  if (progress == null) return child;
-                  return const Center(
-                    child: CircularProgressIndicator(color: Colors.white),
-                  );
-                },
-                errorBuilder: (_, __, ___) => const Center(
+                placeholder: (context, url) => const Center(
+                  child: CircularProgressIndicator(color: Colors.white),
+                ),
+                errorWidget: (context, url, error) => const Center(
                   child: Icon(Icons.broken_image, color: Colors.white, size: 48),
                 ),
               ),

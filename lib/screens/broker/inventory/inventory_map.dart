@@ -107,7 +107,7 @@ class _InventoryMapScreenState extends State<InventoryMapScreen> {
       ),
       body: GoogleMap(
         initialCameraPosition: const CameraPosition(
-          target: LatLng(37.7749, -122.4194),
+          target: LatLng(36.1627, -86.7816), // Nashville, TN (ReAlly launch market)
           zoom: 10,
         ),
         onMapCreated: (controller) {

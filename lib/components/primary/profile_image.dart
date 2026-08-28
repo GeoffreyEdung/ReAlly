@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-
+import 'package:cached_network_image/cached_network_image.dart';
 class ProfileImage extends StatelessWidget {
   final String? photoURL;
   final double size;
@@ -15,27 +15,19 @@ class ProfileImage extends StatelessWidget {
                 const AssetImage("assets/images/profile photo.png"),
           )
         : ClipOval(
-            child: Image.network(
-              photoURL!,
+            child: CachedNetworkImage(
+              imageUrl: photoURL!,
               width: size,
               height: size,
               fit: BoxFit.cover,
-              loadingBuilder: (context, child, loadingProgress) {
-                if (loadingProgress == null) return child;
-                return SizedBox(
-                  width: size,
-                  height: size,
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      value: loadingProgress.expectedTotalBytes != null
-                          ? loadingProgress.cumulativeBytesLoaded /
-                              (loadingProgress.expectedTotalBytes ?? 1)
-                          : null,
-                    ),
-                  ),
-                );
-              },
-              errorBuilder: (context, error, stackTrace) => Container(
+              placeholder: (context, url) => SizedBox(
+                width: size,
+                height: size,
+                child: const Center(
+                  child: CircularProgressIndicator(),
+                ),
+              ),
+              errorWidget: (context, url, error) => Container(
                 width: size,
                 height: size,
                 color: Colors.grey[300],

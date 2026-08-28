@@ -90,8 +90,13 @@ export default function DashboardPage() {
           netRevenue += (charge - payout);
         });
 
+        const validUsers = usersSnap.docs.filter(d => {
+          const data = d.data();
+          return data.userType && data.userType !== 'admin';
+        });
+
         setStats({
-          totalUsers: usersSnap.size,
+          totalUsers: validUsers.length,
           pendingApprovals: pendingSnap.size,
           totalBookings: bookingsSnap.size,
           totalSignJobs: signJobsSnap.size,

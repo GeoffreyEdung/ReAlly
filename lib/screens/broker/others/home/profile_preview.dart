@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:provider/provider.dart';
@@ -355,23 +356,20 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                         },
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(8),
-                          child: Image.network(
-                            portfolioUrls[i],
+                          child: CachedNetworkImage(
+                            imageUrl: portfolioUrls[i],
                             width: 90,
                             height: 90,
                             fit: BoxFit.cover,
-                            loadingBuilder: (context, child, loadingProgress) {
-                              if (loadingProgress == null) return child;
-                              return Container(
-                                width: 90,
-                                height: 90,
-                                color: Colors.grey[200],
-                                child: const Center(
-                                  child: CircularProgressIndicator(strokeWidth: 2),
-                                ),
-                              );
-                            },
-                            errorBuilder: (context, error, stackTrace) => Container(
+                            placeholder: (context, url) => Container(
+                              width: 90,
+                              height: 90,
+                              color: Colors.grey[200],
+                              child: const Center(
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                            ),
+                            errorWidget: (context, url, error) => Container(
                               width: 90,
                               height: 90,
                               color: Colors.grey[300],
@@ -431,19 +429,19 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                           context: context,
                           builder: (_) => Dialog(
                             child: InteractiveViewer(
-                              child: Image.network(driversLicenseUrl, fit: BoxFit.contain),
+                              child: CachedNetworkImage(imageUrl: driversLicenseUrl, fit: BoxFit.contain),
                             ),
                           ),
                         );
                       },
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(8),
-                        child: Image.network(
-                          driversLicenseUrl,
+                        child: CachedNetworkImage(
+                          imageUrl: driversLicenseUrl,
                           height: 140,
                           width: double.infinity,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const Text("Could not load license", style: TextStyle(color: Colors.red)),
+                          errorWidget: (_, __, ___) => const Text("Could not load license", style: TextStyle(color: Colors.red)),
                         ),
                       ),
                     ),
@@ -773,16 +771,13 @@ class _FullScreenImageViewerState extends State<_FullScreenImageViewer> {
             minScale: 0.8,
             maxScale: 5.0,
             child: Center(
-              child: Image.network(
-                widget.imageUrls[index],
+              child: CachedNetworkImage(
+                imageUrl: widget.imageUrls[index],
                 fit: BoxFit.contain,
-                loadingBuilder: (context, child, progress) {
-                  if (progress == null) return child;
-                  return const Center(
-                    child: CircularProgressIndicator(color: Colors.white),
-                  );
-                },
-                errorBuilder: (_, __, ___) => const Center(
+                placeholder: (context, url) => const Center(
+                  child: CircularProgressIndicator(color: Colors.white),
+                ),
+                errorWidget: (context, url, error) => const Center(
                   child: Icon(Icons.broken_image, color: Colors.white, size: 48),
                 ),
               ),
