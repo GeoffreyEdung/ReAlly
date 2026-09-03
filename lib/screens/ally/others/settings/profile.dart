@@ -469,8 +469,12 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
       } else {
         EasyLoading.showError("Failed to generate link");
       }
+    } on FirebaseFunctionsException catch (e) {
+      // Surface the real Stripe error message, not the generic INTERNAL label.
+      final msg = e.message ?? e.code;
+      EasyLoading.showError(msg, duration: const Duration(seconds: 6));
     } catch (e) {
-      EasyLoading.showError("Error: $e");
+      EasyLoading.showError("Unexpected error. Please try again.");
     } finally {
       EasyLoading.dismiss();
       if (mounted) setState(() => _isLaunchingStripe = false);

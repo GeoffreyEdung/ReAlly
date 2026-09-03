@@ -132,6 +132,7 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
         final bool isSelf = widget.freelancerId == _auth.currentUser?.uid;
         final bool isWrangler = data['userType'] == 'signWrangler';
         final String driversLicenseUrl = data["driversLicenseURL"] ?? data["driversLicense"] ?? "";
+        final String insuranceDocUrl = data["insuranceDocURL"] ?? data["insuranceURL"] ?? "";
 
         final createdAt = data["createdAt"];
         String activeSince = "Recently";
@@ -263,7 +264,13 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                           'freelancerId': allyId,
                           'agentName': brokerName,
                           'freelancerName': fullName,
+                          'freelancerType': isWrangler ? 'Sign Wrangler' : 'Ally',
                           'serviceAddress': 'General Inquiry',
+                          'serviceTitle': 'Inquiry',
+                          'status': 'inquiry',
+                          'paymentStatus': 'none',
+                          'servicePrice': 0.0,
+                          'payoutAmount': 0.0,
                           'lastMessageTime': FieldValue.serverTimestamp(),
                         }), SetOptions(merge: true));
 
@@ -449,6 +456,42 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                     const Align(
                       alignment: Alignment.centerLeft,
                       child: Text("No driver's license on file.", style: TextStyle(color: Colors.red, fontSize: 13)),
+                    ),
+                  const SizedBox(height: 20),
+
+                  // Insurance Document
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text("Liability Insurance", style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
+                  ),
+                  const SizedBox(height: 8),
+                  if (insuranceDocUrl.isNotEmpty)
+                    GestureDetector(
+                      onTap: () {
+                        showDialog(
+                          context: context,
+                          builder: (_) => Dialog(
+                            child: InteractiveViewer(
+                              child: CachedNetworkImage(imageUrl: insuranceDocUrl, fit: BoxFit.contain),
+                            ),
+                          ),
+                        );
+                      },
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: CachedNetworkImage(
+                          imageUrl: insuranceDocUrl,
+                          height: 140,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorWidget: (_, __, ___) => const Text("Could not load insurance doc", style: TextStyle(color: Colors.red)),
+                        ),
+                      ),
+                    )
+                  else
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text("No insurance document on file.", style: TextStyle(color: Colors.red, fontSize: 13)),
                     ),
                   const SizedBox(height: 20),
                 ],
@@ -671,7 +714,6 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    const SizedBox(height: 10),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [

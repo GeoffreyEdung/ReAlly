@@ -102,7 +102,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = async () => {
     await clearServerCookie();
     await signOut(auth);
-    router.push('/');
+    window.location.href = '/';
   };
 
   return (

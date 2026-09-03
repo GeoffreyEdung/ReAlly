@@ -33,6 +33,11 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
   File? _image;
   String? photoURL;
 
+  File? _driversLicenseImage;
+  File? _insuranceImage;
+  String? driversLicenseURL;
+  String? insuranceDocURL;
+
   final TextEditingController fullNameController = TextEditingController();
   final TextEditingController aboutController = TextEditingController();
   final TextEditingController vehicleTypeController = TextEditingController();
@@ -60,6 +65,8 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
         aboutController.text = userInfo["about"] ?? "";
         vehicleTypeController.text = userInfo["vehicleType"] ?? "";
         photoURL = userInfo["photoURL"];
+        driversLicenseURL = userInfo["driversLicenseURL"] ?? userInfo["driversLicense"];
+        insuranceDocURL = userInfo["insuranceDocURL"];
         serviceAddressController.text = userInfo["serviceAddress"] ?? "";
         serviceRadiusController.text = userInfo["serviceRadius"]?.toString() ?? "25";
         _stripeSetupComplete = userInfo["stripeConnectSetupComplete"] ?? false;
@@ -141,6 +148,29 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
                 ),
               ],
             ),
+            const SizedBox(height: 30),
+            
+            // Document Uploads
+            Align(
+              alignment: Alignment.centerLeft,
+              child: const Text("Compliance Documents",
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            ),
+            const SizedBox(height: 10),
+            _buildDocumentUpload(
+              title: "Driver's License",
+              imageFile: _driversLicenseImage,
+              networkUrl: driversLicenseURL,
+              onTap: () => _pickDocumentImage(true),
+            ),
+            const SizedBox(height: 15),
+            _buildDocumentUpload(
+              title: "Liability Insurance",
+              imageFile: _insuranceImage,
+              networkUrl: insuranceDocURL,
+              onTap: () => _pickDocumentImage(false),
+            ),
+            
             const SizedBox(height: 30),
             ActionButton(
                 title: "Confirm",
@@ -232,6 +262,70 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
     }
   }
 
+  Future<void> _pickDocumentImage(bool isDriversLicense) async {
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (picked != null) {
+      setState(() {
+        if (isDriversLicense) {
+          _driversLicenseImage = File(picked.path);
+        } else {
+          _insuranceImage = File(picked.path);
+        }
+      });
+    }
+  }
+
+  Widget _buildDocumentUpload({
+    required String title,
+    required File? imageFile,
+    required String? networkUrl,
+    required VoidCallback onTap,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 8),
+        GestureDetector(
+          onTap: onTap,
+          child: Container(
+            height: 150,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.grey.withValues(alpha: 0.3)),
+            ),
+            child: imageFile != null
+                ? ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.file(imageFile, fit: BoxFit.cover),
+                  )
+                : (networkUrl != null && networkUrl.isNotEmpty)
+                    ? ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.network(networkUrl, fit: BoxFit.cover),
+                      )
+                    : Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.upload_file, size: 40, color: Colors.grey.shade600),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Tap to upload $title',
+                            style: TextStyle(color: Colors.grey.shade600),
+                          ),
+                        ],
+                      ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Future<void> _launchStripeOnboarding() async {
     setState(() => _isLaunchingStripe = true);
     EasyLoading.show(status: 'Preparing secure link...');
@@ -280,6 +374,26 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
         photoURL = await profileRef.getDownloadURL();
       }
 
+      if (_driversLicenseImage != null) {
+        final dlRef = FirebaseStorage.instance
+            .ref()
+            .child("users")
+            .child(userId)
+            .child("drivers_license_${DateTime.now().millisecondsSinceEpoch}.jpg");
+        await dlRef.putFile(_driversLicenseImage!);
+        driversLicenseURL = await dlRef.getDownloadURL();
+      }
+
+      if (_insuranceImage != null) {
+        final insRef = FirebaseStorage.instance
+            .ref()
+            .child("users")
+            .child(userId)
+            .child("insurance_${DateTime.now().millisecondsSinceEpoch}.jpg");
+        await insRef.putFile(_insuranceImage!);
+        insuranceDocURL = await insRef.getDownloadURL();
+      }
+
       GeoPoint? serviceLocation;
       String? geohash;
       final locationService = LocationService();
@@ -293,6 +407,8 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
         "about": aboutController.text,
         "vehicleType": vehicleTypeController.text.trim(),
         "photoURL": photoURL,
+        "driversLicenseURL": driversLicenseURL,
+        "insuranceDocURL": insuranceDocURL,
         "serviceAddress": serviceAddressController.text,
         "serviceRadius": double.tryParse(serviceRadiusController.text) ?? 25.0,
         "serviceLocation": serviceLocation,
@@ -300,7 +416,11 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
       }));
 
       EasyLoading.showSuccess("Your information has been updated");
-      setState(() => _image = null);
+      setState(() {
+        _image = null;
+        _driversLicenseImage = null;
+        _insuranceImage = null;
+      });
     } catch (e) {
       EasyLoading.showError("Upload failed: $e");
     } finally {

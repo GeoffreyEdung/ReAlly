@@ -29,6 +29,7 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
   String? signJobId;
   List<String> proofs = [];
   bool _isLoading = true;
+  String? _freelancerPhotoURL;
 
   @override
   void initState() {
@@ -55,6 +56,34 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
           if (signJobsQuery.docs.isNotEmpty) {
             signJobData = signJobsQuery.docs.first.data();
             signJobId = signJobsQuery.docs.first.id;
+          }
+        }
+
+        // Fetch the freelancer/wrangler's live profile photo.
+        // This is the authoritative source — it works regardless of which fields
+        // were or weren't stored in the booking/signJob document.
+        final String? freelancerUid = (docData['freelancerId'] as String?)?.isNotEmpty == true
+            ? docData['freelancerId'] as String
+            : (docData['wranglerId'] as String?)?.isNotEmpty == true
+                ? docData['wranglerId'] as String
+                : null;
+
+        if (freelancerUid != null) {
+          try {
+            final userDoc = await firestore.collection('users').doc(freelancerUid).get();
+            if (userDoc.exists) {
+              final uData = userDoc.data()!;
+              // photoURL is the standard Firebase Auth mirror field.
+              // Fall back through profileImage for legacy accounts.
+              final fetchedPhoto = (uData['photoURL'] as String? ?? '').isNotEmpty
+                  ? uData['photoURL'] as String
+                  : (uData['profileImage'] as String? ?? '');
+              if (fetchedPhoto.isNotEmpty) {
+                _freelancerPhotoURL = fetchedPhoto;
+              }
+            }
+          } catch (_) {
+            // Non-critical — the avatar placeholder will be shown instead.
           }
         }
 
@@ -151,7 +180,8 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
     final String status = data?['status'] ?? "Unknown";
     final double price = isSignJob ? toDouble(data?['charge']) : toDouble(data?['servicePrice']);
     final String freelancerName = isSignJob ? (data?['wranglerName'] ?? "Unknown Wrangler") : (data?['freelancerName'] ?? "Unknown Ally");
-    final String photoUrl = isSignJob ? "" : (data?['freelancerPhotoURL'] ?? "");
+    // Use the live-fetched photo URL (fetched directly from the user's profile doc)
+    final String photoUrl = _freelancerPhotoURL ?? "";
 
     return Scaffold(
       backgroundColor: ReallyColors.slateDark,

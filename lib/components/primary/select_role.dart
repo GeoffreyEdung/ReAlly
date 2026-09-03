@@ -47,13 +47,22 @@ class SelectRoleDialog extends StatelessWidget {
           int maxWranglers = 0;
 
           if (statsExist) {
-            maxAllies = (brokerCount / 5).floor();
-            if (brokerCount > 0 && maxAllies == 0) maxAllies = 1;
-            allyAtCapacity = brokerCount == 0 || allyCount >= maxAllies;
+            if (brokerCount == 0) {
+              // Bootstrapping Phase: If no brokers exist yet, allow up to 10 freelancers
+              // to join the platform to seed the marketplace.
+              allyAtCapacity = allyCount >= 10;
+              wranglerAtCapacity = wranglerCount >= 10;
+              maxAllies = 10;
+              maxWranglers = 10;
+            } else {
+              maxAllies = (brokerCount / 5).floor();
+              if (maxAllies == 0) maxAllies = 1;
+              allyAtCapacity = allyCount >= maxAllies;
 
-            maxWranglers = (brokerCount / 7).floor();
-            if (brokerCount > 0 && maxWranglers == 0) maxWranglers = 1;
-            wranglerAtCapacity = brokerCount == 0 || wranglerCount >= maxWranglers;
+              maxWranglers = (brokerCount / 7).floor();
+              if (maxWranglers == 0) maxWranglers = 1;
+              wranglerAtCapacity = wranglerCount >= maxWranglers;
+            }
             
             // Apply Manual Admin Overrides
             final data = snapshot.data!.data() as Map<String, dynamic>;

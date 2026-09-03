@@ -90,7 +90,7 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
             "name": parsedUserInfo["fullName"] ?? "Unknown",
             "status": parsedUserInfo["status"] ?? "Active",
             "price": parsedUserInfo["servicePrice"] ?? 0,
-            "image": parsedUserInfo["profileImage"] ?? "",
+            "image": parsedUserInfo["photoURL"] ?? parsedUserInfo["profileImage"] ?? "",
             "about": parsedUserInfo["about"] ?? "",
             "about_lower": (parsedUserInfo["about"] ?? "").toString().toLowerCase(),
             "packages": parsedUserInfo["packages"] ?? [], // Dynamic packages

@@ -187,7 +187,7 @@ export const createSetupIntent = securedCallable(
 
       const setupIntent = await stripe.setupIntents.create({
         customer: customerId,
-        automatic_payment_methods: { enabled: true },
+        payment_method_types: ["card"],
         usage: "off_session",
       });
 
@@ -203,7 +203,31 @@ export const createSetupIntent = securedCallable(
       
       if (stripeMsg.includes("No such customer")) {
         await admin.firestore().collection("users").doc(uid).update({ stripeCustomerId: admin.firestore.FieldValue.delete() });
-        throw new functions.https.HttpsError("unknown", `Customer record was out of sync. We fixed it—please try adding your card again.`);
+        
+        // Auto-heal: Create a fresh customer and retry the setup intent
+        const email = context.auth!.token.email || "unknown@re-ally.app";
+        const freshCustomer = await stripe.customers.create({
+          email,
+          metadata: { firebaseUID: uid },
+        });
+        await admin.firestore().collection("users").doc(uid).set({ stripeCustomerId: freshCustomer.id }, { merge: true });
+        
+        const freshEphemeralKey = await stripe.ephemeralKeys.create(
+          { customer: freshCustomer.id },
+          { apiVersion: "2023-08-16" }
+        );
+
+        const freshSetupIntent = await stripe.setupIntents.create({
+          customer: freshCustomer.id,
+          payment_method_types: ["card"],
+          usage: "off_session",
+        });
+
+        return {
+          setupIntent: freshSetupIntent.client_secret,
+          ephemeralKey: freshEphemeralKey.secret,
+          customer: freshCustomer.id,
+        };
       }
 
       throw new functions.https.HttpsError("unknown", `Payment setup failed: ${stripeMsg}`);
@@ -466,7 +490,7 @@ const ConnectOnboardingSchema = z.object({}).strict();
 
 export const createConnectOnboardingLink = securedCallable(
   ConnectOnboardingSchema,
-  async (data, context) => {
+  async function handleOnboarding(data: z.infer<typeof ConnectOnboardingSchema>, context: functions.https.CallableContext): Promise<{ url: string }> {
     const uid = context.auth!.uid;
     const stripe = getStripe();
 
@@ -515,8 +539,32 @@ export const createConnectOnboardingLink = securedCallable(
 
       return { url: accountLink.url };
     } catch (error: any) {
-      console.error("Stripe Connect Onboarding Error:", error);
-      throw new functions.https.HttpsError("internal", error.message || "Failed to generate Stripe onboarding link");
+      // Log the full Stripe error for diagnosis in Cloud Functions logs
+      const stripeCode = error?.code || "unknown";
+      const stripeMsg = error?.raw?.message || error?.message || "Unknown error";
+      console.error("Stripe Connect Onboarding Error:", { stripeCode, stripeMsg, rawError: error });
+      
+      if (stripeMsg.includes("No such account")) {
+        // Auto-heal: The account ID is from a stale Stripe environment (e.g. test vs live).
+        // Delete it and retry to create a fresh account in the current environment.
+        await admin.firestore().collection("users").doc(context.auth!.uid).update({ stripeAccountId: admin.firestore.FieldValue.delete() });
+        return await handleOnboarding(data, context);
+      }
+
+      if (stripeMsg.includes("This account cannot currently make live charges") ||
+          stripeMsg.includes("capabilities") ||
+          stripeMsg.includes("not enabled")) {
+        // The Stripe Connect platform hasn't been approved for live payouts yet.
+        // Return a user-friendly message rather than a cryptic INTERNAL error.
+        throw new functions.https.HttpsError(
+          "failed-precondition",
+          "Payout setup is not yet available. The platform is pending Stripe approval. Please contact support."
+        );
+      }
+
+      // For any other error, surface the real Stripe message to the client
+      // so you can diagnose it in the app's error dialog instead of a generic INTERNAL.
+      throw new functions.https.HttpsError("internal", `Stripe error: ${stripeMsg}`);
     }
   }
 );
@@ -535,16 +583,26 @@ export const checkConnectStatus = securedCallable(
       return { isSetupComplete: false };
     }
 
-    // 3. Retrieve the Stripe Account to check status
-    const account = await stripe.accounts.retrieve(userData.stripeAccountId);
-    
-    // An account is fully onboarded if charges and payouts are enabled
-    const isSetupComplete = account.charges_enabled && account.payouts_enabled;
+    try {
+      // 3. Retrieve the Stripe Account to check status
+      const account = await stripe.accounts.retrieve(userData.stripeAccountId);
+      
+      // An account is fully onboarded if charges and payouts are enabled
+      const isSetupComplete = account.charges_enabled && account.payouts_enabled;
 
-    // Update Firestore so the client knows
-    await userDocRef.set({ stripeConnectSetupComplete: isSetupComplete }, { merge: true });
+      // Update Firestore so the client knows
+      await userDocRef.set({ stripeConnectSetupComplete: isSetupComplete }, { merge: true });
 
-    return { isSetupComplete };
+      return { isSetupComplete };
+    } catch (error: any) {
+      const stripeMsg = error?.raw?.message || error?.message || "";
+      if (stripeMsg.includes("No such account")) {
+        // Auto-heal: Stale test account
+        await userDocRef.update({ stripeAccountId: admin.firestore.FieldValue.delete(), stripeConnectSetupComplete: false });
+        return { isSetupComplete: false };
+      }
+      throw new functions.https.HttpsError("internal", error.message || "Failed to check Connect status");
+    }
   }
 );
 

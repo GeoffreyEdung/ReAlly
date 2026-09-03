@@ -21,27 +21,31 @@ class InboxScreen extends StatelessWidget {
 
     final uid = user.uid;
 
-    // Stream from regular ally bookings
-    final bookingsStream = FirebaseFirestore.instance
+    // Stream from regular ally bookings (Broker side)
+    final bookingsBrokerStream = FirebaseFirestore.instance
         .collection('bookings')
-        .where(
-          Filter.or(
-            Filter('agentId', isEqualTo: uid),
-            Filter('freelancerId', isEqualTo: uid),
-          ),
-        )
+        .where('agentId', isEqualTo: uid)
         .orderBy('lastMessageTime', descending: true)
         .snapshots();
 
-    // Stream from sign wrangler jobs
-    final signJobsStream = FirebaseFirestore.instance
+    // Stream from regular ally bookings (Ally side)
+    final bookingsAllyStream = FirebaseFirestore.instance
+        .collection('bookings')
+        .where('freelancerId', isEqualTo: uid)
+        .orderBy('lastMessageTime', descending: true)
+        .snapshots();
+
+    // Stream from sign wrangler jobs (Broker side)
+    final signJobsBrokerStream = FirebaseFirestore.instance
         .collection('signJobs')
-        .where(
-          Filter.or(
-            Filter('brokerId', isEqualTo: uid),
-            Filter('wranglerId', isEqualTo: uid),
-          ),
-        )
+        .where('brokerId', isEqualTo: uid)
+        .orderBy('lastMessageTime', descending: true)
+        .snapshots();
+
+    // Stream from sign wrangler jobs (Wrangler side)
+    final signJobsWranglerStream = FirebaseFirestore.instance
+        .collection('signJobs')
+        .where('wranglerId', isEqualTo: uid)
         .orderBy('lastMessageTime', descending: true)
         .snapshots();
 
@@ -54,11 +58,13 @@ class InboxScreen extends StatelessWidget {
         elevation: 0,
       ),
       body: StreamBuilder<List<QuerySnapshot>>(
-        stream: Rx.combineLatest2<QuerySnapshot, QuerySnapshot,
+        stream: Rx.combineLatest4<QuerySnapshot, QuerySnapshot, QuerySnapshot, QuerySnapshot,
             List<QuerySnapshot>>(
-          bookingsStream,
-          signJobsStream,
-          (a, b) => [a, b],
+          bookingsBrokerStream,
+          bookingsAllyStream,
+          signJobsBrokerStream,
+          signJobsWranglerStream,
+          (a, b, c, d) => [a, b, c, d],
         ),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -73,30 +79,31 @@ class InboxScreen extends StatelessWidget {
           final List<_ThreadEntry> threads = [];
 
           if (snapshot.hasData) {
-            final bookingDocs = snapshot.data![0].docs;
-            final signJobDocs = snapshot.data![1].docs;
+            final bookingBrokerDocs = snapshot.data![0].docs;
+            final bookingAllyDocs = snapshot.data![1].docs;
+            final signJobBrokerDocs = snapshot.data![2].docs;
+            final signJobWranglerDocs = snapshot.data![3].docs;
 
-            for (final doc in bookingDocs) {
-              final data = doc.data() as Map<String, dynamic>;
-              if (data['lastMessageTime'] != null) {
-                threads.add(_ThreadEntry(
-                  doc: doc,
-                  collection: 'bookings',
-                  uid: uid,
-                ));
+            void addDocs(List<QueryDocumentSnapshot> docs, String collection) {
+              for (final doc in docs) {
+                final data = doc.data() as Map<String, dynamic>;
+                if (data['lastMessageTime'] != null) {
+                  // Prevent duplicates if a user is somehow both parties (edge case)
+                  if (!threads.any((t) => t.doc.id == doc.id)) {
+                    threads.add(_ThreadEntry(
+                      doc: doc,
+                      collection: collection,
+                      uid: uid,
+                    ));
+                  }
+                }
               }
             }
 
-            for (final doc in signJobDocs) {
-              final data = doc.data() as Map<String, dynamic>;
-              if (data['lastMessageTime'] != null) {
-                threads.add(_ThreadEntry(
-                  doc: doc,
-                  collection: 'signJobs',
-                  uid: uid,
-                ));
-              }
-            }
+            addDocs(bookingBrokerDocs, 'bookings');
+            addDocs(bookingAllyDocs, 'bookings');
+            addDocs(signJobBrokerDocs, 'signJobs');
+            addDocs(signJobWranglerDocs, 'signJobs');
 
             // Sort all threads by most recent message
             threads.sort((a, b) {

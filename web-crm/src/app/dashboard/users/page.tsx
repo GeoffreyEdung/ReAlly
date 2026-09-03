@@ -23,7 +23,12 @@ interface AppUser {
   driversLicense?: string;
   driversLicenseURL?: string;
   insuranceURL?: string;
+  insuranceDocURL?: string;
   portfolio?: string[];
+  photoURL?: string;
+  about?: string;
+  vehicleType?: string;
+  serviceRadius?: number;
 }
 
 const ROLE_LABELS: Record<string, string> = {
@@ -241,6 +246,25 @@ export default function UsersPage() {
               <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>Role: {ROLE_LABELS[selectedUser.userType || ''] || selectedUser.userType}</div>
             </div>
 
+            {/* Profile Info Preview */}
+            <div style={{ marginBottom: 24, padding: 16, background: 'var(--bg-elevated)', borderRadius: 8, border: '1px solid var(--border-bright)' }}>
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 12, textTransform: 'uppercase' }}>Profile Info</label>
+              
+              <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
+                {selectedUser.photoURL ? (
+                  <img src={selectedUser.photoURL} alt="Profile" style={{ width: 64, height: 64, borderRadius: '50%', objectFit: 'cover' }} />
+                ) : (
+                  <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'var(--bg-hover)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, color: 'var(--text-muted)' }}>👤</div>
+                )}
+                
+                <div style={{ flex: 1 }}>
+                  {selectedUser.about && <div style={{ fontSize: 13, marginBottom: 8 }}><strong>About:</strong> {selectedUser.about}</div>}
+                  {selectedUser.serviceAddress && <div style={{ fontSize: 13, marginBottom: 4 }}><strong>Service Area:</strong> {selectedUser.serviceAddress} {selectedUser.serviceRadius ? `(${selectedUser.serviceRadius} miles)` : ''}</div>}
+                  {selectedUser.vehicleType && <div style={{ fontSize: 13, marginBottom: 4 }}><strong>Vehicle:</strong> {selectedUser.vehicleType}</div>}
+                </div>
+              </div>
+            </div>
+
             {/* Profile Documents Section */}
             {(selectedUser.userType === 'ally' || selectedUser.userType === 'signWrangler') && (
               <div style={{ marginBottom: 24 }}>
@@ -261,8 +285,8 @@ export default function UsersPage() {
                   {selectedUser.userType === 'signWrangler' && (
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', background: 'var(--bg-hover)', borderRadius: 8 }}>
                       <div style={{ fontSize: 14, fontWeight: 500 }}>Liability Insurance</div>
-                      {selectedUser.insuranceURL ? (
-                        <a href={selectedUser.insuranceURL} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm" style={{ color: 'var(--blue)' }}>View Document</a>
+                      {(selectedUser.insuranceURL || selectedUser.insuranceDocURL) ? (
+                        <a href={selectedUser.insuranceURL || selectedUser.insuranceDocURL} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm" style={{ color: 'var(--blue)' }}>View Document</a>
                       ) : (
                         <span className="badge badge-muted">Not Uploaded</span>
                       )}
@@ -290,20 +314,22 @@ export default function UsersPage() {
               </div>
             )}
 
-            <div style={{ marginBottom: 24 }}>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 8, textTransform: 'uppercase' }}>Custom Split Percentage (%)</label>
-              <input 
-                type="number"
-                placeholder="e.g. 15 for 15%"
-                className="admin-input"
-                style={{ width: '100%' }}
-                value={feePercent}
-                onChange={e => setFeePercent(e.target.value)}
-              />
-              <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 6, lineHeight: 1.4 }}>
-                Leave blank to use the global platform split. Enter a number (like 15) to override the split for this specific user.
-              </p>
-            </div>
+            {selectedUser.userType === 'ally' && (
+              <div style={{ marginBottom: 24 }}>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 8, textTransform: 'uppercase' }}>Custom Split Percentage (%)</label>
+                <input 
+                  type="number"
+                  placeholder="e.g. 15 for 15%"
+                  className="admin-input"
+                  style={{ width: '100%' }}
+                  value={feePercent}
+                  onChange={e => setFeePercent(e.target.value)}
+                />
+                <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 6, lineHeight: 1.4 }}>
+                  Leave blank to use the global platform split. Enter a number (like 15) to override the split for this specific user.
+                </p>
+              </div>
+            )}
 
             <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
               <button 

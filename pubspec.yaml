@@ -3,7 +3,7 @@ description: "ReAlly — The real estate marketplace connecting brokers with all
 
 publish_to: "none"
 
-version: 1.0.0+19
+version: 1.0.0+20
 
 environment:
   sdk: ^3.6.2

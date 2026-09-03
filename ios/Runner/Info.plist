@@ -76,5 +76,10 @@
 	<string>ReAlly uses your location to show you nearby inventory items and connect you with professional Allies and Sign Wranglers in your area.</string>
 	<key>NSLocationAlwaysUsageDescription</key>
 	<string>ReAlly uses your location to show you nearby inventory items and connect you with professional Allies and Sign Wranglers in your area.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+		<string>remote-notification</string>
+	</array>
 </dict>
 </plist>

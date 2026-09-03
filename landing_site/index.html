@@ -366,14 +366,14 @@
         <div class="video-carousel reveal">
             <!-- Adding playsinline is critical for iOS autoplay -->
             <div class="video-card active-ad">
-                <video id="vid1" src="videos/ad1.mp4" autoplay loop muted playsinline preload="auto"></video>
+                <video id="vid1" src="videos/ad1.mp4" muted playsinline preload="auto"></video>
                 <div class="mute-toggle" onclick="toggleMute('vid1', this)" title="Mute/Unmute">
                     <span class="icon-muted">🔇</span>
                     <span class="icon-unmuted" style="display:none;">🔊</span>
                 </div>
             </div>
             <div class="video-card">
-                <video id="vid2" src="videos/ad2.mp4" autoplay loop muted playsinline preload="auto"></video>
+                <video id="vid2" src="videos/ad2.mp4" muted playsinline preload="auto"></video>
                 <div class="mute-toggle" onclick="toggleMute('vid2', this)" title="Mute/Unmute">
                     <span class="icon-muted">🔇</span>
                     <span class="icon-unmuted" style="display:none;">🔊</span>
@@ -668,21 +668,52 @@
         // Ad Carousel Logic
         const ads = document.querySelectorAll('.video-card');
         let currentAd = 0;
+        
+        // Ensure the first video plays on load
+        if (ads.length > 0) {
+            const firstVid = ads[0].querySelector('video');
+            if (firstVid) {
+                // If there's only one video, loop it
+                if (ads.length === 1) firstVid.loop = true;
+                firstVid.play().catch(e => console.log('Autoplay blocked:', e));
+            }
+        }
+
         if (ads.length > 1) {
-            setInterval(() => {
-                const prev = currentAd;
-                currentAd = (currentAd + 1) % ads.length;
-                ads[prev].classList.remove('active-ad');
-                ads[currentAd].classList.add('active-ad');
-                
-                // Automatically mute previous ad
-                const prevVid = ads[prev].querySelector('video');
-                if (prevVid) { prevVid.muted = true; }
-                const iconMuted = ads[prev].querySelector('.icon-muted');
-                const iconUnmuted = ads[prev].querySelector('.icon-unmuted');
-                if (iconMuted) iconMuted.style.display = 'inline-block';
-                if (iconUnmuted) iconUnmuted.style.display = 'none';
-            }, 10000); // 10 seconds
+            // Add 'ended' listeners to transition to the next video
+            ads.forEach((card, index) => {
+                const video = card.querySelector('video');
+                if (video) {
+                    video.addEventListener('ended', () => {
+                        const prev = currentAd;
+                        currentAd = (currentAd + 1) % ads.length;
+                        
+                        // Hide old ad, show new ad
+                        ads[prev].classList.remove('active-ad');
+                        ads[currentAd].classList.add('active-ad');
+                        
+                        // Stop old video, reset time, force mute
+                        const prevVid = ads[prev].querySelector('video');
+                        if (prevVid) { 
+                            prevVid.pause();
+                            prevVid.currentTime = 0;
+                            prevVid.muted = true; 
+                        }
+                        
+                        // Reset mute icon for old video
+                        const iconMuted = ads[prev].querySelector('.icon-muted');
+                        const iconUnmuted = ads[prev].querySelector('.icon-unmuted');
+                        if (iconMuted) iconMuted.style.display = 'inline-block';
+                        if (iconUnmuted) iconUnmuted.style.display = 'none';
+                        
+                        // Play new video
+                        const currentVid = ads[currentAd].querySelector('video');
+                        if (currentVid) {
+                            currentVid.play().catch(e => console.log('Autoplay transition blocked:', e));
+                        }
+                    });
+                }
+            });
         }
     </script>
 </body>
