@@ -552,13 +552,14 @@ export const createConnectOnboardingLink = securedCallable(
       }
 
       if (stripeMsg.includes("This account cannot currently make live charges") ||
+          stripeMsg.includes("Your account must be activated in order to create accounts") ||
           stripeMsg.includes("capabilities") ||
           stripeMsg.includes("not enabled")) {
         // The Stripe Connect platform hasn't been approved for live payouts yet.
         // Return a user-friendly message rather than a cryptic INTERNAL error.
         throw new functions.https.HttpsError(
           "failed-precondition",
-          "Payout setup is not yet available. The platform is pending Stripe approval. Please contact support."
+          "Payout setup is pending Stripe platform approval. Please wait for the admin to activate the Stripe account."
         );
       }
 

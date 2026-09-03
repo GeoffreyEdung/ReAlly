@@ -61,6 +61,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       } else {
         EasyLoading.showError("Could not launch link");
       }
+    } on FirebaseFunctionsException catch (e) {
+      EasyLoading.dismiss();
+      EasyLoading.showError(e.message ?? "Failed to get onboarding link");
     } catch (e) {
       EasyLoading.dismiss();
       EasyLoading.showError("Failed to get onboarding link");
