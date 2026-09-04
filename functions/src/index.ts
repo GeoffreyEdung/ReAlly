@@ -1113,3 +1113,87 @@ export const stripeWebhookHandler = functions.runWith({ secrets: ["STRIPE_SECRET
     res.status(500).send("Webhook handler failed.");
   }
 });
+
+// ─── Scheduled: Daily compliance check for expired/expiring documents ─────────
+// Runs every day at midnight CT. Suspends wranglers/allies with expired DL or
+// insurance and sends a push notification to warn them.
+export const checkDocumentExpiry = functions.pubsub
+  .schedule("every 24 hours")
+  .onRun(async () => {
+    const db = admin.firestore();
+    const now = new Date();
+    const thirtyDaysFromNow = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+
+    const snapshot = await db
+      .collection("users")
+      .where("userType", "in", ["signWrangler", "ally"])
+      .get();
+
+    const batch = db.batch();
+    const notifications: Promise<void>[] = [];
+
+    snapshot.forEach((doc) => {
+      const data = doc.data();
+      const dlExpiry: FirebaseFirestore.Timestamp | undefined = data.dlExpiryDate;
+      const insExpiry: FirebaseFirestore.Timestamp | undefined = data.insuranceExpiryDate;
+      const fcmToken: string | undefined = data.fcmToken;
+
+      const dlDate = dlExpiry?.toDate();
+      const insDate = insExpiry?.toDate();
+
+      const dlExpired = dlDate && dlDate < now;
+      const insExpired = insDate && insDate < now;
+      const dlExpiringSoon = dlDate && !dlExpired && dlDate < thirtyDaysFromNow;
+      const insExpiringSoon = insDate && !insExpired && insDate < thirtyDaysFromNow;
+
+      // Suspend the account if any document is expired
+      if (dlExpired || insExpired) {
+        const reasons: string[] = [];
+        if (dlExpired) reasons.push("Driver's License");
+        if (insExpired) reasons.push("Liability Insurance");
+
+        batch.update(doc.ref, {
+          status: "suspended",
+          suspensionReason: `Expired document(s): ${reasons.join(", ")}`,
+          suspendedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+
+        if (fcmToken) {
+          notifications.push(
+            admin.messaging().send({
+              token: fcmToken,
+              notification: {
+                title: "⚠️ Account Suspended",
+                body: `Your ${reasons.join(" and ")} has expired. Please update your documents to regain access.`,
+              },
+              data: { type: "account_suspended" },
+              apns: { payload: { aps: { sound: "default", badge: 1 } } },
+            }).then(() => {}).catch(console.error)
+          );
+        }
+      } else {
+        // Send warning notifications for documents expiring in the next 30 days
+        const warnings: string[] = [];
+        if (dlExpiringSoon) warnings.push("Driver's License");
+        if (insExpiringSoon) warnings.push("Liability Insurance");
+
+        if (warnings.length > 0 && fcmToken) {
+          notifications.push(
+            admin.messaging().send({
+              token: fcmToken,
+              notification: {
+                title: "📋 Document Expiring Soon",
+                body: `Your ${warnings.join(" and ")} is expiring within 30 days. Please renew it to stay active on ReAlly.`,
+              },
+              data: { type: "document_expiry_warning" },
+              apns: { payload: { aps: { sound: "default" } } },
+            }).then(() => {}).catch(console.error)
+          );
+        }
+      }
+    });
+
+    await batch.commit();
+    await Promise.allSettled(notifications);
+    console.log(`Document expiry check complete. Processed ${snapshot.size} users.`);
+  });

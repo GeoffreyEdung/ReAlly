@@ -12,6 +12,7 @@ import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/sanitizer.dart';
 import 'package:really/utils/pricing_calculator.dart';
 import 'package:table_calendar/table_calendar.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class SignDispatchScreen extends StatefulWidget {
   final bool isInstall;
@@ -24,18 +25,20 @@ class SignDispatchScreen extends StatefulWidget {
 
 class _SignDispatchScreenState extends State<SignDispatchScreen> {
   DateTime selectedDate = DateTime.now();
-  TimeOfDay selectedTime = const TimeOfDay(hour: 9, minute: 0);
+  // AM = 0 (morning), PM = 1 (afternoon) — replaces exact time picker
+  int _selectedAmPm = 0;
   final TextEditingController addressController = TextEditingController();
   final TextEditingController notesController = TextEditingController();
   bool _isPosting = false;
 
-  void _pickTime() async {
-    final TimeOfDay? picked = await showTimePicker(
-      context: context,
-      initialTime: selectedTime,
-    );
-    if (picked != null) {
-      setState(() => selectedTime = picked);
+  // Opens Google Maps to validate the typed address visually
+  Future<void> _previewAddressOnMap() async {
+    final addr = addressController.text.trim();
+    if (addr.isEmpty) return;
+    final encoded = Uri.encodeComponent(addr);
+    final mapsUrl = Uri.parse('https://www.google.com/maps/search/?api=1&query=$encoded');
+    if (await canLaunchUrl(mapsUrl)) {
+      await launchUrl(mapsUrl, mode: LaunchMode.externalApplication);
     }
   }
 
@@ -61,12 +64,14 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
       final String brokerageName =
           brokerDoc.data()?['brokerageName'] ?? 'Independent';
 
+      // Convert AM/PM selection to a representative hour (9 AM or 1 PM)
+      final int preferredHour = _selectedAmPm == 0 ? 9 : 13;
       final DateTime fullDateTime = DateTime(
         selectedDate.year,
         selectedDate.month,
         selectedDate.day,
-        selectedTime.hour,
-        selectedTime.minute,
+        preferredHour,
+        0,
       );
 
       final double charge = widget.isInstall
@@ -256,42 +261,56 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
               ),
               const SizedBox(height: 20),
 
-              // Time Picker
+              // AM / PM Selector
               const Text(
                 'Preferred Time',
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
-              GestureDetector(
-                onTap: _pickTime,
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 20, vertical: 15),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: ReallyColors.softBlueGrey,
-                      width: 0.5,
-                    ),
-                  ),
-                  child: Text(
-                    selectedTime.format(context),
-                    style: const TextStyle(fontSize: 16),
-                  ),
+              Container(
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: ReallyColors.softBlueGrey, width: 0.5),
                 ),
+                child: Row(
+                  children: [
+                    _buildAmPmOption(label: '🌅  Morning (AM)', value: 0),
+                    _buildAmPmOption(label: '☀️  Afternoon (PM)', value: 1),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                _selectedAmPm == 0 ? 'Approximately 9:00 AM' : 'Approximately 1:00 PM',
+                style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
               ),
               const SizedBox(height: 20),
 
-              // Address
+              // Address with Map Preview
               InputField2(
                 label: 'Property Address',
                 hintText: 'Enter the full property address',
                 controller: addressController,
                 maxLines: 2,
+              ),
+              const SizedBox(height: 6),
+              GestureDetector(
+                onTap: _previewAddressOnMap,
+                child: Row(
+                  children: [
+                    Icon(Icons.map_outlined, size: 14, color: ReallyColors.deepBlue),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Preview on Google Maps to verify address',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: ReallyColors.deepBlue,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 20),
 
@@ -310,6 +329,32 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
               ),
               const SizedBox(height: 20),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAmPmOption({required String label, required int value}) {
+    final bool isSelected = _selectedAmPm == value;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _selectedAmPm = value),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          decoration: BoxDecoration(
+            color: isSelected ? ReallyColors.deepBlue : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: isSelected ? Colors.white : Colors.grey.shade600,
+            ),
           ),
         ),
       ),

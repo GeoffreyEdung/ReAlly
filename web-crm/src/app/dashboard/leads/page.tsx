@@ -64,8 +64,16 @@ export default function LeadsPage() {
         return tB - tA;
       });
 
-      setLeads(combined);
-      setFiltered(combined);
+      // Filter out Middle TN zip codes (37xxx, 38xxx) — these are local hires, not expansion interest
+      const isMiddleTN = (zip?: string) => {
+        if (!zip) return false;
+        const digits = zip.trim().replace(/\D/g, '');
+        return digits.startsWith('37') || digits.startsWith('38');
+      };
+      const expansionOnly = combined.filter(l => !isMiddleTN(l.zip));
+
+      setLeads(expansionOnly);
+      setFiltered(expansionOnly);
       setLoading(false);
     }
     load();

@@ -17,6 +17,7 @@ import 'package:really/utils/location_service.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:really/services/auth_service.dart';
+import 'package:intl/intl.dart';
 
 class SignWranglerProfileScreen extends StatefulWidget {
   const SignWranglerProfileScreen({super.key});
@@ -38,6 +39,10 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
   String? driversLicenseURL;
   String? insuranceDocURL;
 
+  // Expiration dates for compliance tracking
+  DateTime? _dlExpiryDate;
+  DateTime? _insuranceExpiryDate;
+
   final TextEditingController fullNameController = TextEditingController();
   final TextEditingController aboutController = TextEditingController();
   final TextEditingController vehicleTypeController = TextEditingController();
@@ -46,6 +51,8 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
 
   bool _stripeSetupComplete = false;
   bool _isLaunchingStripe = false;
+
+  final _dateFormat = DateFormat('MM/dd/yyyy');
 
   @override
   void initState() {
@@ -70,6 +77,14 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
         serviceAddressController.text = userInfo["serviceAddress"] ?? "";
         serviceRadiusController.text = userInfo["serviceRadius"]?.toString() ?? "25";
         _stripeSetupComplete = userInfo["stripeConnectSetupComplete"] ?? false;
+
+        // Load saved expiration dates
+        if (userInfo["dlExpiryDate"] != null) {
+          _dlExpiryDate = (userInfo["dlExpiryDate"] as Timestamp).toDate();
+        }
+        if (userInfo["insuranceExpiryDate"] != null) {
+          _insuranceExpiryDate = (userInfo["insuranceExpiryDate"] as Timestamp).toDate();
+        }
       }
 
       if (mounted) setState(() {});
@@ -149,7 +164,7 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
               ],
             ),
             const SizedBox(height: 30),
-            
+
             // Document Uploads
             Align(
               alignment: Alignment.centerLeft,
@@ -162,6 +177,8 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
               imageFile: _driversLicenseImage,
               networkUrl: driversLicenseURL,
               onTap: () => _pickDocumentImage(true),
+              expiryDate: _dlExpiryDate,
+              onPickExpiry: () => _pickExpiryDate(isDriversLicense: true),
             ),
             const SizedBox(height: 15),
             _buildDocumentUpload(
@@ -169,8 +186,10 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
               imageFile: _insuranceImage,
               networkUrl: insuranceDocURL,
               onTap: () => _pickDocumentImage(false),
+              expiryDate: _insuranceExpiryDate,
+              onPickExpiry: () => _pickExpiryDate(isDriversLicense: false),
             ),
-            
+
             const SizedBox(height: 30),
             ActionButton(
                 title: "Confirm",
@@ -197,15 +216,15 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
                   color: Theme.of(context).colorScheme.surfaceContainerHigh,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: _stripeSetupComplete 
-                        ? Colors.green.withValues(alpha: 0.5) 
+                    color: _stripeSetupComplete
+                        ? Colors.green.withValues(alpha: 0.5)
                         : Colors.orange.withValues(alpha: 0.5),
                   ),
                 ),
                 child: Row(
                   children: [
                     Icon(
-                      Icons.account_balance, 
+                      Icons.account_balance,
                       color: _stripeSetupComplete ? Colors.green : Colors.orange,
                     ),
                     const SizedBox(width: 15),
@@ -215,11 +234,11 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
                         children: [
                           const Text("Bank Account Details", style: TextStyle(fontWeight: FontWeight.bold)),
                           Text(
-                            _stripeSetupComplete 
+                            _stripeSetupComplete
                                 ? "Active • Ready for payouts"
-                                : "Action Required • Set up direct deposit", 
+                                : "Action Required • Set up direct deposit",
                             style: TextStyle(
-                              fontSize: 12, 
+                              fontSize: 12,
                               color: _stripeSetupComplete ? Colors.green.shade700 : Colors.orange.shade700,
                             ),
                           ),
@@ -275,12 +294,45 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
     }
   }
 
+  Future<void> _pickExpiryDate({required bool isDriversLicense}) async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: isDriversLicense
+          ? (_dlExpiryDate ?? now.add(const Duration(days: 365)))
+          : (_insuranceExpiryDate ?? now.add(const Duration(days: 365))),
+      firstDate: now,
+      lastDate: DateTime(now.year + 20),
+      helpText: isDriversLicense ? "Select DL Expiry Date" : "Select Insurance Expiry Date",
+    );
+    if (picked != null) {
+      setState(() {
+        if (isDriversLicense) {
+          _dlExpiryDate = picked;
+        } else {
+          _insuranceExpiryDate = picked;
+        }
+      });
+    }
+  }
+
   Widget _buildDocumentUpload({
     required String title,
     required File? imageFile,
     required String? networkUrl,
     required VoidCallback onTap,
+    required DateTime? expiryDate,
+    required VoidCallback onPickExpiry,
   }) {
+    final isExpired = expiryDate != null && expiryDate.isBefore(DateTime.now());
+    final isExpiringSoon = expiryDate != null &&
+        !isExpired &&
+        expiryDate.isBefore(DateTime.now().add(const Duration(days: 30)));
+
+    Color expiryColor = Colors.green.shade700;
+    if (isExpired) expiryColor = Colors.red;
+    else if (isExpiringSoon) expiryColor = Colors.orange.shade700;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -322,6 +374,48 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
                       ),
           ),
         ),
+        const SizedBox(height: 8),
+        // Expiry date picker row
+        GestureDetector(
+          onTap: onPickExpiry,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: isExpired
+                    ? Colors.red.withValues(alpha: 0.5)
+                    : isExpiringSoon
+                        ? Colors.orange.withValues(alpha: 0.5)
+                        : Colors.grey.withValues(alpha: 0.3),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.calendar_today,
+                  size: 16,
+                  color: expiryDate == null ? Colors.grey : expiryColor,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    expiryDate == null
+                        ? "Tap to set expiration date"
+                        : "Expires: ${_dateFormat.format(expiryDate)}${isExpired ? ' (EXPIRED)' : isExpiringSoon ? ' (Expiring Soon)' : ''}",
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: expiryDate == null ? Colors.grey.shade500 : expiryColor,
+                      fontWeight: expiryDate == null ? FontWeight.normal : FontWeight.w500,
+                    ),
+                  ),
+                ),
+                Icon(Icons.edit, size: 14, color: Colors.grey.shade400),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -333,7 +427,7 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
       final functions = FirebaseFunctions.instance;
       final result = await functions.httpsCallable('createConnectOnboardingLink').call({});
       final urlStr = result.data['url'] as String?;
-      
+
       if (urlStr != null) {
         final url = Uri.parse(urlStr);
         if (await canLaunchUrl(url)) {
@@ -357,6 +451,16 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
 
     if (isInValid(fullNameController) || isInValid(serviceAddressController)) {
       EasyLoading.showError("Please complete required fields");
+      return;
+    }
+
+    // Enforce expiry dates are set before saving
+    if (_dlExpiryDate == null) {
+      EasyLoading.showError("Please set your Driver's License expiration date");
+      return;
+    }
+    if (_insuranceExpiryDate == null) {
+      EasyLoading.showError("Please set your Liability Insurance expiration date");
       return;
     }
 
@@ -409,6 +513,8 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
         "photoURL": photoURL,
         "driversLicenseURL": driversLicenseURL,
         "insuranceDocURL": insuranceDocURL,
+        "dlExpiryDate": _dlExpiryDate != null ? Timestamp.fromDate(_dlExpiryDate!) : null,
+        "insuranceExpiryDate": _insuranceExpiryDate != null ? Timestamp.fromDate(_insuranceExpiryDate!) : null,
         "serviceAddress": serviceAddressController.text,
         "serviceRadius": double.tryParse(serviceRadiusController.text) ?? 25.0,
         "serviceLocation": serviceLocation,

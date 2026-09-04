@@ -15,20 +15,23 @@ interface AppUser {
   lastName?: string;
   email?: string;
   userType?: string;
+  status?: string;
   isApproved?: boolean;
   createdAt?: Timestamp;
   customFeePercentage?: number | null;
   phone?: string;
   serviceAddress?: string;
+  serviceRadius?: number;
   driversLicense?: string;
   driversLicenseURL?: string;
+  dlExpiryDate?: Timestamp;
   insuranceURL?: string;
   insuranceDocURL?: string;
+  insuranceExpiryDate?: Timestamp;
   portfolio?: string[];
   photoURL?: string;
   about?: string;
   vehicleType?: string;
-  serviceRadius?: number;
 }
 
 const ROLE_LABELS: Record<string, string> = {
@@ -272,23 +275,69 @@ export default function UsersPage() {
                 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   {/* Driver's License */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', background: 'var(--bg-hover)', borderRadius: 8 }}>
-                    <div style={{ fontSize: 14, fontWeight: 500 }}>Driver's License</div>
-                    {(selectedUser.driversLicenseURL || selectedUser.driversLicense) ? (
-                      <a href={selectedUser.driversLicenseURL || selectedUser.driversLicense} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm" style={{ color: 'var(--blue)' }}>View Document</a>
-                    ) : (
-                      <span className="badge badge-muted">Not Uploaded</span>
+                  <div style={{ padding: '12px 16px', background: 'var(--bg-hover)', borderRadius: 8 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                      <div style={{ fontSize: 14, fontWeight: 500 }}>Driver's License</div>
+                      {(selectedUser.driversLicenseURL || selectedUser.driversLicense) ? (
+                        <a href={selectedUser.driversLicenseURL || selectedUser.driversLicense} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm" style={{ color: 'var(--blue)' }}>View Document</a>
+                      ) : (
+                        <span className="badge badge-muted">Not Uploaded</span>
+                      )}
+                    </div>
+                    {/* DL Expiry Badge */}
+                    {selectedUser.dlExpiryDate && (() => {
+                      const exp = selectedUser.dlExpiryDate!.toDate();
+                      const now = new Date();
+                      const soon = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+                      const isExpired = exp < now;
+                      const isSoon = !isExpired && exp < soon;
+                      return (
+                        <div style={{
+                          display: 'inline-flex', alignItems: 'center', gap: 6,
+                          padding: '3px 10px', borderRadius: 20, fontSize: 12, fontWeight: 600,
+                          background: isExpired ? 'rgba(239,68,68,0.15)' : isSoon ? 'rgba(245,158,11,0.15)' : 'rgba(34,197,94,0.15)',
+                          color: isExpired ? 'var(--red)' : isSoon ? '#d97706' : 'var(--green)',
+                        }}>
+                          {isExpired ? '❌ EXPIRED' : isSoon ? '⚠️ Expiring Soon' : '✅ Valid'} — {format(exp, 'MM/dd/yyyy')}
+                        </div>
+                      );
+                    })()}
+                    {!selectedUser.dlExpiryDate && (
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>No expiry date recorded</div>
                     )}
                   </div>
                   
                   {/* Insurance (Wrangler) */}
                   {selectedUser.userType === 'signWrangler' && (
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', background: 'var(--bg-hover)', borderRadius: 8 }}>
-                      <div style={{ fontSize: 14, fontWeight: 500 }}>Liability Insurance</div>
-                      {(selectedUser.insuranceURL || selectedUser.insuranceDocURL) ? (
-                        <a href={selectedUser.insuranceURL || selectedUser.insuranceDocURL} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm" style={{ color: 'var(--blue)' }}>View Document</a>
-                      ) : (
-                        <span className="badge badge-muted">Not Uploaded</span>
+                    <div style={{ padding: '12px 16px', background: 'var(--bg-hover)', borderRadius: 8 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                        <div style={{ fontSize: 14, fontWeight: 500 }}>Liability Insurance</div>
+                        {(selectedUser.insuranceURL || selectedUser.insuranceDocURL) ? (
+                          <a href={selectedUser.insuranceURL || selectedUser.insuranceDocURL} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm" style={{ color: 'var(--blue)' }}>View Document</a>
+                        ) : (
+                          <span className="badge badge-muted">Not Uploaded</span>
+                        )}
+                      </div>
+                      {/* Insurance Expiry Badge */}
+                      {selectedUser.insuranceExpiryDate && (() => {
+                        const exp = selectedUser.insuranceExpiryDate!.toDate();
+                        const now = new Date();
+                        const soon = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+                        const isExpired = exp < now;
+                        const isSoon = !isExpired && exp < soon;
+                        return (
+                          <div style={{
+                            display: 'inline-flex', alignItems: 'center', gap: 6,
+                            padding: '3px 10px', borderRadius: 20, fontSize: 12, fontWeight: 600,
+                            background: isExpired ? 'rgba(239,68,68,0.15)' : isSoon ? 'rgba(245,158,11,0.15)' : 'rgba(34,197,94,0.15)',
+                            color: isExpired ? 'var(--red)' : isSoon ? '#d97706' : 'var(--green)',
+                          }}>
+                            {isExpired ? '❌ EXPIRED' : isSoon ? '⚠️ Expiring Soon' : '✅ Valid'} — {format(exp, 'MM/dd/yyyy')}
+                          </div>
+                        );
+                      })()}
+                      {!selectedUser.insuranceExpiryDate && (
+                        <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>No expiry date recorded</div>
                       )}
                     </div>
                   )}
