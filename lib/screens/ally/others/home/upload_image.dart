@@ -15,7 +15,8 @@ import 'package:really/components/primary/input_field2.dart';
 
 class UploadImageScreen extends StatefulWidget {
   final String bookingId;
-  const UploadImageScreen({super.key, required this.bookingId});
+  final int step;
+  const UploadImageScreen({super.key, required this.bookingId, this.step = 1});
 
   @override
   State<UploadImageScreen> createState() => _UploadImageScreenState();
@@ -122,23 +123,42 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
       final bookingDoc =
           await firestore.collection("bookings").doc(widget.bookingId).get();
       if (bookingDoc.exists) {
+        final bookingData = bookingDoc.data() as Map<String, dynamic>;
+        bool isSignJob = bookingData['freelancerType'] == 'signWrangler' || bookingData['freelancerType'] == 'sign';
+        
+        String nextStatus = 'Pending Approval';
+        if (isSignJob && widget.step == 1) {
+          nextStatus = 'Sign Picked Up';
+        }
+
         await firestore.collection("bookings").doc(widget.bookingId).update({
           if (uploadedUrls.isNotEmpty) 'jobProofs': FieldValue.arrayUnion(uploadedUrls),
           if (_messageController.text.trim().isNotEmpty) 'completionMessage': _messageController.text.trim(),
-          'status': 'Pending Approval',
+          'status': nextStatus,
         });
         
-        final bookingData = bookingDoc.data() as Map<String, dynamic>;
         if (bookingData['agentId'] != null) {
-          await sendNotification(
-            userId: bookingData['agentId'],
-            title: "Work Submitted for Review",
-            message:
-                "The Ally has submitted the agreed upon work for your job at ${bookingData['serviceAddress']}. Please review to release funds.",
-            type: "review",
-            bookingId: widget.bookingId,
-            collection: "bookings",
-          );
+          if (nextStatus == 'Pending Approval') {
+            await sendNotification(
+              userId: bookingData['agentId'],
+              title: "Work Submitted for Review",
+              message:
+                  "The Ally has submitted the agreed upon work for your job at ${bookingData['serviceAddress']}. Please review to release funds.",
+              type: "review",
+              bookingId: widget.bookingId,
+              collection: "bookings",
+            );
+          } else {
+            // Sign Picked Up notification
+            await sendNotification(
+              userId: bookingData['agentId'],
+              title: "Sign Picked Up",
+              message: "The Wrangler has picked up the sign for ${bookingData['serviceAddress']}.",
+              type: "review",
+              bookingId: widget.bookingId,
+              collection: "bookings",
+            );
+          }
         }
       } else {
         EasyLoading.dismiss();
@@ -153,8 +173,9 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
 
       showSuccessDialog(
         context: context,
-        successMessage:
-            "Work successfully submitted. Awaiting broker approval to release funds.",
+        successMessage: widget.step == 1 && (bookingDoc.data() as Map<String, dynamic>)['freelancerType'] == 'signWrangler'
+            ? "Sign pickup confirmed. Please proceed to installation."
+            : "Work successfully submitted. Awaiting broker approval to release funds.",
         onTap: () => openAllyBottomTabsScreen(context),
       );
     } catch (e) {

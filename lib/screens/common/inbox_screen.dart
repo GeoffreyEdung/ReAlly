@@ -90,11 +90,15 @@ class InboxScreen extends StatelessWidget {
                 if (data['lastMessageTime'] != null) {
                   // Prevent duplicates if a user is somehow both parties (edge case)
                   if (!threads.any((t) => t.doc.id == doc.id)) {
-                    threads.add(_ThreadEntry(
-                      doc: doc,
-                      collection: collection,
-                      uid: uid,
-                    ));
+                    // Filter out deleted/hidden chats for this user
+                    final hiddenChats = data['hiddenChats'] as List<dynamic>? ?? [];
+                    if (!hiddenChats.contains(uid)) {
+                      threads.add(_ThreadEntry(
+                        doc: doc,
+                        collection: collection,
+                        uid: uid,
+                      ));
+                    }
                   }
                 }
               }
@@ -197,128 +201,150 @@ class InboxScreen extends StatelessWidget {
                   ? 'Sign Job'
                   : 'Ally Booking';
 
-              return ListTile(
-                contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 20, vertical: 8),
-                leading: Stack(
-                  children: [
-                    CircleAvatar(
-                      radius: 28,
-                      backgroundColor: collection == 'signJobs'
-                          ? ReallyColors.primaryOrange.withValues(alpha: 0.15)
-                          : ReallyColors.softBlueGrey2,
-                      child: Text(
-                        otherPartyName.isNotEmpty
-                            ? otherPartyName[0].toUpperCase()
-                            : "?",
-                        style: TextStyle(
-                          color: collection == 'signJobs'
-                              ? ReallyColors.primaryOrange
-                              : ReallyColors.deepBlue,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 18,
-                        ),
-                      ),
-                    ),
-                    if (hasUnread)
-                      Positioned(
-                        right: 0,
-                        top: 0,
-                        child: Container(
-                          width: 14,
-                          height: 14,
-                          decoration: BoxDecoration(
-                            color: Colors.red,
-                            shape: BoxShape.circle,
-                            border:
-                                Border.all(color: Colors.white, width: 2),
+              return Dismissible(
+                key: Key(jobId),
+                direction: DismissDirection.endToStart,
+                background: Container(
+                  alignment: Alignment.centerRight,
+                  padding: const EdgeInsets.only(right: 20),
+                  color: Colors.red,
+                  child: const Icon(Icons.delete, color: Colors.white),
+                ),
+                onDismissed: (direction) async {
+                  await FirebaseFirestore.instance.collection(collection).doc(jobId).update({
+                    'hiddenChats': FieldValue.arrayUnion([uid])
+                  });
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Chat removed'), duration: Duration(seconds: 2)),
+                    );
+                  }
+                },
+                child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 20, vertical: 8),
+                  leading: Stack(
+                    children: [
+                      CircleAvatar(
+                        radius: 28,
+                        backgroundColor: collection == 'signJobs'
+                            ? ReallyColors.primaryOrange.withValues(alpha: 0.15)
+                            : ReallyColors.softBlueGrey2,
+                        child: Text(
+                          otherPartyName.isNotEmpty
+                              ? otherPartyName[0].toUpperCase()
+                              : "?",
+                          style: TextStyle(
+                            color: collection == 'signJobs'
+                                ? ReallyColors.primaryOrange
+                                : ReallyColors.deepBlue,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 18,
                           ),
                         ),
                       ),
-                  ],
-                ),
-                title: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        address,
-                        style: TextStyle(
-                            fontWeight: hasUnread
-                                ? FontWeight.w900
-                                : FontWeight.bold,
-                            fontSize: 15),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    Container(
-                      margin: const EdgeInsets.only(left: 6),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: collection == 'signJobs'
-                            ? ReallyColors.primaryOrange.withValues(alpha: 0.1)
-                            : ReallyColors.deepBlue.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        tag,
-                        style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.bold,
-                          color: collection == 'signJobs'
-                              ? ReallyColors.primaryOrange
-                              : ReallyColors.deepBlue,
+                      if (hasUnread)
+                        Positioned(
+                          right: 0,
+                          top: 0,
+                          child: Container(
+                            width: 14,
+                            height: 14,
+                            decoration: BoxDecoration(
+                              color: Colors.red,
+                              shape: BoxShape.circle,
+                              border:
+                                  Border.all(color: Colors.white, width: 2),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  title: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          address,
+                          style: TextStyle(
+                              fontWeight: hasUnread
+                                  ? FontWeight.w900
+                                  : FontWeight.bold,
+                              fontSize: 15),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                subtitle: Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    "$otherPartyName: $lastMessage",
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: hasUnread
-                          ? Theme.of(context).colorScheme.onSurface
-                          : Theme.of(context)
-                              .colorScheme
-                              .onSurfaceVariant,
-                      fontWeight: hasUnread
-                          ? FontWeight.w600
-                          : FontWeight.normal,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                      if (lastTime != null)
+                        Text(
+                          _formatDate(lastTime.toDate()),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: hasUnread
+                                ? FontWeight.w900
+                                : FontWeight.normal,
+                            color: hasUnread
+                                ? ReallyColors.deepBlue
+                                : Colors.grey,
+                          ),
+                        ),
+                    ],
                   ),
-                ),
-                trailing: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    if (lastTime != null)
-                      Text(
-                        _formatDate(lastTime.toDate()),
-                        style: const TextStyle(
-                            fontSize: 11, color: Colors.grey),
-                      ),
-                    const SizedBox(height: 4),
-                    const Icon(Icons.arrow_forward_ios,
-                        size: 12, color: Colors.grey),
-                  ],
-                ),
-                onTap: () {
-                  openNewScreen(
-                    context,
-                    ChatScreen(
-                      jobId: jobId,
-                      otherPartyName: otherPartyName,
-                      collection: collection,
-                      receiverId: receiverId,
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: 4.0),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: collection == 'signJobs'
+                                ? ReallyColors.primaryOrange
+                                    .withValues(alpha: 0.15)
+                                : ReallyColors.softBlueGrey2,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            tag,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: collection == 'signJobs'
+                                  ? ReallyColors.primaryOrange
+                                  : ReallyColors.deepBlue,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            lastMessage,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontWeight: hasUnread
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
+                              color: hasUnread
+                                  ? ReallyColors.deepBlue
+                                  : Colors.grey,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  );
-                },
+                  ),
+                  onTap: () {
+                    openNewScreen(
+                      context,
+                      ChatScreen(
+                        bookingId: jobId,
+                        collection: collection,
+                        address: address,
+                        receiverId: receiverId,
+                      ),
+                    );
+                  },
+                ),
               );
             },
           );

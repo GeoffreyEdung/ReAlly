@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:provider/provider.dart';
 import 'package:really/components/primary/action_button.dart';
+import 'package:really/components/primary/address_autocomplete.dart';
 import 'package:really/components/primary/input_field2.dart';
 import 'package:really/screens/broker/others/home/select_ally.dart';
 import 'package:really/utils/app_provider.dart';
@@ -60,10 +61,9 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  InputField2(
+                  AddressAutocompleteField(
                     controller: addressController,
                     label: "Address",
-                    maxLines: 2,
                     hintText: "Input your address",
                   ),
                   const SizedBox(height: 20),

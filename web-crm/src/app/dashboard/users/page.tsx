@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
+import Link from 'next/link';
 import { db } from '@/lib/firebase';
 import {
   collection, getDocs, doc, updateDoc,
@@ -201,7 +202,7 @@ export default function UsersPage() {
                             className="btn btn-ghost btn-sm"
                             onClick={() => openEditModal(u)}
                           >
-                            Manage
+                            View Profile
                           </button>
                           {needsApproval && !u.isApproved && (
                             <button
@@ -240,7 +241,7 @@ export default function UsersPage() {
               onClick={() => setSelectedUser(null)}
               style={{ position: 'absolute', top: 20, right: 24, fontSize: 18, color: 'var(--text-muted)' }}
             >✕</button>
-            <h3 style={{ marginTop: 0, marginBottom: 16 }}>Manage User</h3>
+            <h3 style={{ marginTop: 0, marginBottom: 16 }}>User Profile</h3>
             
             <div style={{ marginBottom: 20, padding: 16, background: 'var(--bg-elevated)', borderRadius: 8, border: '1px solid var(--border-bright)' }}>
               <div style={{ fontWeight: 700, marginBottom: 8, fontSize: 16, color: 'var(--text-primary)' }}>{selectedUser.fullName || selectedUser.firstName + ' ' + selectedUser.lastName}</div>
@@ -379,6 +380,16 @@ export default function UsersPage() {
                 </p>
               </div>
             )}
+
+            <div style={{ marginBottom: 24, padding: 16, background: 'rgba(59,130,246,0.1)', borderRadius: 8, border: '1px solid rgba(59,130,246,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div>
+                <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--blue)', marginBottom: 4 }}>Live Messages</div>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>View the message thread and application history for this user.</div>
+              </div>
+              <Link href={`/dashboard/users/${selectedUser.id}/messages`} className="btn btn-primary btn-sm">
+                View Messages
+              </Link>
+            </div>
 
             <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
               <button 

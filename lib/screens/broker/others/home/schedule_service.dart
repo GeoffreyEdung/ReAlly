@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:really/components/primary/action_button.dart';
+import 'package:really/components/primary/address_autocomplete.dart';
 import 'package:really/components/primary/input_field2.dart';
 import 'package:really/screens/broker/others/home/payment_summary.dart';
 import 'package:really/utils/app_provider.dart';
@@ -202,31 +203,78 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
                           fontWeight: FontWeight.bold,
                         )),
                     const SizedBox(height: 5),
-                    GestureDetector(
-                      onTap: _pickTime,
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 20, vertical: 15),
-                        decoration: BoxDecoration(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: ReallyColors.softBlueGrey,
-                              width: 0.5,
-                            )),
-                        child: Text(
-                          selectedTime?.format(context) ?? 'Select Time',
-                          style: TextStyle(
-                              fontSize: 16,
-                              color: selectedTime == null
-                                  ? Colors.grey
-                                  : Theme.of(context).colorScheme.onSurface),
-                        ),
-                      ),
-                    ),
+                    context.read<AppProvider>().bookingMode == "sign" || needSignInstalled
+                        ? Row(
+                            children: [
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () => setState(() => selectedTime = const TimeOfDay(hour: 9, minute: 0)),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(vertical: 12),
+                                    decoration: BoxDecoration(
+                                      color: selectedTime != null && selectedTime!.hour < 12 ? ReallyColors.deepBlue : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(color: ReallyColors.deepBlue),
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        "AM",
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          color: selectedTime != null && selectedTime!.hour < 12 ? Colors.white : ReallyColors.deepBlue,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () => setState(() => selectedTime = const TimeOfDay(hour: 14, minute: 0)),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(vertical: 12),
+                                    decoration: BoxDecoration(
+                                      color: selectedTime != null && selectedTime!.hour >= 12 ? ReallyColors.deepBlue : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(color: ReallyColors.deepBlue),
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        "PM",
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          color: selectedTime != null && selectedTime!.hour >= 12 ? Colors.white : ReallyColors.deepBlue,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          )
+                        : GestureDetector(
+                            onTap: _pickTime,
+                            child: Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+                              decoration: BoxDecoration(
+                                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: ReallyColors.softBlueGrey,
+                                    width: 0.5,
+                                  )),
+                              child: Text(
+                                selectedTime?.format(context) ?? 'Select Time',
+                                style: TextStyle(
+                                    fontSize: 16,
+                                    color: selectedTime == null
+                                        ? Colors.grey
+                                        : Theme.of(context).colorScheme.onSurface),
+                              ),
+                            ),
+                          ),
                     const SizedBox(height: 15),
                     if (!_isAvailable && !_isCheckingAvailability)
                       const Row(
@@ -255,11 +303,10 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
                         ],
                       ),
                     const SizedBox(height: 30),
-                    InputField2(
+                    AddressAutocompleteField(
                       label: "Address",
                       hintText: "Input your address",
                       controller: addressController,
-                      maxLines: 3,
                     ),
                     const SizedBox(height: 20),
                     Row(

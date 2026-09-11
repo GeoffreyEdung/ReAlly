@@ -97,28 +97,50 @@ class _NotificationScreenState extends State<NotificationScreen> {
                         timestampStr = DateFormat('MMM d, h:mm a').format(dt);
                       }
 
-                      return notificationCard(
-                        context,
-                        title: data['title'] ?? "Notification",
-                        message: data['body'] ?? "",
-                        timestamp: timestampStr,
-                        onTap: () {
-                          if (type == 'job_request' && relatedId != null && relatedId.isNotEmpty) {
-                            openNewScreen(
-                                context,
-                                JobPendingScreen(
-                                  bookingId: relatedId,
-                                ));
-                          } else if (type == 'rejected' && relatedId != null && relatedId.isNotEmpty) {
-                            openNewScreen(context,
-                                RejectReasonScreen(bookingId: relatedId));
-                          } else if ((type == 'completed' || type == 'status_update') && relatedId != null && relatedId.isNotEmpty) {
-                            openNewScreen(context,
-                                JobInProgressScreen(bookingId: relatedId));
-                          } else if (type == 'new_sign_job') {
-                            openNewScreen(context, const WranglerJobBoardScreen());
-                          }
+                      final docId = notifications[index].id;
+
+                      return Dismissible(
+                        key: Key(docId),
+                        direction: DismissDirection.endToStart,
+                        background: Container(
+                          alignment: Alignment.centerRight,
+                          padding: const EdgeInsets.only(right: 20),
+                          margin: const EdgeInsets.only(bottom: 20),
+                          decoration: BoxDecoration(
+                            color: Colors.red,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: const Icon(Icons.delete, color: Colors.white),
+                        ),
+                        onDismissed: (direction) {
+                          FirebaseFirestore.instance.collection('notifications').doc(docId).delete();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Notification deleted', style: TextStyle(color: Colors.white)), backgroundColor: Colors.black87, duration: Duration(seconds: 2)),
+                          );
                         },
+                        child: notificationCard(
+                          context,
+                          title: data['title'] ?? "Notification",
+                          message: data['body'] ?? "",
+                          timestamp: timestampStr,
+                          onTap: () {
+                            if (type == 'job_request' && relatedId != null && relatedId.isNotEmpty) {
+                              openNewScreen(
+                                  context,
+                                  JobPendingScreen(
+                                    bookingId: relatedId,
+                                  ));
+                            } else if (type == 'rejected' && relatedId != null && relatedId.isNotEmpty) {
+                              openNewScreen(context,
+                                  RejectReasonScreen(bookingId: relatedId));
+                            } else if ((type == 'completed' || type == 'status_update') && relatedId != null && relatedId.isNotEmpty) {
+                              openNewScreen(context,
+                                  JobInProgressScreen(bookingId: relatedId));
+                            } else if (type == 'new_sign_job') {
+                              openNewScreen(context, const WranglerJobBoardScreen());
+                            }
+                          },
+                        ),
                       );
                     },
                   );

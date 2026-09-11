@@ -69,8 +69,9 @@
         .btn {
             display: inline-flex; align-items: center; justify-content: center;
             padding: 0.9rem 2rem; border-radius: 50px; font-weight: 600; font-size: 0.95rem;
-            transition: all 0.3s ease; cursor: pointer; border: none; text-decoration: none;
+            transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1); cursor: pointer; border: none; text-decoration: none;
         }
+        .btn:active { transform: scale(0.97) !important; }
         .btn-primary {
             background: linear-gradient(135deg, var(--orange), var(--dark-orange));
             color: #fff; box-shadow: 0 8px 28px var(--orange-glow);
@@ -111,7 +112,7 @@
             background: var(--orange-dim); border: 1px solid rgba(255,107,0,0.25);
             color: var(--orange); border-radius: 50px;
             font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px;
-            margin-bottom: 2rem; animation: fadeDown 0.8s ease forwards;
+            margin-bottom: 2rem; animation: fadeDown 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
         .hero-badge::before { content:'●'; font-size: 8px; animation: blink 1.5s ease infinite; }
         @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
@@ -119,19 +120,19 @@
             font-size: clamp(2.8rem, 6vw, 5.5rem); line-height: 1.05;
             letter-spacing: -2px; margin-bottom: 1.5rem;
             opacity: 0; transform: translateY(20px);
-            animation: fadeUp 0.9s 0.15s ease forwards;
+            animation: fadeUp 0.9s 0.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
         .hero h1 .accent { color: var(--orange); }
         .hero p {
             font-size: clamp(1rem, 2vw, 1.25rem); color: var(--muted);
             max-width: 680px; margin: 0 auto 3.5rem; line-height: 1.75;
             opacity: 0; transform: translateY(20px);
-            animation: fadeUp 0.9s 0.3s ease forwards;
+            animation: fadeUp 0.9s 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
         .hero-cta {
             display: flex; gap: 1.2rem; flex-wrap: wrap; justify-content: center;
             opacity: 0; transform: translateY(20px);
-            animation: fadeUp 0.9s 0.45s ease forwards;
+            animation: fadeUp 0.9s 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
         /* ── Stats bar ── */
@@ -163,23 +164,25 @@
             background: linear-gradient(90deg, var(--orange), transparent);
             opacity: 0; transition: opacity 0.3s;
         }
-        .feature-card:hover { transform: translateY(-6px); border-color: rgba(255,107,0,0.25); box-shadow: 0 24px 48px rgba(0,0,0,0.35); }
+        .feature-card:hover { transform: translateY(-8px); border-color: rgba(255,107,0,0.3); box-shadow: 0 24px 48px rgba(0,0,0,0.45); }
         .feature-card:hover::after { opacity: 1; }
         .icon-box {
             width: 54px; height: 54px; background: var(--orange-dim);
             border-radius: 14px; display: flex; align-items: center; justify-content: center;
             font-size: 1.6rem; margin-bottom: 1.5rem;
-            border: 1px solid rgba(255,107,0,0.2); transition: all 0.35s ease;
+            border: 1px solid rgba(255,107,0,0.2); transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
         }
-        .feature-card:hover .icon-box { background: var(--orange); box-shadow: 0 8px 24px var(--orange-glow); }
+        .feature-card:hover .icon-box { background: var(--orange); box-shadow: 0 8px 24px var(--orange-glow); transform: scale(1.1) rotate(2deg); }
         .feature-card h3 { font-size: 1.3rem; margin-bottom: 0.75rem; letter-spacing: -0.3px; }
         .feature-card p { color: var(--muted); line-height: 1.75; font-size: 0.95rem; }
 
         /* ── Role Cards ── */
         .roles { padding: 5rem 5%; }
         .roles-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-top: 4rem; }
-        .role-card { padding: 2.5rem 2rem; border-radius: 20px; position: relative; overflow: hidden; }
-        .role-card-icon { font-size: 2rem; margin-bottom: 1.2rem; }
+        .role-card { padding: 2.5rem 2rem; border-radius: 20px; position: relative; overflow: hidden; transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
+        .role-card:hover { transform: translateY(-6px); box-shadow: 0 20px 40px rgba(0,0,0,0.4); }
+        .role-card-icon { font-size: 2rem; margin-bottom: 1.2rem; transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
+        .role-card:hover .role-card-icon { transform: scale(1.15) rotate(-3deg); }
         .role-card h3 { font-size: 1.4rem; margin-bottom: 0.75rem; }
         .role-card p { color: var(--muted); font-size: 0.95rem; line-height: 1.75; margin-bottom: 1.5rem; }
         .role-card .card-cta {
@@ -257,7 +260,7 @@
         /* ── Animations ── */
         @keyframes fadeUp   { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:none} }
         @keyframes fadeDown { from{opacity:0;transform:translateY(-16px)} to{opacity:1;transform:none} }
-        .reveal { opacity:0; transform:translateY(36px); transition: all 0.75s cubic-bezier(0.4,0,0.2,1); }
+        .reveal { opacity:0; transform:translateY(36px); transition: all 0.85s cubic-bezier(0.22, 1, 0.36, 1); }
         .reveal.active { opacity:1; transform:none; }
         .d1{transition-delay:0.08s} .d2{transition-delay:0.16s} .d3{transition-delay:0.24s}
         .d4{transition-delay:0.32s} .d5{transition-delay:0.40s} .d6{transition-delay:0.48s}
@@ -375,6 +378,20 @@
             <div class="video-card">
                 <video id="vid2" src="videos/ad2.mp4" muted playsinline preload="auto"></video>
                 <div class="mute-toggle" onclick="toggleMute('vid2', this)" title="Mute/Unmute">
+                    <span class="icon-muted">🔇</span>
+                    <span class="icon-unmuted" style="display:none;">🔊</span>
+                </div>
+            </div>
+            <div class="video-card">
+                <video id="vid3" src="videos/S19-V15-invideo-timeline-export.mp4" muted playsinline preload="auto"></video>
+                <div class="mute-toggle" onclick="toggleMute('vid3', this)" title="Mute/Unmute">
+                    <span class="icon-muted">🔇</span>
+                    <span class="icon-unmuted" style="display:none;">🔊</span>
+                </div>
+            </div>
+            <div class="video-card">
+                <video id="vid4" src="videos/S21-V11-invideo-timeline-export.mp4" muted playsinline preload="auto"></video>
+                <div class="mute-toggle" onclick="toggleMute('vid4', this)" title="Mute/Unmute">
                     <span class="icon-muted">🔇</span>
                     <span class="icon-unmuted" style="display:none;">🔊</span>
                 </div>
@@ -688,9 +705,8 @@
                         const prev = currentAd;
                         currentAd = (currentAd + 1) % ads.length;
                         
-                        // Hide old ad, show new ad
+                        // Hide old ad (triggers fade out via CSS transition)
                         ads[prev].classList.remove('active-ad');
-                        ads[currentAd].classList.add('active-ad');
                         
                         // Stop old video, reset time, force mute
                         const prevVid = ads[prev].querySelector('video');
@@ -700,17 +716,23 @@
                             prevVid.muted = true; 
                         }
                         
-                        // Reset mute icon for old video
-                        const iconMuted = ads[prev].querySelector('.icon-muted');
-                        const iconUnmuted = ads[prev].querySelector('.icon-unmuted');
-                        if (iconMuted) iconMuted.style.display = 'inline-block';
-                        if (iconUnmuted) iconUnmuted.style.display = 'none';
-                        
-                        // Play new video
-                        const currentVid = ads[currentAd].querySelector('video');
-                        if (currentVid) {
-                            currentVid.play().catch(e => console.log('Autoplay transition blocked:', e));
-                        }
+                        // Wait 1 second (black screen pause) before showing new ad
+                        setTimeout(() => {
+                            // Show new ad
+                            ads[currentAd].classList.add('active-ad');
+                            
+                            // Reset mute icon for old video
+                            const iconMuted = ads[prev].querySelector('.icon-muted');
+                            const iconUnmuted = ads[prev].querySelector('.icon-unmuted');
+                            if (iconMuted) iconMuted.style.display = 'inline-block';
+                            if (iconUnmuted) iconUnmuted.style.display = 'none';
+                            
+                            // Play new video
+                            const currentVid = ads[currentAd].querySelector('video');
+                            if (currentVid) {
+                                currentVid.play().catch(e => console.log('Autoplay transition blocked:', e));
+                            }
+                        }, 1000);
                     });
                 }
             });

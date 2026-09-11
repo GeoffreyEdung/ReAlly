@@ -5,6 +5,7 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:really/utils/app_provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/sanitizer.dart';
 import 'package:really/utils/functions.dart';
@@ -109,13 +110,13 @@ class _WranglerJobBoardScreenState extends State<WranglerJobBoardScreen> {
                   const SizedBox(height: 16),
                   const Text(
                     'No open jobs right now',
-                    style: TextStyle(fontSize: 16, color: Colors.grey),
+                    style: TextStyle(fontSize: 16, color: Colors.grey, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Check back soon, new jobs appear here\nas brokers post them.',
+                    'If you tapped a notification, the job may have\nalready been claimed by another Wrangler.\nCheck back soon for new jobs.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 13, color: Colors.grey.shade400),
+                    style: TextStyle(fontSize: 13, color: Colors.grey.shade500),
                   ),
                 ],
               ),
@@ -305,12 +306,30 @@ class _SignJobCardState extends State<_SignJobCard> {
                     size: 16, color: Colors.grey),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text(
-                    address,
-                    style: const TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.w500),
+                  child: GestureDetector(
+                    onTap: () async {
+                      final url = Uri.parse('https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(address)}');
+                      if (await canLaunchUrl(url)) {
+                        await launchUrl(url);
+                      }
+                    },
+                    child: Text(
+                      address,
+                      style: const TextStyle(
+                          fontSize: 14, fontWeight: FontWeight.w500, color: ReallyColors.deepBlue, decoration: TextDecoration.underline),
+                    ),
                   ),
                 ),
+                IconButton(
+                  icon: const Icon(Icons.map_outlined, color: ReallyColors.primaryOrange, size: 20),
+                  onPressed: () async {
+                    final url = Uri.parse('https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(address)}');
+                    if (await canLaunchUrl(url)) {
+                      await launchUrl(url);
+                    }
+                  },
+                  tooltip: 'View on Map',
+                )
               ],
             ),
             const SizedBox(height: 8),

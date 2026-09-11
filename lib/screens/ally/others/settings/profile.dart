@@ -57,6 +57,14 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
   bool _stripeSetupComplete = false;
   bool _isLaunchingStripe = false;
 
+  String? freelancerType;
+  String? driversLicenseURL;
+  String? insuranceURL;
+  File? _driversLicenseFile;
+  File? _insuranceFile;
+  final TextEditingController dlExpiryController = TextEditingController();
+  final TextEditingController insuranceExpiryController = TextEditingController();
+
   @override
   void initState() {
     super.initState();
@@ -82,10 +90,15 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
         serviceAddressController.text = userInfo["serviceAddress"] ?? "";
         serviceRadiusController.text = userInfo["serviceRadius"]?.toString() ?? "25";
         videoReelController.text = userInfo["videoReel"] ?? "";
-        packages.clear();
         packages
             .addAll(List<Map<String, dynamic>>.from(userInfo["packages"] ?? []));
         _stripeSetupComplete = userInfo["stripeConnectSetupComplete"] ?? false;
+        
+        freelancerType = userInfo["freelancerType"];
+        driversLicenseURL = userInfo["driversLicenseURL"];
+        insuranceURL = userInfo["insuranceURL"];
+        dlExpiryController.text = userInfo["dlExpiryDate"] ?? "";
+        insuranceExpiryController.text = userInfo["insuranceExpiryDate"] ?? "";
       }
 
       if (mounted) setState(() {});
@@ -377,6 +390,30 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
               },
             ),
             const SizedBox(height: 20),
+            if (freelancerType == "signWrangler" || freelancerType == "sign") ...[
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: Text("Compliance Documents",
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+              ),
+              const SizedBox(height: 15),
+              _buildDocUploadSection("Driver's License", driversLicenseURL, _driversLicenseFile, () => _pickDocument("dl")),
+              const SizedBox(height: 10),
+              InputField(
+                controller: dlExpiryController,
+                hintText: "YYYY-MM-DD",
+                fieldName: 'License Expiration Date',
+              ),
+              const SizedBox(height: 20),
+              _buildDocUploadSection("Car Insurance", insuranceURL, _insuranceFile, () => _pickDocument("ins")),
+              const SizedBox(height: 10),
+              InputField(
+                controller: insuranceExpiryController,
+                hintText: "YYYY-MM-DD",
+                fieldName: 'Insurance Expiration Date',
+              ),
+              const SizedBox(height: 30),
+            ],
             // Bank Info Section
             GestureDetector(
               onTap: _isLaunchingStripe ? null : _launchStripeOnboarding,
@@ -481,6 +518,56 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
     }
   }
 
+  Future<void> _pickDocument(String type) async {
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 70);
+    if (picked != null) {
+      setState(() {
+        if (type == "dl") {
+          _driversLicenseFile = File(picked.path);
+        } else {
+          _insuranceFile = File(picked.path);
+        }
+      });
+    }
+  }
+
+  Widget _buildDocUploadSection(String title, String? url, File? localFile, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: ReallyColors.softBlueGrey, width: 0.5),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              (url != null || localFile != null) ? Icons.check_circle : Icons.upload_file,
+              color: (url != null || localFile != null) ? Colors.green : ReallyColors.deepBlue,
+            ),
+            const SizedBox(width: 15),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text("Upload $title", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  if (localFile != null)
+                    const Text("New file selected", style: TextStyle(color: Colors.green, fontSize: 11))
+                  else if (url != null)
+                    const Text("Uploaded", style: TextStyle(color: Colors.green, fontSize: 11))
+                  else
+                    const Text("Required for approval", style: TextStyle(color: Colors.grey, fontSize: 11)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _addPortfolioImage() async {
     if ((portfolioURLs.length + newPortfolioFiles.length) >= 10) {
       EasyLoading.showError("You can only upload up to 10 portfolio images.");
@@ -539,7 +626,23 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
         geohash = locationService.getGeohash(serviceLocation.latitude, serviceLocation.longitude);
       }
 
-      final profileData = Sanitizer.sanitizeMap({
+      if (_driversLicenseFile != null) {
+        EasyLoading.show(status: "Uploading DL...");
+        final dlRef = FirebaseStorage.instance.ref("users/$userId/dl.jpg");
+        await dlRef.putFile(_driversLicenseFile!);
+        driversLicenseURL = await dlRef.getDownloadURL();
+      }
+
+      if (_insuranceFile != null) {
+        EasyLoading.show(status: "Uploading Insurance...");
+        final insRef = FirebaseStorage.instance.ref("users/$userId/insurance.jpg");
+        await insRef.putFile(_insuranceFile!);
+        insuranceURL = await insRef.getDownloadURL();
+      }
+
+      EasyLoading.show(status: "Saving Profile...");
+
+      final profileDataMap = {
         "fullName": fullNameController.text,
         "about": aboutController.text,
         "servicePrice": priceController.text,
@@ -552,7 +655,16 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
         "serviceRadius": double.tryParse(serviceRadiusController.text) ?? 25.0,
         "serviceLocation": serviceLocation,
         "geohash": geohash,
-      });
+      };
+
+      if (freelancerType == "signWrangler" || freelancerType == "sign") {
+        if (driversLicenseURL != null) profileDataMap["driversLicenseURL"] = driversLicenseURL!;
+        if (insuranceURL != null) profileDataMap["insuranceURL"] = insuranceURL!;
+        profileDataMap["dlExpiryDate"] = dlExpiryController.text.trim();
+        profileDataMap["insuranceExpiryDate"] = insuranceExpiryController.text.trim();
+      }
+
+      final profileData = Sanitizer.sanitizeMap(profileDataMap);
 
       await firestore.collection("users").doc(userId).update(profileData);
 

@@ -4,6 +4,7 @@ import 'package:really/components/primary/action_button.dart';
 import 'package:really/screens/ally/others/home/upload_image.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class JobInProgressScreen extends StatefulWidget {
   final String bookingId;
@@ -68,10 +69,36 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                             fontSize: 11, color: Colors.grey),
                       ),
                       const SizedBox(height: 12),
-                      Text(
-                        data['serviceAddress'] ?? 'No Address',
-                        style: const TextStyle(
-                            fontSize: 24, fontWeight: FontWeight.bold),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () async {
+                                final addr = data['serviceAddress'] ?? '';
+                                final url = Uri.parse('https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(addr)}');
+                                if (await canLaunchUrl(url)) {
+                                  await launchUrl(url);
+                                }
+                              },
+                              child: Text(
+                                data['serviceAddress'] ?? 'No Address',
+                                style: const TextStyle(
+                                    fontSize: 24, fontWeight: FontWeight.bold, color: ReallyColors.deepBlue, decoration: TextDecoration.underline),
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.map_outlined, color: ReallyColors.primaryOrange, size: 28),
+                            onPressed: () async {
+                              final addr = data['serviceAddress'] ?? '';
+                              final url = Uri.parse('https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(addr)}');
+                              if (await canLaunchUrl(url)) {
+                                await launchUrl(url);
+                              }
+                            },
+                            tooltip: 'View on Map',
+                          )
+                        ],
                       ),
                       const SizedBox(height: 5),
                       Text(
@@ -107,11 +134,13 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                   ),
                 ),
                 const SizedBox(height: 40),
-                if (data['status'] == 'In Progress')
+                if (data['status'] == 'In Progress' || data['status'] == 'Sign Picked Up')
                   ActionButton(
-                      title: "Continue",
+                      title: data['status'] == 'Sign Picked Up' 
+                          ? (data['bookingMode'] == 'remove' ? "Complete Removal & Drop Off" : "Submit Install Photos")
+                          : "Continue",
                       onPressed: () {
-                        openNewScreen(context, UploadImageScreen(bookingId: widget.bookingId));
+                        openNewScreen(context, UploadImageScreen(bookingId: widget.bookingId, step: data['status'] == 'Sign Picked Up' ? 2 : 1));
                       }),
                 if (data['status'] == 'Pending Approval')
                   const Center(

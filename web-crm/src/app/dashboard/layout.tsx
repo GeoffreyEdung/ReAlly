@@ -4,16 +4,22 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import {
+  LayoutDashboard, Users, CalendarDays, SignpostBig,
+  ClipboardList, MapPin, TrendingUp, Settings, LogOut, Menu, X,
+} from 'lucide-react';
 
-const navItems = [
-  { href: '/dashboard',          icon: '▦',  label: 'Overview' },
-  { href: '/dashboard/users',    icon: '👥', label: 'User Management' },
-  { href: '/dashboard/bookings', icon: '📋', label: 'Bookings' },
-  { href: '/dashboard/sign-jobs',icon: '🪧', label: 'Sign Jobs' },
-  { href: '/dashboard/waitlist', icon: '📝', label: 'Applications' },
-  { href: '/dashboard/leads',    icon: '📍', label: 'Expansion Leads' },
-  { href: '/dashboard/ad-sales', icon: '📈', label: 'Ad Sales' },
-  { href: '/dashboard/settings', icon: '⚙️', label: 'Platform Settings' },
+type NavItem = { href: string; Icon: React.FC<{ size?: number }>; label: string };
+
+const navItems: NavItem[] = [
+  { href: '/dashboard',           Icon: LayoutDashboard, label: 'Overview' },
+  { href: '/dashboard/users',     Icon: Users,           label: 'User Management' },
+  { href: '/dashboard/bookings',  Icon: CalendarDays,    label: 'Bookings' },
+  { href: '/dashboard/sign-jobs', Icon: SignpostBig,      label: 'Sign Jobs' },
+  { href: '/dashboard/waitlist',  Icon: ClipboardList,   label: 'Applications' },
+  { href: '/dashboard/leads',     Icon: MapPin,          label: 'Expansion Leads' },
+  { href: '/dashboard/ad-sales',  Icon: TrendingUp,      label: 'Ad Sales' },
+  { href: '/dashboard/settings',  Icon: Settings,        label: 'Platform Settings' },
 ];
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -28,8 +34,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       {/* Mobile Topbar & Hamburger (Only visible on small screens) */}
       <div className="mobile-header">
         <div className="sidebar-logo-text" style={{ fontSize: 16 }}>Re<span style={{ color: 'var(--orange)' }}>Ally</span> CRM</div>
-        <button className="hamburger-btn" onClick={toggleMenu}>
-          {mobileMenuOpen ? '✕' : '☰'}
+        <button className="hamburger-btn" onClick={toggleMenu} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
         </button>
       </div>
 
@@ -52,14 +58,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             onClick={() => setMobileMenuOpen(false)}
             className={`nav-item ${pathname === item.href ? 'active' : ''}`}
           >
-            <span className="nav-icon">{item.icon}</span>
+            <span className="nav-icon" style={{ display: 'flex' }}><item.Icon size={18} /></span>
             {item.label}
           </Link>
         ))}
 
         <div className="sidebar-bottom">
           <button className="nav-item" style={{ width: '100%' }} onClick={logout}>
-            <span className="nav-icon">🚪</span>
+            <span className="nav-icon" style={{ display: 'flex' }}><LogOut size={18} /></span>
             Sign Out
           </button>
         </div>
