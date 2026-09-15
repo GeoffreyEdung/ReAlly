@@ -350,7 +350,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       // In Progress OR waiting for broker approval
                       docs = allDocs.where((d) {
                         final s = (d.data() as Map<String, dynamic>)['status'];
-                        return s == 'in_progress' || s == 'Pending Approval';
+                        return s == 'in_progress' || s == 'Pending Approval' || s == 'Sign Picked Up';
                       }).toList();
                     } else {
                       docs = allDocs.where((d) {
