@@ -18,15 +18,20 @@ service cloud.firestore {
       return (!('firstName' in data) || data.firstName is string && data.firstName.size() <= 100) &&
              (!('lastName' in data) || data.lastName is string && data.lastName.size() <= 100) &&
              (!('email' in data) || data.email is string && data.email.size() <= 255) &&
-             (!('bio' in data) || data.bio is string && data.bio.size() <= 1000) &&
+             (!('bio' in data) || data.bio is string && data.bio.size() <= 2000) &&
              (!('brokerageName' in data) || data.brokerageName is string && data.brokerageName.size() <= 150) &&
              (!('fullName' in data) || data.fullName is string && data.fullName.size() <= 100) &&
-             (!('about' in data) || data.about is string && data.about.size() <= 500) &&
+             (!('about' in data) || data.about is string && data.about.size() <= 2000) &&
              (!('licenseNumber' in data) || data.licenseNumber is string && data.licenseNumber.size() <= 50) &&
-             (!('photoURL' in data) || data.photoURL is string && data.photoURL.size() <= 500) &&
+             // photoURL can be a long Google CDN URL — 2000 chars to match URL max length
+             (!('photoURL' in data) || data.photoURL is string && data.photoURL.size() <= 2000) &&
              (!('vehicleMakeModel' in data) || data.vehicleMakeModel is string && data.vehicleMakeModel.size() <= 100) &&
              (!('licensePlate' in data) || data.licensePlate is string && data.licensePlate.size() <= 50) &&
-             (!('selfieUrl' in data) || data.selfieUrl is string && data.selfieUrl.size() <= 500);
+             (!('selfieUrl' in data) || data.selfieUrl is string && data.selfieUrl.size() <= 2000) &&
+             // FCM push token and notification preference flags written by the Flutter app
+             (!('fcmToken' in data) || data.fcmToken is string && data.fcmToken.size() <= 500) &&
+             (!('notificationsEnabled' in data) || data.notificationsEnabled is bool) &&
+             (!('jobNotificationsEnabled' in data) || data.jobNotificationsEnabled is bool);
     }
 
     // Helper: Validate booking schema to prevent NoSQL injection or arbitrary fields

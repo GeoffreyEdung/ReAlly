@@ -22,15 +22,35 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObserver {
   final _uid = FirebaseAuth.instance.currentUser?.uid;
   bool _isLoadingConnect = true;
   bool _isSetupComplete = false;
+  bool _stripeFlowOpened = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _checkConnectStatus();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Called every time the app comes back to the foreground.
+  /// If the user previously tapped Payout Settings (opening Safari for
+  /// Stripe Express onboarding), we re-check their connect status so the
+  /// badge updates to "Connected" without requiring a manual restart.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _stripeFlowOpened) {
+      _stripeFlowOpened = false;
+      _checkConnectStatus();
+    }
   }
 
   Future<void> _checkConnectStatus() async {
@@ -59,6 +79,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final Uri url = Uri.parse(urlStr);
       EasyLoading.dismiss();
       if (await canLaunchUrl(url)) {
+        // Flag so that when the user returns from Safari (after completing
+        // Stripe Express onboarding), didChangeAppLifecycleState fires
+        // resumed → _checkConnectStatus() → badge flips to "Connected".
+        _stripeFlowOpened = true;
         await launchUrl(url, mode: LaunchMode.externalApplication);
       } else {
         EasyLoading.showError("Could not launch link");
