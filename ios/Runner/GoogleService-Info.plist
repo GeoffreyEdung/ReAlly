@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>CLIENT_ID</key>
-	<string>727648552961-bk68aei8appd1h0le8tqhr5rucdv7fim.apps.googleusercontent.com</string>
+	<string>727648552961-592ho4rgvpietcbgtr3ina9n67h3k26v.apps.googleusercontent.com</string>
 	<key>REVERSED_CLIENT_ID</key>
-	<string>com.googleusercontent.apps.727648552961-bk68aei8appd1h0le8tqhr5rucdv7fim</string>
+	<string>com.googleusercontent.apps.727648552961-592ho4rgvpietcbgtr3ina9n67h3k26v</string>
 	<key>ANDROID_CLIENT_ID</key>
 	<string>727648552961-baftj6v4l7l0k562d1t0vovgvobnasss.apps.googleusercontent.com</string>
 	<key>API_KEY</key>
@@ -31,6 +31,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:727648552961:ios:2087a91e5711cfa5c61800</string>
+	<string>1:727648552961:ios:4dc498a3cc35de86c61800</string>
 </dict>
 </plist>
