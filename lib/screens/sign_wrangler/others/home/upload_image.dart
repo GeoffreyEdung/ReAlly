@@ -193,11 +193,11 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: ReallyColors.primaryOrange.withValues(alpha: 0.3)),
               ),
-              child: const Row(
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.info_outline, color: ReallyColors.primaryOrange),
-                  SizedBox(width: 12),
+                  const Icon(Icons.info_outline, color: ReallyColors.primaryOrange),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       widget.isPickupStep
