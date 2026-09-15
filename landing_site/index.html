@@ -337,6 +337,32 @@
             .form-wrapper { padding: 2rem 1.5rem; }
             .showcase { padding: 0 5% 5rem; }
         }
+
+        /* ── Compliance ── */
+        .form-consent {
+            display: flex; gap: 10px; align-items: flex-start;
+            margin-bottom: 1.5rem; font-size: 0.8rem; color: var(--muted);
+        }
+        .form-consent input { margin-top: 3px; }
+        .form-consent a { color: var(--orange); text-decoration: underline; }
+
+        .cookie-banner {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            background: rgba(11, 15, 25, 0.95); border: 1px solid var(--border);
+            padding: 1rem 1.5rem; border-radius: 12px; z-index: 1000;
+            display: flex; gap: 1.5rem; align-items: center; justify-content: space-between;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+            max-width: 90vw; width: 600px; opacity: 0; pointer-events: none;
+            transition: all 0.4s ease; backdrop-filter: blur(10px);
+        }
+        .cookie-banner.show { opacity: 1; pointer-events: auto; bottom: 30px; }
+        .cookie-text { font-size: 0.85rem; color: var(--muted); line-height: 1.5; }
+        .cookie-text a { color: var(--orange); }
+        .cookie-btn {
+            background: var(--orange); color: white; border: none;
+            padding: 0.6rem 1.2rem; border-radius: 8px; font-weight: 600;
+            font-size: 0.85rem; cursor: pointer; white-space: nowrap;
+        }
     </style>
 </head>
 <body>
@@ -541,6 +567,11 @@
                     </div>
                 </div>
 
+                <div class="form-consent">
+                    <input type="checkbox" id="form-consent" required>
+                    <label for="form-consent">I agree to the <a href="terms.html" target="_blank">Terms of Service</a> and <a href="privacy.html" target="_blank">Privacy Policy</a>.</label>
+                </div>
+
                 <button id="submit-btn" class="submit-btn" onclick="submitLead()">
                     Submit My Interest →
                 </button>
@@ -573,12 +604,23 @@
                 <h4>Legal</h4>
                 <a href="privacy.html">Privacy Policy</a>
                 <a href="terms.html">Terms of Service</a>
+                <a href="cookie.html">Cookie Policy</a>
+                <a href="refund.html">Refund Policy</a>
             </div>
         </div>
         <div class="footer-bottom">
             <p>© 2026 ReAlly LLC. All rights reserved.</p>
         </div>
     </footer>
+
+    <!-- Cookie Banner -->
+    <div id="cookie-banner" class="cookie-banner">
+        <div class="cookie-text">
+            We use essential cookies to ensure our platform functions securely and effectively. 
+            By continuing to use this site, you consent to our <a href="cookie.html">Cookie Policy</a>.
+        </div>
+        <button class="cookie-btn" onclick="acceptCookies()">Accept</button>
+    </div>
 
     <!-- ── Firebase SDK (modular, client-side) ── -->
     <script type="module">
@@ -620,6 +662,10 @@
             }
             if (!name || !email || !zip) {
                 errorText.textContent = 'Please fill in all required fields (Name, Email, Location).';
+                errorDiv.style.display = 'block'; return;
+            }
+            if (!document.getElementById('form-consent').checked) {
+                errorText.textContent = 'You must agree to the Terms of Service and Privacy Policy.';
                 errorDiv.style.display = 'block'; return;
             }
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -666,6 +712,17 @@
             entries.forEach(e => { if(e.isIntersecting){ e.target.classList.add('active'); observer.unobserve(e.target); } });
         }, { threshold: 0.08 });
         document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+        // Cookie Consent Logic
+        if (!localStorage.getItem('cookieConsent')) {
+            setTimeout(() => {
+                document.getElementById('cookie-banner').classList.add('show');
+            }, 1500);
+        }
+        function acceptCookies() {
+            localStorage.setItem('cookieConsent', 'true');
+            document.getElementById('cookie-banner').classList.remove('show');
+        }
     </script>
     <script>
         // Mute Toggle Logic
