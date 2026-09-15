@@ -769,56 +769,6 @@ export const sendNotifyOnNewSignJob = functions.firestore
     }
   });
 
-// ─────────────────────────────────────────────────────────────
-//  SCHEDULED CRON JOBS
-// ─────────────────────────────────────────────────────────────
-
-export const checkExpiredDocuments = functions.pubsub.schedule("every 24 hours").onRun(async (context) => {
-  const usersSnapshot = await admin.firestore().collection("users")
-    .where("freelancerType", "in", ["signWrangler", "sign"])
-    .get();
-
-  const today = new Date().toISOString().split('T')[0];
-
-  for (const doc of usersSnapshot.docs) {
-    const userData = doc.data();
-    const dlExpiry = userData.dlExpiryDate;
-    const insExpiry = userData.insuranceExpiryDate;
-    
-    let isExpired = false;
-    let expiredDoc = "";
-
-    if (dlExpiry && dlExpiry < today) {
-      isExpired = true;
-      expiredDoc = "Driver's License";
-    } else if (insExpiry && insExpiry < today) {
-      isExpired = true;
-      expiredDoc = "Car Insurance";
-    }
-
-    if (isExpired && userData.status !== 'suspended') {
-      await doc.ref.update({
-        status: 'suspended',
-        isApproved: false,
-      });
-
-      const fcmToken = userData.fcmToken;
-      if (fcmToken) {
-        await admin.messaging().send({
-          token: fcmToken,
-          notification: {
-            title: "Account Suspended",
-            body: `Your ${expiredDoc} has expired. Please upload a valid document in the app to restore your account.`,
-          },
-          apns: { payload: { aps: { sound: "default", badge: 1 } } },
-          android: { priority: "high", notification: { sound: "default" } },
-        });
-      }
-      console.log(`Suspended user ${doc.id} due to expired ${expiredDoc}`);
-    }
-  }
-});
-
 
 export const deleteInactiveUsers = functions.pubsub.schedule("every 24 hours").onRun(async (context) => {
   const now = Date.now();
