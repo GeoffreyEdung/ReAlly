@@ -32,6 +32,8 @@ class _ComplianceScreenState extends State<ComplianceScreen> {
   bool _agreedToTerms = false;
   File? _driversLicenseImage;
   File? _insuranceImage;
+  DateTime? _dlExpiryDate;
+  DateTime? _insuranceExpiryDate;
 
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -89,6 +91,7 @@ class _ComplianceScreenState extends State<ComplianceScreen> {
                   image: _driversLicenseImage,
                   onTap: () => _pickImage(true),
                 ),
+                if (_driversLicenseImage != null) _buildDatePicker(true),
                 const SizedBox(height: 15),
 
                 // Insurance Document
@@ -97,6 +100,7 @@ class _ComplianceScreenState extends State<ComplianceScreen> {
                   image: _insuranceImage,
                   onTap: () => _pickImage(false),
                 ),
+                if (_insuranceImage != null) _buildDatePicker(false),
                 const SizedBox(height: 20),
               ],
 
@@ -197,6 +201,56 @@ class _ComplianceScreenState extends State<ComplianceScreen> {
     );
   }
 
+  Widget _buildDatePicker(bool isDriversLicense) {
+    final selectedDate =
+        isDriversLicense ? _dlExpiryDate : _insuranceExpiryDate;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8.0),
+      child: InkWell(
+        onTap: () async {
+          final date = await showDatePicker(
+            context: context,
+            initialDate: selectedDate ?? DateTime.now().add(const Duration(days: 30)),
+            firstDate: DateTime.now(),
+            lastDate: DateTime.now().add(const Duration(days: 365 * 10)),
+          );
+          if (date != null) {
+            setState(() {
+              if (isDriversLicense) {
+                _dlExpiryDate = date;
+              } else {
+                _insuranceExpiryDate = date;
+              }
+            });
+          }
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          decoration: BoxDecoration(
+            border: Border.all(color: Colors.grey.shade300),
+            borderRadius: BorderRadius.circular(8),
+            color: Colors.white,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                selectedDate == null
+                    ? "Select Expiration Date"
+                    : "Expires: ${selectedDate.month}/${selectedDate.day}/${selectedDate.year}",
+                style: TextStyle(
+                  color: selectedDate == null ? Colors.red : Colors.black,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const Icon(Icons.calendar_today, size: 20, color: Colors.grey),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _pickImage(bool isDriversLicense) async {
     final picker = ImagePicker();
     final pickedFile = await picker.pickImage(source: ImageSource.gallery);
@@ -216,7 +270,10 @@ class _ComplianceScreenState extends State<ComplianceScreen> {
     if (!_agreedToTerms) return false;
 
     if (widget.requiresDocuments) {
-      return _driversLicenseImage != null && _insuranceImage != null;
+      return _driversLicenseImage != null &&
+          _insuranceImage != null &&
+          _dlExpiryDate != null &&
+          _insuranceExpiryDate != null;
     }
 
     return true;
@@ -239,12 +296,19 @@ class _ComplianceScreenState extends State<ComplianceScreen> {
           final licenseUrl =
               await _uploadDocument(_driversLicenseImage!, 'drivers_license');
           updateData['driversLicenseURL'] = licenseUrl;
+          if (_dlExpiryDate != null) {
+            updateData['dlExpiryDate'] = Timestamp.fromDate(_dlExpiryDate!);
+          }
         }
 
         if (_insuranceImage != null) {
           final insuranceUrl =
               await _uploadDocument(_insuranceImage!, 'insurance');
           updateData['insuranceDocURL'] = insuranceUrl;
+          if (_insuranceExpiryDate != null) {
+            updateData['insuranceExpiryDate'] =
+                Timestamp.fromDate(_insuranceExpiryDate!);
+          }
         }
 
         updateData['complianceDocsVerified'] = false; // Pending verification

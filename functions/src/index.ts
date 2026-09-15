@@ -273,6 +273,11 @@ const SubmitLeadSchema = z.object({
 }).strict();
 
 export const submitLead = publicCallable(SubmitLeadSchema, async (data, context) => {
+  const activePrefixes = ["370", "371", "372"];
+  if (activePrefixes.some(prefix => data.zip.trim().startsWith(prefix))) {
+    throw new functions.https.HttpsError("already-exists", "active-area");
+  }
+
   await admin.firestore().collection("leads").add({
     name: data.name.trim(),
     email: data.email.trim().toLowerCase(),

@@ -314,6 +314,7 @@ class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
         // Active statuses — covers both booking statuses and signJob statuses
         final isActive = booking["status"] == "Pending Approval" ||
             booking["status"] == "In Progress" ||
+            booking["status"] == "Sign Picked Up" ||
             booking["status"] == "Awaiting Approval" ||
             booking["status"] == "pending_acceptance" ||
             booking["status"] == "in_progress" ||

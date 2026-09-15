@@ -642,6 +642,8 @@
                     errorText.textContent = 'You have submitted too many requests. Please try again later.';
                 } else if (err.message && err.message.includes('Validation failed')) {
                     errorText.textContent = 'Please check your information and try again.';
+                } else if (err.message && err.message.includes('active-area')) {
+                    errorText.textContent = 'ReAlly is already active in your area! Please download the app from the App Store instead of joining the expansion waitlist.';
                 } else {
                     errorText.textContent = 'Something went wrong. Please try again.';
                 }

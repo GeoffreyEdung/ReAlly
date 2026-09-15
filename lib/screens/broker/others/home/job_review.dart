@@ -89,7 +89,9 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
 
         setState(() {
           data = docData;
-          proofs = List<String>.from(data?['jobProofs'] ?? []);
+          final p = List<String>.from(data?['pickupProofs'] ?? []);
+          final j = List<String>.from(data?['jobProofs'] ?? []);
+          proofs = [...p, ...j];
           _isLoading = false;
         });
       } else {

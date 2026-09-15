@@ -136,6 +136,8 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 20),
 
+              _buildExpirationBanner(),
+
               AdCarouselBanner(zipCode: context.read<AppProvider>().userZipCode ?? ''),
               
               // Revenue Dashboard Card
@@ -269,6 +271,60 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildExpirationBanner() {
+    return StreamBuilder<DocumentSnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('users')
+          .doc(FirebaseAuth.instance.currentUser?.uid)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData || !snapshot.data!.exists) {
+          return const SizedBox.shrink();
+        }
+
+        final data = snapshot.data!.data() as Map<String, dynamic>;
+        final dlExpiry = data['dlExpiryDate'] as Timestamp?;
+
+        final now = DateTime.now();
+        List<String> warnings = [];
+
+        if (dlExpiry != null) {
+          final diff = dlExpiry.toDate().difference(now).inDays;
+          if (diff < 0) warnings.add("Driver's License is expired!");
+          else if (diff <= 14) warnings.add("Driver's License expires in $diff days.");
+        }
+
+        if (warnings.isEmpty) return const SizedBox.shrink();
+
+        return Container(
+          margin: const EdgeInsets.only(bottom: 20),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.red.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.red.withValues(alpha: 0.5)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.warning_amber_rounded, color: Colors.red),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  warnings.join("\n"),
+                  style: const TextStyle(
+                    color: Colors.red,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 

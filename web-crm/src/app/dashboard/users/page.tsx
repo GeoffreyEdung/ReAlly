@@ -33,6 +33,7 @@ interface AppUser {
   photoURL?: string;
   about?: string;
   vehicleType?: string;
+  videoReel?: string;
 }
 
 const ROLE_LABELS: Record<string, string> = {
@@ -357,6 +358,15 @@ export default function UsersPage() {
                         </div>
                       ) : (
                         <span className="badge badge-muted">No Portfolio Uploaded</span>
+                      )}
+                      
+                      {selectedUser.videoReel && (
+                        <div style={{ marginTop: 16 }}>
+                          <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 8 }}>Video Reel</div>
+                          <a href={selectedUser.videoReel} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm" style={{ color: 'var(--blue)', paddingLeft: 0 }}>
+                            🔗 {selectedUser.videoReel}
+                          </a>
+                        </div>
                       )}
                     </div>
                   )}

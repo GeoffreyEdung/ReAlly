@@ -139,25 +139,19 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                       ),
                     ),
                   ),
-                ] else ...[
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        "Project picked up?",
+                ] else if (data['status'] == 'Sign Picked Up') ...[
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 20),
+                    child: Center(
+                      child: Text(
+                        "Sign picked up! Proceed to the property to install it.",
+                        textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
+                            fontSize: 15,
+                            color: ReallyColors.primaryOrange,
+                            fontWeight: FontWeight.bold),
                       ),
-                      Switch(
-                        value: provider.jobPickedUp,
-                        activeThumbColor: ReallyColors.deepBlue,
-                        onChanged: (value) {
-                          context.read<AppProvider>().toggleJobPickedUp(value);
-                        },
-                      ),
-                    ],
+                    ),
                   ),
                 ],
                 const SizedBox(height: 40),
@@ -202,10 +196,16 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                   ),
                 if (data['status'] != 'Pending Approval')
                   ActionButton(
-                    title: "Continue",
+                    title: data['status'] == 'Sign Picked Up'
+                        ? "Upload Install Photos"
+                        : "Upload Pickup Photo",
                     onPressed: () {
                       context.read<AppProvider>().setBookingId(widget.bookingId);
-                      openNewScreen(context, UploadImageScreen(bookingId: widget.bookingId));
+                      openNewScreen(
+                          context,
+                          UploadImageScreen(
+                              bookingId: widget.bookingId,
+                              isPickupStep: data['status'] != 'Sign Picked Up'));
                     },
                   )
               ],
