@@ -337,9 +337,9 @@ class InboxScreen extends StatelessWidget {
                     openNewScreen(
                       context,
                       ChatScreen(
-                        bookingId: jobId,
+                        jobId: jobId,
                         collection: collection,
-                        address: address,
+                        otherPartyName: address,
                         receiverId: receiverId,
                       ),
                     );

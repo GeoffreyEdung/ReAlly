@@ -11,9 +11,9 @@ class InputField extends StatefulWidget {
   final bool readOnly;
   final String? Function(String?)? validator;
   final TextInputType? keyboardType;
-
   final Widget? suffixIcon;
   final VoidCallback? onSuffixIconPressed;
+  final TextInputAction? textInputAction;
 
   const InputField({
     super.key,
@@ -28,6 +28,7 @@ class InputField extends StatefulWidget {
     this.keyboardType,
     this.suffixIcon,
     this.onSuffixIconPressed,
+    this.textInputAction,
   });
 
   @override
@@ -76,6 +77,7 @@ class _InputFieldState extends State<InputField> {
             focusNode: _focusNode,
             obscureText: widget.obscureText,
             keyboardType: widget.keyboardType,
+            textInputAction: widget.textInputAction,
             cursorColor: ReallyColors.deepBlue2,
             readOnly: widget.readOnly,
             validator: widget.validator,

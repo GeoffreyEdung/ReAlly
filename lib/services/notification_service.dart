@@ -14,11 +14,27 @@ class NotificationService {
     NotificationSettings settings = await _messaging.getNotificationSettings();
 
     if (settings.authorizationStatus == AuthorizationStatus.notDetermined) {
-      await _messaging.requestPermission(
+      final updatedSettings = await _messaging.requestPermission(
         alert: true,
         badge: true,
         sound: true,
         provisional: false,
+      );
+      
+      // If permission is denied or fails silently due to missing Xcode capabilities, warn the user.
+      if (updatedSettings.authorizationStatus == AuthorizationStatus.denied) {
+        EasyLoading.showInfo(
+          "Push notifications are currently disabled. Please enable them in your device settings to receive job alerts.",
+          duration: const Duration(seconds: 8),
+          dismissOnTap: true,
+        );
+      }
+    } else if (settings.authorizationStatus == AuthorizationStatus.denied) {
+      // If already denied from a previous launch, gently remind them occasionally or silently ignore.
+      // We will show a brief toast to remind them.
+      EasyLoading.showInfo(
+        "Notifications are disabled. Enable in Settings for job alerts.",
+        duration: const Duration(seconds: 4),
       );
     }
 

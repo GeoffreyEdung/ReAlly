@@ -27,7 +27,7 @@ class SignWranglerProfileScreen extends StatefulWidget {
       _SignWranglerProfileScreenState();
 }
 
-class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
+class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> with WidgetsBindingObserver {
   FirebaseFirestore firestore = FirebaseFirestore.instance;
   FirebaseAuth auth = FirebaseAuth.instance;
 
@@ -57,7 +57,49 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     fetchUserInfo();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    fullNameController.dispose();
+    aboutController.dispose();
+    vehicleTypeController.dispose();
+    serviceAddressController.dispose();
+    serviceRadiusController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _isLaunchingStripe) {
+      _isLaunchingStripe = false;
+      _checkStripeStatus();
+    }
+  }
+
+  Future<void> _checkStripeStatus() async {
+    EasyLoading.show(status: 'Checking Stripe connection...');
+    try {
+      final result = await FirebaseFunctions.instance.httpsCallable('checkConnectStatus').call({});
+      final isComplete = result.data['isSetupComplete'] as bool? ?? false;
+      if (mounted) {
+        setState(() {
+          _stripeSetupComplete = isComplete;
+        });
+        if (isComplete) {
+          EasyLoading.showSuccess("Stripe connected successfully!");
+        } else {
+          EasyLoading.showInfo("Stripe setup not complete yet.");
+        }
+      }
+    } catch (e) {
+      EasyLoading.showError("Failed to verify connection: $e");
+    } finally {
+      EasyLoading.dismiss();
+    }
   }
 
   void fetchUserInfo() async {
@@ -433,16 +475,18 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> {
         if (await canLaunchUrl(url)) {
           await launchUrl(url, mode: LaunchMode.externalApplication);
         } else {
+          if (mounted) setState(() => _isLaunchingStripe = false);
           EasyLoading.showError("Could not open link");
         }
       } else {
+        if (mounted) setState(() => _isLaunchingStripe = false);
         EasyLoading.showError("Failed to generate link");
       }
     } catch (e) {
+      if (mounted) setState(() => _isLaunchingStripe = false);
       EasyLoading.showError("Error: $e");
     } finally {
       EasyLoading.dismiss();
-      if (mounted) setState(() => _isLaunchingStripe = false);
     }
   }
 

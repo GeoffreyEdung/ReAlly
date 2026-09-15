@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:really/components/primary/action_button.dart';
+import 'package:really/components/primary/job_map.dart';
 import 'package:really/screens/common/chat_screen.dart';
 import 'package:really/screens/sign_wrangler/others/home/upload_image.dart';
 import 'package:really/utils/app_provider.dart';
@@ -66,6 +67,11 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      JobMap(
+                        pickupAddress: data['pickupAddress'] ?? '',
+                        dropoffAddress: data['address'] ?? '',
+                      ),
+                      const SizedBox(height: 16),
                       Text(
                         data['brokerageName'] ?? 'Independent',
                         style: const TextStyle(

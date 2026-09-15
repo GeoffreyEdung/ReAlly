@@ -442,10 +442,19 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
               const SizedBox(height: 40),
 
               // --- Actions Section ---
-              if (status != 'Completed')
+              if (status == 'Pending Approval')
                 ActionButton(
                   title: "Release Funds",
                   onPressed: _approveJob,
+                )
+              else if (status != 'Completed')
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 20),
+                  alignment: Alignment.center,
+                  child: Text(
+                    "Job is currently $status.",
+                    style: const TextStyle(color: Colors.white70, fontStyle: FontStyle.italic),
+                  ),
                 )
               else
                 Container(

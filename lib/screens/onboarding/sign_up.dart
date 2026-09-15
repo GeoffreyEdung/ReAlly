@@ -67,18 +67,21 @@ class _SignupScreenState extends State<SignupScreen> {
                     controller: fullNameController,
                     hintText: "Enter your full name",
                     fieldName: 'Full Name',
+                    textInputAction: TextInputAction.next,
                   ),
                   InputField(
                     controller: emailController,
                     hintText: "Type your email address",
                     fieldName: 'Email',
                     keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
                   ),
                   InputField(
                     controller: passwordController,
                     hintText: "Enter your Password",
                     obscureText: _obscurePassword,
                     fieldName: 'Password',
+                    textInputAction: TextInputAction.next,
                     suffixIcon: Icon(
                       _obscurePassword
                           ? Icons.visibility_off_outlined
@@ -96,6 +99,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     hintText: "Confirm your Password",
                     obscureText: _obscureConfirmPassword,
                     fieldName: 'Confirm Password',
+                    textInputAction: TextInputAction.done,
                     suffixIcon: Icon(
                       _obscureConfirmPassword
                           ? Icons.visibility_off_outlined

@@ -30,7 +30,7 @@ class PhotographerProfileScreen extends StatefulWidget {
       _PhotographerProfileScreenState();
 }
 
-class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
+class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> with WidgetsBindingObserver {
   FirebaseFirestore firestore = FirebaseFirestore.instance;
   FirebaseAuth auth = FirebaseAuth.instance;
 
@@ -68,7 +68,53 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     fetchUserInfo();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    fullNameController.dispose();
+    aboutController.dispose();
+    priceController.dispose();
+    customCategoryController.dispose();
+    serviceAddressController.dispose();
+    serviceRadiusController.dispose();
+    videoReelController.dispose();
+    dlExpiryController.dispose();
+    insuranceExpiryController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _isLaunchingStripe) {
+      _isLaunchingStripe = false;
+      _checkStripeStatus();
+    }
+  }
+
+  Future<void> _checkStripeStatus() async {
+    EasyLoading.show(status: 'Checking Stripe connection...');
+    try {
+      final result = await FirebaseFunctions.instance.httpsCallable('checkConnectStatus').call({});
+      final isComplete = result.data['isSetupComplete'] as bool? ?? false;
+      if (mounted) {
+        setState(() {
+          _stripeSetupComplete = isComplete;
+        });
+        if (isComplete) {
+          EasyLoading.showSuccess("Stripe connected successfully!");
+        } else {
+          EasyLoading.showInfo("Stripe setup not complete yet.");
+        }
+      }
+    } catch (e) {
+      EasyLoading.showError("Failed to verify connection: $e");
+    } finally {
+      EasyLoading.dismiss();
+    }
   }
 
   void fetchUserInfo() async {
@@ -501,20 +547,23 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> {
         if (await canLaunchUrl(url)) {
           await launchUrl(url, mode: LaunchMode.externalApplication);
         } else {
+          if (mounted) setState(() => _isLaunchingStripe = false);
           EasyLoading.showError("Could not open link");
         }
       } else {
+        if (mounted) setState(() => _isLaunchingStripe = false);
         EasyLoading.showError("Failed to generate link");
       }
     } on FirebaseFunctionsException catch (e) {
+      if (mounted) setState(() => _isLaunchingStripe = false);
       // Surface the real Stripe error message, not the generic INTERNAL label.
       final msg = e.message ?? e.code;
       EasyLoading.showError(msg, duration: const Duration(seconds: 6));
     } catch (e) {
+      if (mounted) setState(() => _isLaunchingStripe = false);
       EasyLoading.showError("Unexpected error. Please try again.");
     } finally {
       EasyLoading.dismiss();
-      if (mounted) setState(() => _isLaunchingStripe = false);
     }
   }
 

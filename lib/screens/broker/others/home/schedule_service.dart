@@ -27,6 +27,7 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
   TimeOfDay? signInstallTime;
   final TextEditingController titleController = TextEditingController();
   final TextEditingController addressController = TextEditingController();
+  final TextEditingController pickupAddressController = TextEditingController();
   final TextEditingController instructionsController = TextEditingController();
 
   final AvailabilityService _availabilityService = AvailabilityService();
@@ -92,6 +93,8 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
     addressController.text = provider.serviceAddress != ""
         ? provider.serviceAddress
         : provider.propertyAddress; // fallback to property address
+
+    pickupAddressController.text = provider.pickupAddress;
 
     instructionsController.text = provider.serviceDescription != ""
         ? provider.serviceDescription
@@ -303,11 +306,25 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
                         ],
                       ),
                     const SizedBox(height: 30),
-                    AddressAutocompleteField(
-                      label: "Address",
-                      hintText: "Input your address",
-                      controller: addressController,
-                    ),
+                    if (context.read<AppProvider>().bookingMode == "sign" || needSignInstalled) ...[
+                      AddressAutocompleteField(
+                        label: "Sign Pickup Address",
+                        hintText: "Where should the Wrangler pick up the sign?",
+                        controller: pickupAddressController,
+                      ),
+                      const SizedBox(height: 20),
+                      AddressAutocompleteField(
+                        label: "Sign Drop-off/Install Address",
+                        hintText: "Where is the property?",
+                        controller: addressController,
+                      ),
+                    ] else ...[
+                      AddressAutocompleteField(
+                        label: "Address",
+                        hintText: "Input your address",
+                        controller: addressController,
+                      ),
+                    ],
                     const SizedBox(height: 20),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -456,6 +473,7 @@ class _ScheduleServiceScreenState extends State<ScheduleServiceScreen> {
                         prov.serviceDate = selectedDate;
                         prov.serviceTime = selectedTime;
                         prov.serviceAddress = addressController.text;
+                        prov.pickupAddress = pickupAddressController.text;
                         prov.serviceTitle = titleController.text;
                         prov.serviceDescription = instructionsController.text;
                         prov.needsSignService = needSignInstalled;

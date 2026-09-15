@@ -17,6 +17,7 @@ class AppProvider extends ChangeNotifier {
   DateTime? signInstallDate;
   TimeOfDay? signInstallTime;
   String serviceAddress = "";
+  String pickupAddress = "";
   String serviceTitle = "";
   String serviceDescription = "";
   double servicePrice = 0;
@@ -82,6 +83,7 @@ class AppProvider extends ChangeNotifier {
     serviceDate = null;
     serviceTime = null;
     serviceAddress = "";
+    pickupAddress = "";
     serviceTitle = "";
     serviceDescription = "";
     servicePrice = 0;

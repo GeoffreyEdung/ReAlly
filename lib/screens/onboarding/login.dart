@@ -76,12 +76,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       hintText: "Type your email address",
                       fieldName: 'Email',
                       keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
                     ),
                     InputField(
                       controller: passwordController,
                       hintText: "Enter your password",
                       fieldName: 'Password',
                       obscureText: _obscurePassword,
+                      textInputAction: TextInputAction.done,
                       suffixIcon: Icon(
                         _obscurePassword
                             ? Icons.visibility_off_outlined

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:really/components/primary/job_map.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:really/utils/really_colors.dart';
@@ -216,6 +217,7 @@ class _SignJobCardState extends State<_SignJobCard> {
         : 'Date TBD';
 
     final String notes = widget.data['notes'] as String? ?? '';
+    final String pickupAddress = widget.data['pickupAddress'] as String? ?? '';
 
     return Container(
       decoration: BoxDecoration(
@@ -239,6 +241,12 @@ class _SignJobCardState extends State<_SignJobCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            JobMap(
+              pickupAddress: pickupAddress,
+              dropoffAddress: address,
+              height: 150, // smaller height for the card
+            ),
+            const SizedBox(height: 16),
             // Job Type Badge + Payout
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,

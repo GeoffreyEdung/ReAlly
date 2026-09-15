@@ -8,6 +8,8 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:provider/provider.dart';
 import 'package:really/components/primary/settings_card.dart';
 import 'package:really/utils/app_provider.dart';
+import 'package:really/screens/common/privacy_policy.dart';
+import 'package:really/screens/common/terms_and_conditions.dart';
 import 'package:really/screens/sign_wrangler/others/settings/profile.dart';
 import 'package:really/screens/sign_wrangler/others/settings/support.dart';
 import 'package:really/utils/functions.dart';
@@ -320,6 +322,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     }
                   },
                 ),
+              ),
+              SettingsCard(
+                cardText: "Privacy Policy",
+                icon: Icons.privacy_tip_outlined,
+                onPressed: () {
+                  openNewScreen(context, const PrivacyPolicyScreen());
+                },
+              ),
+              SettingsCard(
+                cardText: "Terms & Conditions",
+                icon: Icons.gavel_outlined,
+                onPressed: () {
+                  openNewScreen(context, const TermsAndConditionsScreen());
+                },
               ),
               SettingsCard(
                 cardText: "Delete Account",
