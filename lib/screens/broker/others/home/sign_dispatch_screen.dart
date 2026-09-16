@@ -27,13 +27,17 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
   DateTime selectedDate = DateTime.now();
   // AM = 0 (morning), PM = 1 (afternoon) — replaces exact time picker
   int _selectedAmPm = 0;
-  final TextEditingController addressController = TextEditingController();
+  final TextEditingController pickupAddressController = TextEditingController();
+  final TextEditingController dropoffAddressController = TextEditingController();
   final TextEditingController notesController = TextEditingController();
   bool _isPosting = false;
 
   // Opens Google Maps to validate the typed address visually
   Future<void> _previewAddressOnMap() async {
-    final addr = addressController.text.trim();
+    // For installations, preview the dropoff/install address. For removal, preview pickup.
+    final addr = widget.isInstall 
+        ? dropoffAddressController.text.trim() 
+        : pickupAddressController.text.trim();
     if (addr.isEmpty) return;
     final encoded = Uri.encodeComponent(addr);
     final mapsUrl = Uri.parse('https://www.google.com/maps/search/?api=1&query=$encoded');
@@ -43,8 +47,8 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
   }
 
   void _postSignJob() async {
-    if (addressController.text.trim().isEmpty) {
-      EasyLoading.showError('Please enter the property address.');
+    if (pickupAddressController.text.trim().isEmpty || dropoffAddressController.text.trim().isEmpty) {
+      EasyLoading.showError('Please enter both the pickup and dropoff addresses.');
       return;
     }
 
@@ -88,7 +92,8 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
               'brokerageName': brokerageName,
               'isInstall': widget.isInstall,
               'jobType': widget.isInstall ? 'Sign Installation' : 'Sign Removal',
-              'address': addressController.text.trim(),
+              'pickupAddress': pickupAddressController.text.trim(),
+              'dropoffAddress': dropoffAddressController.text.trim(),
               'notes': notesController.text.trim(),
               'scheduledDateTime': fullDateTime,
               'charge': charge,
@@ -115,7 +120,7 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
           userId: doc.id,
           title: '📍 New Sign Job Available',
           message:
-              '${widget.isInstall ? 'Installation' : 'Removal'} at ${addressController.text.trim()}. Tap to claim.',
+              '${widget.isInstall ? 'Installation' : 'Removal'} at ${widget.isInstall ? dropoffAddressController.text.trim() : pickupAddressController.text.trim()}. Tap to claim.',
           type: 'new_sign_job',
           bookingId: '',
         );
@@ -287,11 +292,18 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
               ),
               const SizedBox(height: 20),
 
-              // Address with Map Preview
+              // Addresses
               InputField2(
-                label: 'Property Address',
-                hintText: 'Enter the full property address',
-                controller: addressController,
+                label: 'Pickup Address',
+                hintText: 'Where should the sign be picked up from?',
+                controller: pickupAddressController,
+                maxLines: 2,
+              ),
+              const SizedBox(height: 16),
+              InputField2(
+                label: widget.isInstall ? 'Install / Dropoff Address' : 'Return Address',
+                hintText: widget.isInstall ? 'Where will the sign be installed?' : 'Where should the sign be returned?',
+                controller: dropoffAddressController,
                 maxLines: 2,
               ),
               const SizedBox(height: 6),
