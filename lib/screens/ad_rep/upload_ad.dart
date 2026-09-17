@@ -148,7 +148,7 @@ class _UploadAdScreenState extends State<UploadAdScreen> {
       EasyLoading.showSuccess("Subscription Active! Ad is live.");
       if (mounted) Navigator.pop(context);
 
-    } on StripeException catch (e) {
+    } on StripeException catch (_) {
       EasyLoading.showError("Payment Cancelled or Failed.");
     } catch (e) {
       EasyLoading.showError("Error: ${e.toString()}");

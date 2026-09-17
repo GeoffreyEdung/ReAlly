@@ -13,7 +13,7 @@ import 'package:really/utils/functions.dart';
 import 'package:really/utils/pricing_calculator.dart';
 import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/sanitizer.dart';
-import 'package:really/components/constants/user_type.dart';
+
 import 'package:url_launcher/url_launcher.dart';
 
 class ProfilePreviewScreen extends StatefulWidget {
@@ -521,8 +521,7 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                             pkg['category'] as String? ?? 'Service';
                         final double pkgPrice =
                             (pkg['price'] as num? ?? 0).toDouble();
-                        final bool hasSignFee =
-                            PricingCalculator.requiresSignFee(category);
+
                         // Sign fee is already baked into the package price by the freelancer — Broker sees clean price only
                         final double brokerTotal = pkgPrice;
 
@@ -685,7 +684,7 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                           final pkg = packages[index];
                           final String category = pkg['category'] as String? ?? 'Unknown';
                           final double pkgPrice = (pkg['price'] as num? ?? 0).toDouble();
-                          final bool hasSignFee = PricingCalculator.requiresSignFee(category);
+
                           final double displayPrice = pkgPrice;
                           final bool isSelected = selectedIndices.contains(index);
 

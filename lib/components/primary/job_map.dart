@@ -8,11 +8,11 @@ class JobMap extends StatefulWidget {
   final double height;
 
   const JobMap({
-    Key? key,
+    super.key,
     required this.pickupAddress,
     required this.dropoffAddress,
     this.height = 250,
-  }) : super(key: key);
+  });
 
   @override
   State<JobMap> createState() => _JobMapState();
@@ -146,6 +146,7 @@ class _JobMapState extends State<JobMap> {
               myLocationButtonEnabled: true,
               zoomControlsEnabled: false,
               mapToolbarEnabled: false,
+              scrollGesturesEnabled: false,
             ),
     );
   }

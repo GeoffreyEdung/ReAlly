@@ -372,8 +372,11 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> w
         expiryDate.isBefore(DateTime.now().add(const Duration(days: 30)));
 
     Color expiryColor = Colors.green.shade700;
-    if (isExpired) expiryColor = Colors.red;
-    else if (isExpiringSoon) expiryColor = Colors.orange.shade700;
+    if (isExpired) {
+      expiryColor = Colors.red;
+    } else if (isExpiringSoon) {
+      expiryColor = Colors.orange.shade700;
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

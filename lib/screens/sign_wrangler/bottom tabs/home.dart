@@ -311,6 +311,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         tabs[index],
                         style: TextStyle(
                           fontSize: 16,
+                          color: isSelected ? ReallyColors.deepBlue : Theme.of(context).colorScheme.onSurface,
                           fontWeight:
                               isSelected ? FontWeight.bold : FontWeight.normal,
                         ),
@@ -347,15 +348,15 @@ class _HomeScreenState extends State<HomeScreen> {
                         return s == 'claimed' || s == 'pending_acceptance';
                       }).toList();
                     } else if (selectedIndex == 1) {
-                      // In Progress OR waiting for broker approval
+                      // In Progress
                       docs = allDocs.where((d) {
                         final s = (d.data() as Map<String, dynamic>)['status'];
-                        return s == 'in_progress' || s == 'Pending Approval' || s == 'Sign Picked Up';
+                        return s == 'in_progress' || s == 'Sign Picked Up';
                       }).toList();
                     } else {
                       docs = allDocs.where((d) {
                         final s = (d.data() as Map<String, dynamic>)['status'];
-                        return s == 'Completed';
+                        return s == 'Completed' || s == 'Pending Approval';
                       }).toList();
                     }
 
@@ -431,13 +432,19 @@ class _HomeScreenState extends State<HomeScreen> {
 
         if (dlExpiry != null) {
           final diff = dlExpiry.toDate().difference(now).inDays;
-          if (diff < 0) warnings.add("Driver's License is expired!");
-          else if (diff <= 14) warnings.add("Driver's License expires in $diff days.");
+          if (diff < 0) {
+            warnings.add("Driver's License is expired!");
+          } else if (diff <= 14) {
+            warnings.add("Driver's License expires in $diff days.");
+          }
         }
         if (insExpiry != null) {
           final diff = insExpiry.toDate().difference(now).inDays;
-          if (diff < 0) warnings.add("Auto Insurance is expired!");
-          else if (diff <= 14) warnings.add("Auto Insurance expires in $diff days.");
+          if (diff < 0) {
+            warnings.add("Auto Insurance is expired!");
+          } else if (diff <= 14) {
+            warnings.add("Auto Insurance expires in $diff days.");
+          }
         }
 
         if (warnings.isEmpty) return const SizedBox.shrink();

@@ -14,8 +14,7 @@ import 'package:really/utils/really_colors.dart';
 
 class UploadImageScreen extends StatefulWidget {
   final String bookingId;
-  final bool isPickupStep;
-  const UploadImageScreen({super.key, required this.bookingId, this.isPickupStep = false});
+  const UploadImageScreen({super.key, required this.bookingId});
 
   @override
   State<UploadImageScreen> createState() => _UploadImageScreenState();
@@ -91,12 +90,8 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
     if (_isUploading) return;
     _isUploading = true;
 
-    if (widget.isPickupStep && _selectedImages.isEmpty) {
-      EasyLoading.showError("Please select at least 1 photo of the picked up sign");
-      _isUploading = false;
-      return;
-    } else if (!widget.isPickupStep && _selectedImages.length < 2) {
-      EasyLoading.showError("Please select at least 2 photos (sign & house)");
+    if (_selectedImages.isEmpty) {
+      EasyLoading.showError("Please select at least 1 photo");
       _isUploading = false;
       return;
     }
@@ -124,27 +119,18 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
           await firestore.collection("signJobs").doc(widget.bookingId).get();
 
       if (signJobDoc.exists) {
-        if (widget.isPickupStep) {
-          await firestore.collection("signJobs").doc(widget.bookingId).update({
-            'pickupProofs': FieldValue.arrayUnion(uploadedUrls),
-            'status': 'Sign Picked Up',
-          });
-        } else {
-          await firestore.collection("signJobs").doc(widget.bookingId).update({
-            'jobProofs': FieldValue.arrayUnion(uploadedUrls),
-            'status': 'Pending Approval',
-          });
-        }
+        await firestore.collection("signJobs").doc(widget.bookingId).update({
+          'jobProofs': FieldValue.arrayUnion(uploadedUrls),
+          'status': 'Pending Approval',
+        });
 
         // Notify Broker
         final data = signJobDoc.data();
         if (data != null && data['brokerId'] != null) {
           await sendNotification(
             userId: data['brokerId'],
-            title: widget.isPickupStep ? "Sign Picked Up" : "Work Submitted",
-            message: widget.isPickupStep 
-                ? "A Wrangler has picked up the sign."
-                : "A Wrangler submitted photos for your sign install/removal.",
+            title: "Work Submitted",
+            message: "A Wrangler submitted photos for your sign install/removal.",
             type: "work_submitted",
             bookingId: widget.bookingId,
             collection: "signJobs",
@@ -158,9 +144,7 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
 
       showSuccessDialog(
         context: context,
-        successMessage: widget.isPickupStep
-            ? "Pickup photo submitted successfully!"
-            : "Your submissions are under review and will be approved by the broker",
+        successMessage: "Your submissions are under review and will be approved by the broker",
         onTap: () => openSignWranglerBottomTabsScreen(context),
       );
     } catch (e) {
@@ -200,9 +184,7 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      widget.isPickupStep
-                          ? "Please upload 1 photo of the sign at the pickup location."
-                          : "Please upload at least 2 photos:\n1. A photo of the installed sign.\n2. A photo of the house/address.",
+                      "Upload photos of the completed work.\nFor installations, include at least one photo of the sign and one of the house.",
                       style: const TextStyle(
                         fontSize: 14,
                         color: ReallyColors.deepBlue,

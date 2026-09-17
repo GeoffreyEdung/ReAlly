@@ -45,6 +45,13 @@ function roleBadge(role: string) {
   return map[role] || 'badge-muted';
 }
 
+function hasExpiredDocs(u: AppUser): boolean {
+  const now = new Date();
+  if (u.dlExpiryDate && u.dlExpiryDate.toDate() < now) return true;
+  if (u.userType === 'signWrangler' && u.insuranceExpiryDate && u.insuranceExpiryDate.toDate() < now) return true;
+  return false;
+}
+
 export default function UsersPage() {
   const [users, setUsers] = useState<AppUser[]>([]);
   const [filtered, setFiltered] = useState<AppUser[]>([]);
@@ -178,7 +185,24 @@ export default function UsersPage() {
                         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                           <div className="avatar">{initials}</div>
                           <div>
-                            <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--text-primary)' }}>{name}</div>
+                            <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                              {name}
+                              {hasExpiredDocs(u) && (
+                                <span title="Expired Documents (Check Profile)" style={{ 
+                                  backgroundColor: '#fee2e2', 
+                                  color: '#dc2626', 
+                                  padding: '2px 6px', 
+                                  borderRadius: '4px', 
+                                  fontSize: '10px', 
+                                  fontWeight: 'bold',
+                                  textTransform: 'uppercase',
+                                  letterSpacing: '0.5px',
+                                  cursor: 'help'
+                                }}>
+                                  Expired
+                                </span>
+                              )}
+                            </div>
                             {u.phone && <div style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 2 }}>{u.phone}</div>}
                           </div>
                         </div>

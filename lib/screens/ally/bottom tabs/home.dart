@@ -293,8 +293,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
         if (dlExpiry != null) {
           final diff = dlExpiry.toDate().difference(now).inDays;
-          if (diff < 0) warnings.add("Driver's License is expired!");
-          else if (diff <= 14) warnings.add("Driver's License expires in $diff days.");
+          if (diff < 0) {
+            warnings.add("Driver's License is expired!");
+          } else if (diff <= 14) {
+            warnings.add("Driver's License expires in $diff days.");
+          }
         }
 
         if (warnings.isEmpty) return const SizedBox.shrink();

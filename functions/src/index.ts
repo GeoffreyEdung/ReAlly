@@ -538,7 +538,7 @@ export const createConnectOnboardingLink = securedCallable(
       const accountLink = await stripe.accountLinks.create({
         account: stripeAccountId,
         refresh_url: "https://yourreally.info",
-        return_url: "really://stripe-return",
+        return_url: "https://yourreally.info",
         type: "account_onboarding",
       });
 
@@ -593,8 +593,10 @@ export const checkConnectStatus = securedCallable(
       // 3. Retrieve the Stripe Account to check status
       const account = await stripe.accounts.retrieve(userData.stripeAccountId);
       
-      // An account is fully onboarded if charges and payouts are enabled
-      const isSetupComplete = account.charges_enabled && account.payouts_enabled;
+      // An account is fully onboarded from the user's perspective if they have submitted their details.
+      // We use details_submitted instead of charges_enabled because Stripe can take a few minutes
+      // to verify identity, leaving charges_enabled as false immediately after the flow.
+      const isSetupComplete = account.details_submitted;
 
       // Update Firestore so the client knows
       await userDocRef.set({ stripeConnectSetupComplete: isSetupComplete }, { merge: true });

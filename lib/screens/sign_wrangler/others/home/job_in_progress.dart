@@ -21,7 +21,7 @@ class JobInProgressScreen extends StatefulWidget {
 class _JobInProgressScreenState extends State<JobInProgressScreen> {
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<AppProvider>();
+
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
@@ -51,7 +51,8 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
 
           final data = snapshot.data!.data() as Map<String, dynamic>;
 
-          return Padding(
+          return SingleChildScrollView(
+            child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -139,20 +140,6 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                       ),
                     ),
                   ),
-                ] else if (data['status'] == 'Sign Picked Up') ...[
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 20),
-                    child: Center(
-                      child: Text(
-                        "Sign picked up! Proceed to the property to install it.",
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                            fontSize: 15,
-                            color: ReallyColors.primaryOrange,
-                            fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ),
                 ],
                 const SizedBox(height: 40),
                 if (data['brokerId'] != null)
@@ -194,23 +181,46 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                       ),
                     ),
                   ),
-                if (data['status'] != 'Pending Approval')
+                if (data['status'] != 'Pending Approval' && data['status'] != 'Completed')
                   ActionButton(
-                    title: data['status'] == 'Sign Picked Up'
-                        ? "Upload Install Photos"
-                        : "Upload Pickup Photo",
+                    title: data['jobType'] == 'install' ? "Upload Install Photos" : "Upload Removal Photos",
                     onPressed: () {
                       context.read<AppProvider>().setBookingId(widget.bookingId);
                       openNewScreen(
                           context,
                           UploadImageScreen(
-                              bookingId: widget.bookingId,
-                              isPickupStep: data['status'] != 'Sign Picked Up'));
+                              bookingId: widget.bookingId));
                     },
-                  )
+                  ),
+                if ((data['status'] == 'Pending Approval' || data['status'] == 'Completed') && data['jobProofs'] != null && (data['jobProofs'] as List).isNotEmpty) ...[
+                  const SizedBox(height: 20),
+                  const Text(
+                    'Submitted Photos',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                  ),
+                  const SizedBox(height: 10),
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: (data['jobProofs'] as List).length,
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 3,
+                      mainAxisSpacing: 8,
+                      crossAxisSpacing: 8,
+                    ),
+                    itemBuilder: (context, i) {
+                      final url = (data['jobProofs'] as List)[i];
+                      return ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.network(url, fit: BoxFit.cover),
+                      );
+                    },
+                  ),
+                ]
               ],
             ),
-          );
+          ),
+        );
         },
       ),
     );

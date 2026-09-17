@@ -53,7 +53,9 @@ class _ChatScreenState extends State<ChatScreen> {
         title:
             Text(widget.otherPartyName, style: const TextStyle(fontSize: 16)),
       ),
-      body: Builder(
+      body: GestureDetector(
+        onTap: () => FocusScope.of(context).unfocus(),
+        child: Builder(
         builder: (context) {
           if (currentUserId != null) {
             _chatService.markAsRead(widget.jobId, currentUserId,
@@ -155,31 +157,6 @@ class _ChatScreenState extends State<ChatScreen> {
             padding: const EdgeInsets.all(16.0),
             child: Row(
               children: [
-                IconButton(
-                  icon: const Icon(Icons.photo_camera, color: Colors.grey),
-                  onPressed: () async {
-                    if (currentUserId == null) return;
-                    final ImagePicker picker = ImagePicker();
-                    final XFile? picked = await picker.pickImage(source: ImageSource.gallery, imageQuality: 70);
-                    if (picked != null) {
-                      EasyLoading.show(status: 'Sending...');
-                      try {
-                        final File file = File(picked.path);
-                        final ref = FirebaseStorage.instance.ref().child('chats/${widget.jobId}/${DateTime.now().millisecondsSinceEpoch}.jpg');
-                        await ref.putFile(file);
-                        final url = await ref.getDownloadURL();
-                        await _chatService.sendImage(
-                          widget.jobId, currentUserId, appProvider.userName, url,
-                          collection: widget.collection,
-                          receiverId: widget.receiverId,
-                        );
-                        EasyLoading.dismiss();
-                      } catch (e) {
-                        EasyLoading.showError('Failed to send image');
-                      }
-                    }
-                  },
-                ),
                 Expanded(
                   child: TextField(
                     controller: _messageController,
@@ -230,6 +207,7 @@ class _ChatScreenState extends State<ChatScreen> {
         ],
       );
     }),
-  );
+  ),
+);
 }
 }

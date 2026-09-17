@@ -46,10 +46,25 @@ class FreelancerItemCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            ProfileImage(
-              photoURL: imagePath,
-              size: 45, // approx matching 90 height
-            ),
+            if (imagePath != null && imagePath!.isNotEmpty)
+              ProfileImage(
+                photoURL: imagePath,
+                size: 45,
+              )
+            else
+              Container(
+                width: 45,
+                height: 45,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.work_outline,
+                  color: Theme.of(context).colorScheme.primary,
+                  size: 24,
+                ),
+              ),
             const SizedBox(width: 20),
             Expanded(
               child: Column(

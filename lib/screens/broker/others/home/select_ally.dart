@@ -581,8 +581,7 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                               package['category'] as String? ?? 'Unknown';
                           final double pkgPrice =
                               toDouble(package['price']);
-                          final bool hasSignFee =
-                              PricingCalculator.requiresSignFee(category);
+
                           final double displayPrice = pkgPrice;
                           final bool isSelected =
                               selectedIndices.contains(index);

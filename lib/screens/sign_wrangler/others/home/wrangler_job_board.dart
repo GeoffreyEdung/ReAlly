@@ -207,8 +207,7 @@ class _SignJobCardState extends State<_SignJobCard> {
         widget.data['brokerageName'] as String? ?? 'Unknown Brokerage';
     final double payout =
         (widget.data['wranglerPayout'] as num? ?? 0).toDouble();
-    final double charge =
-        (widget.data['charge'] as num? ?? 0).toDouble();
+
 
     final DateTime? scheduledDateTime =
         (widget.data['scheduledDateTime'] as Timestamp?)?.toDate();
