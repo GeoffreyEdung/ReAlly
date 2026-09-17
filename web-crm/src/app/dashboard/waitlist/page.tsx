@@ -43,9 +43,6 @@ export default function WaitlistPage() {
   const [activeAllies, setActiveAllies] = useState(0);
   const [activeWranglers, setActiveWranglers] = useState(0);
   const [ratios, setRatios] = useState({ enforce: false, ally: 5, wrangler: 7 });
-  const [isEditingRatios, setIsEditingRatios] = useState(false);
-  const [savingRatios, setSavingRatios] = useState(false);
-  const [tempRatios, setTempRatios] = useState({ enforce: false, ally: 5, wrangler: 7 });
 
   const loadData = useCallback(async () => {
     try {
@@ -104,7 +101,6 @@ export default function WaitlistPage() {
           wrangler: pData.wranglerRatio ?? 7
         };
         setRatios(r);
-        setTempRatios(r);
       }
     } catch (err) {
       console.error(err);
@@ -178,23 +174,6 @@ export default function WaitlistPage() {
     }
   };
 
-  const saveRatios = async () => {
-    setSavingRatios(true);
-    try {
-      await setDoc(doc(db, 'settings', 'platform'), {
-        enforceHireRatios: tempRatios.enforce,
-        allyRatio: tempRatios.ally,
-        wranglerRatio: tempRatios.wrangler
-      }, { merge: true });
-      setRatios(tempRatios);
-      setIsEditingRatios(false);
-    } catch (e: any) {
-      alert(`Error saving settings: ${e.message}`);
-    } finally {
-      setSavingRatios(false);
-    }
-  };
-
   return (
     <>
       <div className="topbar">
@@ -203,70 +182,6 @@ export default function WaitlistPage() {
       </div>
       
       <div className="page-body">
-        
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
-          <button 
-            className="btn btn-outline" 
-            style={{ padding: '6px 12px', fontSize: 12 }}
-            onClick={() => {
-              if (isEditingRatios) {
-                setTempRatios(ratios);
-              }
-              setIsEditingRatios(!isEditingRatios);
-            }}
-          >
-            {isEditingRatios ? 'Cancel' : '⚙️ Ratio Settings'}
-          </button>
-        </div>
-
-        {isEditingRatios && (
-          <div className="card" style={{ marginBottom: 24, padding: 16, background: 'var(--bg)' }}>
-            <h4 style={{ margin: '0 0 12px 0' }}>Hiring Ratio Settings</h4>
-            <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-                <input 
-                  type="checkbox" 
-                  checked={tempRatios.enforce} 
-                  onChange={e => setTempRatios(p => ({ ...p, enforce: e.target.checked }))}
-                />
-                Enforce Hiring Limits
-              </label>
-              
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-                Broker to Ally Ratio:
-                <input 
-                  type="number" 
-                  min="1"
-                  style={{ width: 60, padding: 4, borderRadius: 4, border: '1px solid var(--border)', background: 'transparent', color: 'var(--text)' }}
-                  value={tempRatios.ally}
-                  onChange={e => setTempRatios(p => ({ ...p, ally: parseInt(e.target.value) || 1 }))}
-                />
-                : 1
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-                Broker to Wrangler Ratio:
-                <input 
-                  type="number" 
-                  min="1"
-                  style={{ width: 60, padding: 4, borderRadius: 4, border: '1px solid var(--border)', background: 'transparent', color: 'var(--text)' }}
-                  value={tempRatios.wrangler}
-                  onChange={e => setTempRatios(p => ({ ...p, wrangler: parseInt(e.target.value) || 1 }))}
-                />
-                : 1
-              </div>
-
-              <button 
-                className="btn btn-primary" 
-                style={{ padding: '6px 16px', fontSize: 12, marginLeft: 'auto' }}
-                onClick={saveRatios}
-                disabled={savingRatios}
-              >
-                {savingRatios ? 'Saving...' : 'Save Settings'}
-              </button>
-            </div>
-          </div>
-        )}
 
         {ratios.enforce && (
           <div className="stats-grid" style={{ marginBottom: 24 }}>
