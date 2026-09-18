@@ -181,17 +181,30 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                       ),
                     ),
                   ),
-                if (data['status'] != 'Pending Approval' && data['status'] != 'Completed')
-                  ActionButton(
-                    title: data['jobType'] == 'install' ? "Upload Install Photos" : "Upload Removal Photos",
-                    onPressed: () {
-                      context.read<AppProvider>().setBookingId(widget.bookingId);
-                      openNewScreen(
-                          context,
-                          UploadImageScreen(
-                              bookingId: widget.bookingId));
-                    },
-                  ),
+                if (data['status'] != 'Pending Approval' && data['status'] != 'Completed') ...[
+                  if (data['jobType'] == 'Sign Installation' && data['status'] != 'Sign Picked Up')
+                    ActionButton(
+                      title: "Upload Pickup Photos",
+                      onPressed: () {
+                        context.read<AppProvider>().setBookingId(widget.bookingId);
+                        openNewScreen(
+                            context,
+                            UploadImageScreen(
+                                bookingId: widget.bookingId, uploadType: 'pickup'));
+                      },
+                    )
+                  else
+                    ActionButton(
+                      title: data['jobType'] == 'Sign Installation' ? "Upload Final Install Photos" : "Upload Removal Photos",
+                      onPressed: () {
+                        context.read<AppProvider>().setBookingId(widget.bookingId);
+                        openNewScreen(
+                            context,
+                            UploadImageScreen(
+                                bookingId: widget.bookingId, uploadType: 'final'));
+                      },
+                    ),
+                ],
                 if ((data['status'] == 'Pending Approval' || data['status'] == 'Completed') && data['jobProofs'] != null && (data['jobProofs'] as List).isNotEmpty) ...[
                   const SizedBox(height: 20),
                   const Text(

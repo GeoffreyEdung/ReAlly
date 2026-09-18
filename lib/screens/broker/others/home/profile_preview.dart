@@ -128,7 +128,8 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
             (data["serviceRadius"] as num? ?? 25).toDouble();
         final List<String> portfolioUrls =
             List<String>.from(data["portfolio"] ?? []);
-        final String videoReel = data["videoReel"] ?? "";
+        final String videoLink1 = data["videoLink1"] ?? "";
+        final String videoLink2 = data["videoLink2"] ?? "";
         final bool isSelf = widget.freelancerId == _auth.currentUser?.uid;
         final bool isWrangler = data['userType'] == 'signWrangler';
         final String driversLicenseUrl = data["driversLicenseURL"] ?? data["driversLicense"] ?? "";
@@ -316,21 +317,37 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                   const SizedBox(height: 28),
                 ],
 
-                // Video Reel
-                if (videoReel.isNotEmpty && !isWrangler) ...[
-                  ActionButton(
-                    title: 'Watch Video Reel',
-                    onPressed: () async {
-                      final url = Uri.parse(videoReel);
-                      if (await canLaunchUrl(url)) {
-                        await launchUrl(url, mode: LaunchMode.externalApplication);
-                      } else {
-                        EasyLoading.showError("Could not open link");
-                      }
-                    },
-                    buttonColor: Colors.red.withValues(alpha: 0.1),
-                    buttonTextColor: Colors.red,
-                  ),
+                // Video Links
+                if ((videoLink1.isNotEmpty || videoLink2.isNotEmpty) && !isWrangler) ...[
+                  if (videoLink1.isNotEmpty)
+                    ActionButton(
+                      title: 'Watch Video Link 1',
+                      onPressed: () async {
+                        final url = Uri.parse(videoLink1);
+                        if (await canLaunchUrl(url)) {
+                          await launchUrl(url, mode: LaunchMode.externalApplication);
+                        } else {
+                          EasyLoading.showError("Could not open link");
+                        }
+                      },
+                      buttonColor: Colors.red.withValues(alpha: 0.1),
+                      buttonTextColor: Colors.red,
+                    ),
+                  if (videoLink1.isNotEmpty) const SizedBox(height: 12),
+                  if (videoLink2.isNotEmpty)
+                    ActionButton(
+                      title: 'Watch Video Link 2',
+                      onPressed: () async {
+                        final url = Uri.parse(videoLink2);
+                        if (await canLaunchUrl(url)) {
+                          await launchUrl(url, mode: LaunchMode.externalApplication);
+                        } else {
+                          EasyLoading.showError("Could not open link");
+                        }
+                      },
+                      buttonColor: Colors.red.withValues(alpha: 0.1),
+                      buttonTextColor: Colors.red,
+                    ),
                   const SizedBox(height: 28),
                 ],
 

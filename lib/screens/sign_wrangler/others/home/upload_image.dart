@@ -14,7 +14,12 @@ import 'package:really/utils/really_colors.dart';
 
 class UploadImageScreen extends StatefulWidget {
   final String bookingId;
-  const UploadImageScreen({super.key, required this.bookingId});
+  final String uploadType;
+  const UploadImageScreen({
+    super.key,
+    required this.bookingId,
+    this.uploadType = 'final',
+  });
 
   @override
   State<UploadImageScreen> createState() => _UploadImageScreenState();
@@ -119,22 +124,30 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
           await firestore.collection("signJobs").doc(widget.bookingId).get();
 
       if (signJobDoc.exists) {
-        await firestore.collection("signJobs").doc(widget.bookingId).update({
-          'jobProofs': FieldValue.arrayUnion(uploadedUrls),
-          'status': 'Pending Approval',
-        });
+        if (widget.uploadType == 'pickup') {
+          await firestore.collection("signJobs").doc(widget.bookingId).update({
+            'pickupProofs': FieldValue.arrayUnion(uploadedUrls),
+            'status': 'Sign Picked Up',
+          });
+          // Do not notify broker for pickup
+        } else {
+          await firestore.collection("signJobs").doc(widget.bookingId).update({
+            'jobProofs': FieldValue.arrayUnion(uploadedUrls),
+            'status': 'Pending Approval',
+          });
 
-        // Notify Broker
-        final data = signJobDoc.data();
-        if (data != null && data['brokerId'] != null) {
-          await sendNotification(
-            userId: data['brokerId'],
-            title: "Work Submitted",
-            message: "A Wrangler submitted photos for your sign install/removal.",
-            type: "work_submitted",
-            bookingId: widget.bookingId,
-            collection: "signJobs",
-          );
+          // Notify Broker
+          final data = signJobDoc.data();
+          if (data != null && data['brokerId'] != null) {
+            await sendNotification(
+              userId: data['brokerId'],
+              title: "Work Submitted",
+              message: "A Wrangler submitted photos for your sign install/removal.",
+              type: "work_submitted",
+              bookingId: widget.bookingId,
+              collection: "signJobs",
+            );
+          }
         }
       }
 
@@ -144,7 +157,9 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
 
       showSuccessDialog(
         context: context,
-        successMessage: "Your submissions are under review and will be approved by the broker",
+        successMessage: widget.uploadType == 'pickup'
+            ? "Pickup confirmed. You can now proceed to install the sign."
+            : "Your submissions are under review and will be approved by the broker",
         onTap: () => openSignWranglerBottomTabsScreen(context),
       );
     } catch (e) {

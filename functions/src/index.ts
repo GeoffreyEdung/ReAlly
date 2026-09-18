@@ -538,8 +538,8 @@ export const createConnectOnboardingLink = securedCallable(
       //    refresh_url falls back to the landing site if the link expires.
       const accountLink = await stripe.accountLinks.create({
         account: stripeAccountId,
-        refresh_url: "https://yourreally.info",
-        return_url: "https://yourreally.info",
+        refresh_url: "https://yourreally.info/return.html",
+        return_url: "https://yourreally.info/return.html",
         type: "account_onboarding",
       });
 

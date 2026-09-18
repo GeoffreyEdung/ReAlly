@@ -46,7 +46,8 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> w
       TextEditingController();
   final TextEditingController serviceRadiusController =
       TextEditingController();
-  final TextEditingController videoReelController = TextEditingController();
+  final TextEditingController videoLink1Controller = TextEditingController();
+  final TextEditingController videoLink2Controller = TextEditingController();
 
   final List<String> selectedTags = [];
   final List<String> customCategories = [];
@@ -81,7 +82,8 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> w
     customCategoryController.dispose();
     serviceAddressController.dispose();
     serviceRadiusController.dispose();
-    videoReelController.dispose();
+    videoLink1Controller.dispose();
+    videoLink2Controller.dispose();
     dlExpiryController.dispose();
     insuranceExpiryController.dispose();
     super.dispose();
@@ -135,7 +137,8 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> w
         photoURL = userInfo["photoURL"];
         serviceAddressController.text = userInfo["serviceAddress"] ?? "";
         serviceRadiusController.text = userInfo["serviceRadius"]?.toString() ?? "25";
-        videoReelController.text = userInfo["videoReel"] ?? "";
+        videoLink1Controller.text = userInfo["videoLink1"] ?? "";
+        videoLink2Controller.text = userInfo["videoLink2"] ?? "";
         packages
             .addAll(List<Map<String, dynamic>>.from(userInfo["packages"] ?? []));
         _stripeSetupComplete = userInfo["stripeConnectSetupComplete"] ?? false;
@@ -369,14 +372,31 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> w
                     width: 80,
                     height: 80,
                     decoration: BoxDecoration(
-                      color:
-                          Theme.of(context).colorScheme.surfaceContainerHighest,
+                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: const Icon(Icons.add, size: 30, color: Colors.grey),
                   ),
                 ),
               ],
+            ),
+
+            const SizedBox(height: 30),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: const Text("Video Links",
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            ),
+            const SizedBox(height: 10),
+            InputField(
+              controller: videoLink1Controller,
+              hintText: "https://vimeo.com/... (optional)",
+              fieldName: 'Video Link 1',
+            ),
+            InputField(
+              controller: videoLink2Controller,
+              hintText: "https://youtube.com/... (optional)",
+              fieldName: 'Video Link 2',
             ),
 
             const SizedBox(height: 30),
@@ -699,7 +719,8 @@ class _PhotographerProfileScreenState extends State<PhotographerProfileScreen> w
         "customCategories": customCategories,
         "portfolio": portfolioURLs,
         "photoURL": photoURL,
-        "videoReel": videoReelController.text.trim(),
+        "videoLink1": videoLink1Controller.text.trim(),
+        "videoLink2": videoLink2Controller.text.trim(),
         "serviceAddress": serviceAddressController.text.trim(),
         "serviceRadius": double.tryParse(serviceRadiusController.text) ?? 25.0,
         "serviceLocation": serviceLocation,
