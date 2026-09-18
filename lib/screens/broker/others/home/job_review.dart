@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
@@ -144,6 +145,21 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
     } catch (e) {
       EasyLoading.dismiss();
       EasyLoading.showError("Approval failed: $e");
+    }
+  }
+
+  Future<void> _cancelJob() async {
+    EasyLoading.show(status: 'Canceling and refunding...');
+    try {
+      final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable('cancelSignJob');
+      await callable.call({'jobId': widget.bookingId});
+      
+      EasyLoading.dismiss();
+      EasyLoading.showSuccess("Job canceled and refunded.");
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      EasyLoading.dismiss();
+      EasyLoading.showError("Cancellation failed: $e");
     }
   }
 
@@ -448,6 +464,48 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
                 ActionButton(
                   title: "Release Funds",
                   onPressed: _approveJob,
+                )
+              else if (widget.collection == 'signJobs' && status == 'open' && (data?['wranglerId'] == null || data?['wranglerId'].toString().isEmpty == true))
+                Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      alignment: Alignment.center,
+                      child: Text(
+                        "Job is currently $status.",
+                        style: const TextStyle(color: Colors.white70, fontStyle: FontStyle.italic),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    ActionButton(
+                      title: "Cancel Job & Refund",
+                      buttonColor: Colors.red.withValues(alpha: 0.1),
+                      buttonTextColor: Colors.redAccent,
+                      onPressed: () async {
+                        final confirm = await showDialog<bool>(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            backgroundColor: ReallyColors.slateDark,
+                            title: const Text("Cancel Job", style: TextStyle(color: Colors.white)),
+                            content: const Text("Are you sure you want to cancel this job? If you paid a service charge, it will be automatically refunded.", style: TextStyle(color: Colors.white70)),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(ctx, false),
+                                child: const Text("No"),
+                              ),
+                              TextButton(
+                                onPressed: () => Navigator.pop(ctx, true),
+                                child: const Text("Yes, Cancel", style: TextStyle(color: Colors.redAccent)),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (confirm == true) {
+                          await _cancelJob();
+                        }
+                      },
+                    ),
+                  ],
                 )
               else if (status != 'Completed')
                 Container(

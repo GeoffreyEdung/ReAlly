@@ -149,6 +149,7 @@ export const createPaymentIntent = securedCallable(
 
     return {
       paymentIntent: paymentIntent.client_secret,
+      paymentIntentId: paymentIntent.id,
       ephemeralKey: ephemeralKey.secret,
       customer: customerId,
     };
@@ -1201,3 +1202,57 @@ export const checkDocumentExpiry = functions.pubsub
     await Promise.allSettled(notifications);
     console.log(`Document expiry check complete. Processed ${snapshot.size} users.`);
   });
+
+// ─────────────────────────────────────────────────────────────
+//  CANCEL SIGN JOB & REFUND
+// ─────────────────────────────────────────────────────────────
+
+const CancelSignJobSchema = z.object({
+  jobId: z.string().min(1),
+}).strict();
+
+export const cancelSignJob = securedCallable(CancelSignJobSchema, async (data, context) => {
+  const uid = context.auth!.uid;
+  const stripe = getStripe();
+  const db = admin.firestore();
+
+  const jobRef = db.collection("signJobs").doc(data.jobId);
+  const jobDoc = await jobRef.get();
+
+  if (!jobDoc.exists) {
+    throw new functions.https.HttpsError("not-found", "Job not found.");
+  }
+
+  const jobData = jobDoc.data()!;
+
+  // 1. Ensure the user calling this is the broker who created the job
+  if (jobData.brokerId !== uid) {
+    throw new functions.https.HttpsError("permission-denied", "You can only cancel your own jobs.");
+  }
+
+  // 2. Ensure the job is still open and unassigned
+  if (jobData.status !== "open" || (jobData.wranglerId && jobData.wranglerId !== "")) {
+    throw new functions.https.HttpsError("failed-precondition", "This job has already been claimed or is no longer open.");
+  }
+
+  // 3. Issue Stripe Refund if there is a payment intent (i.e. it was a paid installation)
+  if (jobData.paymentIntentId) {
+    try {
+      await stripe.refunds.create({
+        payment_intent: jobData.paymentIntentId,
+        reason: 'requested_by_customer'
+      });
+      console.log(`Successfully refunded payment ${jobData.paymentIntentId} for canceled job ${data.jobId}`);
+    } catch (err: any) {
+      console.error(`Failed to refund payment for job ${data.jobId}:`, err);
+      // We don't throw here, we still want to let them delete the job, but we should log it.
+      // Or maybe we do throw so they know the refund failed? Yes, let's throw.
+      throw new functions.https.HttpsError("internal", `Refund failed: ${err.message}`);
+    }
+  }
+
+  // 4. Delete the job
+  await jobRef.delete();
+
+  return { success: true };
+});

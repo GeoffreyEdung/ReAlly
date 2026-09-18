@@ -116,14 +116,14 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
     }
 
     // 1. Initialize Payment
-    bool initSuccess = await StripePaymentService().initPaymentSheet(
+    String? paymentIntentId = await StripePaymentService().initPaymentSheet(
       email: user.email!,
       amount: provider.servicePrice,
       bookingId:
           "temp_${DateTime.now().millisecondsSinceEpoch}", // temporary ID
     );
 
-    if (!initSuccess) {
+    if (paymentIntentId == null || paymentIntentId.isEmpty) {
       setState(() => _isProcessing = false);
       return;
     }

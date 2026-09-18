@@ -26,7 +26,7 @@ class StripePaymentService {
 
   StripePaymentService._internal();
 
-  Future<bool> initPaymentSheet({
+  Future<String?> initPaymentSheet({
     required String email,
     required double amount,
     required String bookingId,
@@ -41,7 +41,7 @@ class StripePaymentService {
       if (user == null) {
         EasyLoading.dismiss();
         EasyLoading.showError('You must be logged in to make a payment.');
-        return false;
+        return null;
       }
       await user.getIdToken(true); // force refresh
 
@@ -58,6 +58,7 @@ class StripePaymentService {
       });
 
       final data = result.data as Map<dynamic, dynamic>;
+      final String paymentIntentId = data['paymentIntentId'] ?? '';
 
       await Stripe.instance.initPaymentSheet(
         paymentSheetParameters: SetupPaymentSheetParameters(
@@ -75,11 +76,11 @@ class StripePaymentService {
       );
 
       EasyLoading.dismiss();
-      return true;
+      return paymentIntentId;
     } catch (e) {
       EasyLoading.dismiss();
       EasyLoading.showError('Payment initialisation failed: $e');
-      return false;
+      return null;
     }
   }
 

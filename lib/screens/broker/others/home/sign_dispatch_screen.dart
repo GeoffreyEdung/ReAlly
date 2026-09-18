@@ -13,6 +13,7 @@ import 'package:really/utils/sanitizer.dart';
 import 'package:really/utils/pricing_calculator.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:really/services/payment_service.dart';
 
 class SignDispatchScreen extends StatefulWidget {
   final bool isInstall;
@@ -85,6 +86,37 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
       final double wranglerPayout =
           PricingCalculator.calculateWranglerPayout(isInstall: widget.isInstall);
 
+      String? paymentIntentId;
+
+      if (widget.isInstall) {
+        if (user.email == null) {
+          EasyLoading.dismiss();
+          EasyLoading.showError("You must have an email to process payment.");
+          setState(() => _isPosting = false);
+          return;
+        }
+
+        paymentIntentId = await StripePaymentService().initPaymentSheet(
+          email: user.email!,
+          amount: charge,
+          bookingId: "signJob_${DateTime.now().millisecondsSinceEpoch}",
+        );
+
+        if (paymentIntentId == null || paymentIntentId.isEmpty) {
+          setState(() => _isPosting = false);
+          return;
+        }
+
+        final paymentResult = await StripePaymentService().presentPaymentSheet();
+        if (!paymentResult.success) {
+          EasyLoading.showError(paymentResult.message ?? "Payment Failed");
+          setState(() => _isPosting = false);
+          return;
+        }
+        
+        EasyLoading.show(status: 'Posting job...');
+      }
+
       await FirebaseFirestore.instance.collection('signJobs').add(
             Sanitizer.sanitizeMap({
               'brokerId': user.uid,
@@ -98,6 +130,7 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
               'scheduledDateTime': fullDateTime,
               'charge': charge,
               'wranglerPayout': wranglerPayout,
+              'paymentIntentId': paymentIntentId ?? '',
               'wranglerId': '',
               'wranglerName': '',
               'status': 'open',
