@@ -202,13 +202,23 @@ class _SignJobCardState extends State<_SignJobCard> {
   @override
   Widget build(BuildContext context) {
     final bool isInstall = widget.data['isInstall'] as bool? ?? true;
-    final String address = widget.data['address'] as String? ?? 'No address';
+    
+    String? mainAddress = widget.data['address'] as String?;
+    String? pAddress = widget.data['pickupAddress'] as String?;
+    String? dropoffAddress = widget.data['dropoffAddress'] as String?;
+    String address = '';
+    
+    if (isInstall) {
+      address = mainAddress ?? dropoffAddress ?? 'No address';
+    } else {
+      address = pAddress ?? mainAddress ?? 'No address';
+    }
+    if (address.isEmpty) address = 'No address';
+
     final String brokerageName =
         widget.data['brokerageName'] as String? ?? 'Unknown Brokerage';
     final double payout =
         (widget.data['wranglerPayout'] as num? ?? 0).toDouble();
-
-
     final DateTime? scheduledDateTime =
         (widget.data['scheduledDateTime'] as Timestamp?)?.toDate();
     final String formattedDate = scheduledDateTime != null

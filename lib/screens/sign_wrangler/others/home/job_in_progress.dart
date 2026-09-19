@@ -51,6 +51,19 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
 
           final data = snapshot.data!.data() as Map<String, dynamic>;
 
+          final bool isInstall = data['isInstall'] as bool? ?? true;
+          String? mainAddress = data['address'] as String?;
+          String? pAddress = data['pickupAddress'] as String?;
+          String? dropoffAddress = data['dropoffAddress'] as String?;
+          String address = '';
+          
+          if (isInstall) {
+            address = mainAddress ?? dropoffAddress ?? 'No Address';
+          } else {
+            address = pAddress ?? mainAddress ?? 'No Address';
+          }
+          if (address.isEmpty) address = 'No Address';
+
           return SingleChildScrollView(
             child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
@@ -70,7 +83,7 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                     children: [
                       JobMap(
                         pickupAddress: data['pickupAddress'] ?? '',
-                        dropoffAddress: data['address'] ?? '',
+                        dropoffAddress: address,
                       ),
                       const SizedBox(height: 16),
                       Text(
@@ -85,7 +98,7 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        data['address'] ?? 'No Address',
+                        address,
                         style: const TextStyle(
                             fontSize: 24, fontWeight: FontWeight.bold),
                       ),

@@ -26,7 +26,6 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
   final _uid = FirebaseAuth.instance.currentUser?.uid;
   bool _isLoadingConnect = true;
   bool _isSetupComplete = false;
-  bool _stripeFlowOpened = false;
 
   @override
   void initState() {
@@ -45,8 +44,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
   /// the app resumes and this fires — automatically refreshing the payout badge.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _stripeFlowOpened) {
-      _stripeFlowOpened = false;
+    if (state == AppLifecycleState.resumed) {
       _checkConnectStatus();
     }
   }
@@ -58,6 +56,12 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
         setState(() {
           _isSetupComplete = result.data['isSetupComplete'] ?? false;
           _isLoadingConnect = false;
+        });
+      }
+
+      if (_isSetupComplete && _uid != null) {
+        FirebaseFirestore.instance.collection('users').doc(_uid).update({
+          'stripeConnectSetupComplete': true,
         });
       }
     } catch (e) {
@@ -77,9 +81,6 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
       final Uri url = Uri.parse(urlStr);
       EasyLoading.dismiss();
       if (await canLaunchUrl(url)) {
-        // Flag so the resumed lifecycle callback calls checkConnectStatus
-        // automatically — no manual app restart needed.
-        _stripeFlowOpened = true;
         await launchUrl(url, mode: LaunchMode.externalApplication);
       } else {
         EasyLoading.showError("Could not launch link");
@@ -214,27 +215,42 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                   openNewScreen(context, const ContactSupportScreen());
                 },
               ),
-              SettingsCard(
-                cardText: "Payout Settings",
-                icon: Icons.account_balance,
-                onPressed: _handleConnectBank,
-                trailing: _isLoadingConnect 
-                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                  : Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: _isSetupComplete ? Colors.green.withValues(alpha: 0.1) : Colors.red.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        _isSetupComplete ? "Connected" : "Setup Required",
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: _isSetupComplete ? Colors.green : Colors.red,
-                          fontWeight: FontWeight.bold,
+              StreamBuilder<DocumentSnapshot>(
+                stream: _uid != null
+                    ? FirebaseFirestore.instance.collection('users').doc(_uid).snapshots()
+                    : const Stream.empty(),
+                builder: (context, snapshot) {
+                  bool isSetupComplete = _isSetupComplete;
+                  if (snapshot.hasData && snapshot.data!.exists) {
+                    final data = snapshot.data!.data() as Map<String, dynamic>;
+                    if (data['stripeConnectSetupComplete'] == true) {
+                      isSetupComplete = true;
+                    }
+                  }
+                  
+                  return SettingsCard(
+                    cardText: "Payout Settings",
+                    icon: Icons.account_balance,
+                    onPressed: _handleConnectBank,
+                    trailing: _isLoadingConnect 
+                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                      : Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: isSetupComplete ? Colors.green.withValues(alpha: 0.1) : Colors.red.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            isSetupComplete ? "Connected" : "Setup Required",
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: isSetupComplete ? Colors.green : Colors.red,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
+                  );
+                },
               ),
               SettingsCard(
                 cardText: "Dark Mode",

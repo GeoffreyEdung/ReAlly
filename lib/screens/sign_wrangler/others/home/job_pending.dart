@@ -47,6 +47,19 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
 
           final data = snapshot.data!.data() as Map<String, dynamic>;
 
+          final bool isInstall = data['isInstall'] as bool? ?? true;
+          String? mainAddress = data['address'] as String?;
+          String? pAddress = data['pickupAddress'] as String?;
+          String? dropoffAddress = data['dropoffAddress'] as String?;
+          String address = '';
+          
+          if (isInstall) {
+            address = mainAddress ?? dropoffAddress ?? 'No Address';
+          } else {
+            address = pAddress ?? mainAddress ?? 'No Address';
+          }
+          if (address.isEmpty) address = 'No Address';
+
           final DateTime? scheduledDateTime =
               (data['scheduledDateTime'] as Timestamp?)?.toDate();
           final String formattedDate = scheduledDateTime != null
@@ -89,7 +102,7 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                       ),
                       const SizedBox(height: 5),
                       Text(
-                        data['address'] ?? 'No Address',
+                        address,
                         style: const TextStyle(
                             color: ReallyColors.semiTransparent2),
                       ),
