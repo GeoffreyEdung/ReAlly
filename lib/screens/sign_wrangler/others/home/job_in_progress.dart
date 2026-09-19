@@ -195,7 +195,7 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                     ),
                   ),
                 if (data['status'] != 'Pending Approval' && data['status'] != 'Completed') ...[
-                  if (data['jobType'] == 'Sign Installation' && data['status'] != 'Sign Picked Up')
+                  if (isInstall && data['status'] != 'Sign Picked Up')
                     ActionButton(
                       title: "Upload Pickup Photos",
                       onPressed: () {
@@ -208,7 +208,7 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                     )
                   else
                     ActionButton(
-                      title: data['jobType'] == 'Sign Installation' ? "Upload Final Install Photos" : "Upload Removal Photos",
+                      title: isInstall ? "Upload Final Install Photos" : "Upload Removal Photos",
                       onPressed: () {
                         context.read<AppProvider>().setBookingId(widget.bookingId);
                         openNewScreen(
