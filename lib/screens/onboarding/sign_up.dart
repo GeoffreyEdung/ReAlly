@@ -16,6 +16,13 @@ import 'package:really/utils/images.dart';
 import 'package:really/utils/sanitizer.dart';
 import 'package:really/utils/text_validator.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:really/screens/broker/bottom tabs/broker_buttom_tabs.dart';
+import 'package:really/screens/ally/bottom tabs/ally_buttom_tabs.dart';
+import 'package:really/screens/sign_wrangler/bottom tabs/sign_wrangler_buttom_tabs.dart';
+import 'package:really/screens/ad_rep/bottom tabs/ad_rep_bottom_tabs.dart';
+import 'package:really/components/layout/desktop_container.dart';
+import 'package:really/screens/onboarding/profile_setup_screen.dart';
+import 'package:really/services/notification_service.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -233,7 +240,9 @@ class _SignupScreenState extends State<SignupScreen> {
           .doc(userCredential.user!.uid)
           .get();
 
-      if (!userDoc.exists) {
+      final bool isNewUser = !userDoc.exists;
+
+      if (isNewUser) {
         await firestore.collection("users").doc(userCredential.user!.uid).set(Sanitizer.sanitizeMap({
           "fullName": userCredential.user!.displayName ?? "User",
           "status": "Active",
@@ -246,14 +255,59 @@ class _SignupScreenState extends State<SignupScreen> {
         }));
       }
 
-      EasyLoading.dismiss();
-      if (!mounted) return;
+      final data = isNewUser
+          ? null
+          : (await firestore.collection("users").doc(userCredential.user!.uid).get()).data()!;
+          
+      final userType = isNewUser ? selectedUserType : fromString(data!['userType']);
+      final userName = isNewUser ? (userCredential.user!.displayName ?? "User") : data!["fullName"];
 
-      if (selectedUserType == UserType.none) {
-        await auth.signOut();
-        await GoogleSignIn().signOut();
-        if (!mounted) return;
-        EasyLoading.showError("Please select a role before signing up");
+      EasyLoading.dismiss();
+      if (!context.mounted) return;
+
+      context.read<AppProvider>().setUserType(userType);
+      context.read<AppProvider>().setUserName(userName);
+
+      await NotificationService().initialize();
+      if (!context.mounted) return;
+
+      if (isNewUser) {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (_) => DesktopContainer(child: ProfileSetupScreen(userType: userType)),
+          ),
+          (route) => false,
+        );
+      } else {
+        if (userType == UserType.broker) {
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(
+                builder: (_) =>
+                    const DesktopContainer(child: BrokerBottomTabsScreen())),
+            (route) => false,
+          );
+        } else if (userType == UserType.ally) {
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(
+                builder: (_) =>
+                    const DesktopContainer(child: AllyBottomTabsScreen())),
+            (route) => false,
+          );
+        } else if (userType == UserType.signWrangler) {
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(
+                builder: (_) => const DesktopContainer(
+                    child: SignWranglerBottomTabsScreen())),
+            (route) => false,
+          );
+        } else if (userType == UserType.adSalesRep) {
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(
+                builder: (_) =>
+                    const DesktopContainer(child: AdRepBottomTabsScreen())),
+            (route) => false,
+          );
+        }
       }
     } catch (e) {
       EasyLoading.dismiss();

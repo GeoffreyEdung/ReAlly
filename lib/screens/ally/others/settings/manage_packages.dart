@@ -118,7 +118,7 @@ class _ManagePackagesScreenState extends State<ManagePackagesScreen> {
 
     showDialog(
       context: context,
-      builder: (context) {
+      builder: (dialogContext) {
         return Dialog(
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -179,7 +179,7 @@ class _ManagePackagesScreenState extends State<ManagePackagesScreen> {
                           padding: const EdgeInsets.symmetric(vertical: 12),
                         ),
                         onPressed: () => _savePackage(
-                            categoryController.text, priceController.text),
+                            dialogContext, categoryController.text, priceController.text),
                         child: const Text("Add Package",
                             style: TextStyle(fontWeight: FontWeight.bold)),
                       ),
@@ -194,7 +194,7 @@ class _ManagePackagesScreenState extends State<ManagePackagesScreen> {
     );
   }
 
-  Future<void> _savePackage(String category, String price) async {
+  Future<void> _savePackage(BuildContext dialogContext, String category, String price) async {
     if (category.isEmpty || price.isEmpty) {
       EasyLoading.showError("Please fill all fields");
       return;
@@ -217,8 +217,8 @@ class _ManagePackagesScreenState extends State<ManagePackagesScreen> {
         ])
       });
       EasyLoading.showSuccess("Package added");
-      if (!mounted) return;
-      Navigator.pop(context);
+      if (!dialogContext.mounted) return;
+      Navigator.pop(dialogContext);
     } catch (e) {
       EasyLoading.showError("Failed to save package");
     }
