@@ -195,7 +195,22 @@ class _HomeRouterState extends State<_HomeRouter> {
           );
         }
 
-        final data = docSnap.data?.data() ?? {};
+        if (!docSnap.data!.exists) {
+          return const Scaffold(
+            body: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CircularProgressIndicator(),
+                  SizedBox(height: 20),
+                  Text("Setting up your profile...", style: TextStyle(fontSize: 14)),
+                ],
+              ),
+            ),
+          );
+        }
+
+        final data = docSnap.data!.data() ?? {};
 
         UserType userType = fromString(data['userType']);
         bool complianceAccepted = data['complianceAccepted'] ?? false;
@@ -208,6 +223,19 @@ class _HomeRouterState extends State<_HomeRouter> {
             child: Scaffold(
               body: Center(
                 child: Text("Administrators must log in via the Web CRM"),
+              ),
+            ),
+          );
+        }
+
+        if (userType == UserType.none) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            FirebaseAuth.instance.signOut();
+          });
+          return const DesktopContainer(
+            child: Scaffold(
+              body: Center(
+                child: Text("Invalid account type. Please sign up with a valid role."),
               ),
             ),
           );
