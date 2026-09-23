@@ -77,6 +77,7 @@ class ReallyApp extends StatelessWidget {
         child = EasyLoading.init()(context, child);
         // Wrap with GestureDetector for global unfocus
         return GestureDetector(
+          behavior: HitTestBehavior.translucent,
           onTap: () {
             FocusManager.instance.primaryFocus?.unfocus();
           },
