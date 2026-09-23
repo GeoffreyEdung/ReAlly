@@ -86,8 +86,8 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       JobMap(
-                        pickupAddress: data['pickupAddress'] ?? '',
-                        dropoffAddress: address,
+                        pickupAddress: pickupStr,
+                        dropoffAddress: dropoffStr,
                       ),
                       const SizedBox(height: 16),
                       Text(
