@@ -16,6 +16,7 @@ class _AdCarouselBannerState extends State<AdCarouselBanner> {
   final PageController _pageController = PageController();
   Timer? _timer;
   int _currentPage = 0;
+  int _lastDocCount = -1;
 
   @override
   void dispose() {
@@ -73,8 +74,12 @@ class _AdCarouselBannerState extends State<AdCarouselBanner> {
 
         final docs = snapshot.data!.docs;
         
-        // Reset and restart timer if docs changed
-        _startTimer(docs.length);
+        // Reset and restart timer ONLY if docs length changed
+        if (_lastDocCount != docs.length) {
+          _lastDocCount = docs.length;
+          // Use Future.microtask to avoid state modification during build phase
+          Future.microtask(() => _startTimer(docs.length));
+        }
 
         return Container(
           height: 100, // Fixed banner height
