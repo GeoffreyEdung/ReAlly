@@ -47,6 +47,7 @@ class _LoginScreenState extends State<LoginScreen> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             return GestureDetector(
+              behavior: HitTestBehavior.translucent,
               onTap: () => FocusScope.of(context).unfocus(),
               child: SingleChildScrollView(
                 padding:
@@ -186,6 +187,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _loginWithGoogle(BuildContext context) async {
+    FocusScope.of(context).unfocus();
     final appProvider = context.read<AppProvider>();
     final nav = Navigator.of(context);
     try {
@@ -274,6 +276,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void login(BuildContext context) async {
+    FocusScope.of(context).unfocus();
     // Validate before showing loader — avoids a flash of the spinner on bad input
     if (isInValid(emailController) || isInValid(passwordController)) {
       EasyLoading.showError("Please complete all fields");

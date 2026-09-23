@@ -52,7 +52,10 @@ class _SignupScreenState extends State<SignupScreen> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            return SingleChildScrollView(
+            return GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onTap: () => FocusScope.of(context).unfocus(),
+              child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -203,7 +206,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   const SizedBox(height: 40),
                 ],
               ),
-            );
+            ));
           },
         ),
       ),
@@ -211,6 +214,7 @@ class _SignupScreenState extends State<SignupScreen> {
   }
 
   void _signUpWithGoogle(BuildContext context) async {
+    FocusScope.of(context).unfocus();
     final selectedUserType = context.read<AppProvider>().userType;
     if (selectedUserType == UserType.none) {
       EasyLoading.showError("Please select a role before signing up");
@@ -322,6 +326,7 @@ class _SignupScreenState extends State<SignupScreen> {
   }
 
   void signUp(BuildContext context) async {
+    FocusScope.of(context).unfocus();
     final selectedUserType = context.read<AppProvider>().userType;
     if (selectedUserType == UserType.none) {
       EasyLoading.showError("Please select a role before signing up");
