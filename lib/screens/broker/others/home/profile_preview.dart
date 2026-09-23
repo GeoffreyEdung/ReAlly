@@ -323,7 +323,11 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                     ActionButton(
                       title: 'Watch Video Link 1',
                       onPressed: () async {
-                        final url = Uri.parse(videoLink1);
+                        String urlString = videoLink1.trim();
+                        if (!urlString.startsWith('http://') && !urlString.startsWith('https://')) {
+                          urlString = 'https://$urlString';
+                        }
+                        final url = Uri.parse(urlString);
                         if (await canLaunchUrl(url)) {
                           await launchUrl(url, mode: LaunchMode.externalApplication);
                         } else {
@@ -338,7 +342,11 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                     ActionButton(
                       title: 'Watch Video Link 2',
                       onPressed: () async {
-                        final url = Uri.parse(videoLink2);
+                        String urlString = videoLink2.trim();
+                        if (!urlString.startsWith('http://') && !urlString.startsWith('https://')) {
+                          urlString = 'https://$urlString';
+                        }
+                        final url = Uri.parse(urlString);
                         if (await canLaunchUrl(url)) {
                           await launchUrl(url, mode: LaunchMode.externalApplication);
                         } else {

@@ -370,10 +370,15 @@ class _HomeScreenState extends State<HomeScreen> {
                     });
 
                     if (docs.isEmpty) {
-                      return const Center(
+                      String emptyMessage = "No jobs available";
+                      if (selectedIndex == 0) emptyMessage = "No jobs pending";
+                      if (selectedIndex == 1) emptyMessage = "No jobs in progress";
+                      if (selectedIndex == 2) emptyMessage = "No completed jobs";
+
+                      return Center(
                         child: Text(
-                          "No jobs available",
-                          style: TextStyle(fontSize: 16, color: Colors.grey),
+                          emptyMessage,
+                          style: const TextStyle(fontSize: 16, color: Colors.grey),
                         ),
                       );
                     }

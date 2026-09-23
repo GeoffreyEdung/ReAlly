@@ -51,14 +51,18 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
           String? mainAddress = data['address'] as String?;
           String? pAddress = data['pickupAddress'] as String?;
           String? dropoffAddress = data['dropoffAddress'] as String?;
-          String address = '';
+          String pickupStr = '';
+          String dropoffStr = '';
           
           if (isInstall) {
-            address = mainAddress ?? dropoffAddress ?? 'No Address';
+            pickupStr = pAddress ?? 'No Address';
+            dropoffStr = mainAddress ?? dropoffAddress ?? 'No Address';
           } else {
-            address = pAddress ?? mainAddress ?? 'No Address';
+            pickupStr = mainAddress ?? pAddress ?? 'No Address';
+            dropoffStr = dropoffAddress ?? 'No Address';
           }
-          if (address.isEmpty) address = 'No Address';
+          if (pickupStr.isEmpty) pickupStr = 'No Address';
+          if (dropoffStr.isEmpty) dropoffStr = 'No Address';
 
           final DateTime? scheduledDateTime =
               (data['scheduledDateTime'] as Timestamp?)?.toDate();
@@ -96,13 +100,25 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                       ),
                       const SizedBox(height: 40),
                       const Text(
-                        'Address',
+                        'Pickup Address',
                         style: TextStyle(
                             fontSize: 16, fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 5),
                       Text(
-                        address,
+                        pickupStr,
+                        style: const TextStyle(
+                            color: ReallyColors.semiTransparent2),
+                      ),
+                      const SizedBox(height: 40),
+                      Text(
+                        isInstall ? 'Install Address' : 'Drop-off Address',
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        dropoffStr,
                         style: const TextStyle(
                             color: ReallyColors.semiTransparent2),
                       ),

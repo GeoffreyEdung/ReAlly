@@ -158,7 +158,7 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
       showSuccessDialog(
         context: context,
         successMessage: widget.uploadType == 'pickup'
-            ? "Pickup confirmed. You can now proceed to install the sign."
+            ? "Photos submitted. You can now proceed to the final step."
             : "Your submissions are under review and will be approved by the broker",
         onTap: () => openSignWranglerBottomTabsScreen(context),
       );

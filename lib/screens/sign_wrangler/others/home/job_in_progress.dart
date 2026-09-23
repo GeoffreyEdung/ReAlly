@@ -55,14 +55,18 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
           String? mainAddress = data['address'] as String?;
           String? pAddress = data['pickupAddress'] as String?;
           String? dropoffAddress = data['dropoffAddress'] as String?;
-          String address = '';
+          String pickupStr = '';
+          String dropoffStr = '';
           
           if (isInstall) {
-            address = mainAddress ?? dropoffAddress ?? 'No Address';
+            pickupStr = pAddress ?? 'No Address';
+            dropoffStr = mainAddress ?? dropoffAddress ?? 'No Address';
           } else {
-            address = pAddress ?? mainAddress ?? 'No Address';
+            pickupStr = mainAddress ?? pAddress ?? 'No Address';
+            dropoffStr = dropoffAddress ?? 'No Address';
           }
-          if (address.isEmpty) address = 'No Address';
+          if (pickupStr.isEmpty) pickupStr = 'No Address';
+          if (dropoffStr.isEmpty) dropoffStr = 'No Address';
 
           return SingleChildScrollView(
             child: Padding(
@@ -97,8 +101,26 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                             fontSize: 11, color: Colors.grey),
                       ),
                       const SizedBox(height: 12),
+                      const Text(
+                        'Pickup Address',
+                        style: TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 5),
                       Text(
-                        address,
+                        pickupStr,
+                        style: const TextStyle(
+                            fontSize: 24, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 20),
+                      Text(
+                        isInstall ? 'Install Address' : 'Drop-off Address',
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        dropoffStr,
                         style: const TextStyle(
                             fontSize: 24, fontWeight: FontWeight.bold),
                       ),
@@ -195,9 +217,9 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                     ),
                   ),
                 if (data['status'] != 'Pending Approval' && data['status'] != 'Completed') ...[
-                  if (isInstall && data['status'] != 'Sign Picked Up')
+                  if (data['status'] != 'Sign Picked Up')
                     ActionButton(
-                      title: "Upload Pickup Photos",
+                      title: isInstall ? "Upload Pickup Photos" : "Upload Removal Photos",
                       onPressed: () {
                         context.read<AppProvider>().setBookingId(widget.bookingId);
                         openNewScreen(
@@ -208,7 +230,7 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                     )
                   else
                     ActionButton(
-                      title: isInstall ? "Upload Final Install Photos" : "Upload Removal Photos",
+                      title: isInstall ? "Upload Final Install Photos" : "Upload Drop-off Photos",
                       onPressed: () {
                         context.read<AppProvider>().setBookingId(widget.bookingId);
                         openNewScreen(
