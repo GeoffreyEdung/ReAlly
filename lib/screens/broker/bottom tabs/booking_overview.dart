@@ -298,7 +298,7 @@ class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
         ? DateFormat("E, MMM d 'at' h a").format(date).toLowerCase()
         : "Pending Schedule";
 
-    final String type = booking["freelancerType"] ?? "Sign Wrangler";
+    final String type = booking["jobType"] ?? booking["freelancerType"] ?? "Sign Wrangler";
     final String address = booking["serviceAddress"] ?? booking["address"] ?? "No Address";
     // Determine which Firestore collection this doc came from
     final bool isSignJob = booking.containsKey("wranglerId") || (booking.containsKey("brokerId") && !booking.containsKey("agentId"));

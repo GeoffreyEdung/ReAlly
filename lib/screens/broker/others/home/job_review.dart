@@ -194,7 +194,27 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
 
     final bool isSignJob = widget.collection == 'signJobs';
     final String title = isSignJob ? (data?['jobType'] ?? "Sign Job") : (data?['serviceTitle'] ?? "Untitled Job");
-    final String address = isSignJob ? (data?['address'] ?? "No Address") : (data?['serviceAddress'] ?? "No Address");
+    
+    // Address extraction for both standard jobs and sign jobs
+    String mainAddressStr = "No Address";
+    String secondaryAddressStr = ""; // Used for drop-off if it's a sign job
+    
+    if (isSignJob) {
+      final bool isInstall = data?['isInstall'] as bool? ?? true;
+      final String? mainAddress = data?['address'] as String?;
+      final String? pAddress = data?['pickupAddress'] as String?;
+      final String? dAddress = data?['dropoffAddress'] as String?;
+      if (isInstall) {
+        mainAddressStr = "Pickup: ${pAddress ?? 'No Address'}";
+        secondaryAddressStr = "Install: ${mainAddress ?? dAddress ?? 'No Address'}";
+      } else {
+        mainAddressStr = "Pickup: ${mainAddress ?? pAddress ?? 'No Address'}";
+        secondaryAddressStr = "Return to: ${dAddress ?? 'No Address'}";
+      }
+    } else {
+      mainAddressStr = data?['serviceAddress'] ?? "No Address";
+    }
+    
     final String status = data?['status'] ?? "Unknown";
     final double price = isSignJob ? toDouble(data?['charge']) : toDouble(data?['servicePrice']);
     final String freelancerName = isSignJob ? (data?['wranglerName'] ?? "Unknown Wrangler") : (data?['freelancerName'] ?? "Unknown Ally");
@@ -277,9 +297,21 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
                         const Icon(Icons.location_on_outlined, size: 16, color: ReallyColors.primaryOrange),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(
-                            address,
-                            style: const TextStyle(color: ReallyColors.semiTransparent2, fontSize: 14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                mainAddressStr,
+                                style: const TextStyle(color: ReallyColors.semiTransparent2, fontSize: 14),
+                              ),
+                              if (secondaryAddressStr.isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  secondaryAddressStr,
+                                  style: const TextStyle(color: ReallyColors.semiTransparent2, fontSize: 14),
+                                ),
+                              ]
+                            ],
                           ),
                         ),
                       ],
