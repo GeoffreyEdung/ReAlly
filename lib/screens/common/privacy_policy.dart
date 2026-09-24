@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:really/components/layout/desktop_container.dart';
+import 'package:really/components/primary/action_button.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class PrivacyPolicyScreen extends StatelessWidget {
   const PrivacyPolicyScreen({super.key});
@@ -12,32 +14,30 @@ class PrivacyPolicyScreen extends StatelessWidget {
           title: const Text('Privacy Policy'),
           elevation: 0,
         ),
-        body: const SingleChildScrollView(
-          padding: EdgeInsets.all(20.0),
+        body: Padding(
+          padding: const EdgeInsets.all(20.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Privacy Policy for ReAlly', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-              SizedBox(height: 10),
-              Text('Last updated: September 2026', style: TextStyle(color: Colors.grey)),
-              SizedBox(height: 20),
-              Text('1. Information Collection', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              SizedBox(height: 8),
-              Text('We collect necessary information to facilitate real estate services, including identity verification data, location data for dispatching, and payment information.'),
-              SizedBox(height: 16),
-              Text('2. How We Use Your Data', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              SizedBox(height: 8),
-              Text('Your data is used strictly for connecting brokers with service providers (Allies and Sign Wranglers), processing payments securely via Stripe, and maintaining platform safety.'),
-              SizedBox(height: 16),
-              Text('3. Data Security', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              SizedBox(height: 8),
-              Text('We implement strict security measures to protect your personal information. Payment details are never stored on our servers and are handled entirely by Stripe.'),
-              SizedBox(height: 16),
-              Text('4. Third-Party Sharing', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              SizedBox(height: 8),
-              Text('We do not sell your personal data to third parties. Data is only shared with platform partners (e.g., Stripe, Google Maps) as strictly necessary to perform core app functions.'),
-              SizedBox(height: 30),
-              Text('By using ReAlly, you consent to this Privacy Policy.', style: TextStyle(fontStyle: FontStyle.italic)),
+              const Text(
+                'Privacy Policy',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Our Privacy Policy outlines how we collect, use, and protect your data at ReAlly. To ensure you are reading the most up-to-date version, please view the policy on our official website.',
+                style: TextStyle(fontSize: 16, height: 1.5),
+              ),
+              const SizedBox(height: 30),
+              ActionButton(
+                title: 'Read Privacy Policy',
+                onPressed: () async {
+                  final url = Uri.parse('https://really-app.com/privacy');
+                  if (await canLaunchUrl(url)) {
+                    await launchUrl(url);
+                  }
+                },
+              ),
             ],
           ),
         ),
