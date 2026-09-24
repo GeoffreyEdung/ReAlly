@@ -8,7 +8,7 @@ class ContactSupportScreen extends StatelessWidget {
   Future<void> _launchEmail() async {
     final Uri emailUri = Uri(
       scheme: 'mailto',
-      path: 'support@reallyapp.com',
+      path: 'Support@yourreally.com',
       queryParameters: {'subject': 'Support Request'},
     );
 
@@ -60,7 +60,7 @@ class ContactSupportScreen extends StatelessWidget {
                       Icon(Icons.email, color: ReallyColors.deepBlue),
                       const SizedBox(width: 6),
                       Text(
-                        "support@reallyapp.com",
+                        "Support@yourreally.com",
                         style: TextStyle(
                           color: ReallyColors.deepBlue,
                           fontWeight: FontWeight.bold,

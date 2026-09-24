@@ -351,49 +351,74 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
               const SizedBox(height: 25),
 
               // --- Freelancer Context Card ---
-              const Text(
-                "Assigned To",
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
+              if (status != 'open' && freelancerName.isNotEmpty) ...[
+                const Text(
+                  "Assigned To",
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.all(15),
-                decoration: BoxDecoration(
-                  color: ReallyColors.slateMedium,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-                ),
-                child: Row(
-                  children: [
-                    ProfileImage(
-                      photoURL: photoUrl,
-                      size: 50,
-                    ),
-                    const SizedBox(width: 15),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            freelancerName,
-                            style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            isSignJob ? "Sign Wrangler" : "Ally",
-                            style: const TextStyle(color: ReallyColors.semiTransparent2, fontSize: 12),
-                          ),
-                        ],
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(15),
+                  decoration: BoxDecoration(
+                    color: ReallyColors.slateMedium,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+                  ),
+                  child: Row(
+                    children: [
+                      ProfileImage(
+                        photoURL: photoUrl,
+                        size: 50,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 15),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              freelancerName,
+                              style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              isSignJob ? "Sign Wrangler" : "Ally",
+                              style: const TextStyle(color: ReallyColors.semiTransparent2, fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 25),
+                const SizedBox(height: 25),
+              ] else ...[
+                const Text(
+                  "Assigned To",
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(15),
+                  decoration: BoxDecoration(
+                    color: ReallyColors.slateMedium,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+                  ),
+                  child: const Text(
+                    "Waiting for a freelancer to claim this job.",
+                    style: TextStyle(color: ReallyColors.semiTransparent2, fontSize: 14),
+                  ),
+                ),
+                const SizedBox(height: 25),
+              ],
 
               // --- Proofs Section ---
               const Text(

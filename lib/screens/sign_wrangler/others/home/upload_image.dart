@@ -111,12 +111,13 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
     }
 
     try {
-      for (var file in _selectedImages) {
-        final ref = storage.ref(
-            "job_uploads/${currentUser.uid}/${widget.bookingId}/${DateTime.now().millisecondsSinceEpoch}.jpg");
+      final uploadTasks = _selectedImages.map((file) async {
+        final uniqueId = DateTime.now().microsecondsSinceEpoch.toString() + '_' + file.path.split('/').last;
+        final ref = storage.ref("job_uploads/${currentUser.uid}/${widget.bookingId}/$uniqueId.jpg");
         await ref.putFile(file);
-        uploadedUrls.add(await ref.getDownloadURL());
-      }
+        return await ref.getDownloadURL();
+      });
+      uploadedUrls = await Future.wait(uploadTasks);
 
       // SAVE TO DATABASE & NOTIFY BROKER
       final firestore = FirebaseFirestore.instance;

@@ -351,12 +351,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       // In Progress
                       docs = allDocs.where((d) {
                         final s = (d.data() as Map<String, dynamic>)['status'];
-                        return s == 'in_progress';
+                        return s == 'in_progress' || s == 'Sign Picked Up';
                       }).toList();
                     } else {
                       docs = allDocs.where((d) {
                         final s = (d.data() as Map<String, dynamic>)['status'];
-                        return s == 'Completed' || s == 'Pending Approval' || s == 'Sign Picked Up';
+                        return s == 'Completed' || s == 'Pending Approval';
                       }).toList();
                     }
 

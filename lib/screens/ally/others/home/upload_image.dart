@@ -112,12 +112,13 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
       final currentUser = FirebaseAuth.instance.currentUser;
       if (currentUser == null) throw Exception("User not logged in");
 
-      for (var file in _selectedImages) {
-        final ref = storage.ref(
-            "job_uploads/${currentUser.uid}/${widget.bookingId}/${DateTime.now().millisecondsSinceEpoch}.jpg");
+      final uploadTasks = _selectedImages.map((file) async {
+        final uniqueId = DateTime.now().microsecondsSinceEpoch.toString() + '_' + file.path.split('/').last;
+        final ref = storage.ref("job_uploads/${currentUser.uid}/${widget.bookingId}/$uniqueId.jpg");
         await ref.putFile(file);
-        uploadedUrls.add(await ref.getDownloadURL());
-      }
+        return await ref.getDownloadURL();
+      });
+      uploadedUrls = await Future.wait(uploadTasks);
 
       // UPDATE DATABASE & NOTIFY BROKER
       final bookingDoc =
