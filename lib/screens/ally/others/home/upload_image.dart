@@ -113,7 +113,7 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
       if (currentUser == null) throw Exception("User not logged in");
 
       final uploadTasks = _selectedImages.map((file) async {
-        final uniqueId = DateTime.now().microsecondsSinceEpoch.toString() + '_' + file.path.split('/').last;
+        final uniqueId = '${DateTime.now().microsecondsSinceEpoch}_${file.path.split('/').last}';
         final ref = storage.ref("job_uploads/${currentUser.uid}/${widget.bookingId}/$uniqueId.jpg");
         await ref.putFile(file);
         return await ref.getDownloadURL();

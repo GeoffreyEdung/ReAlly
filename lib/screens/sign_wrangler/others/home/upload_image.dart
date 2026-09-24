@@ -112,7 +112,7 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
 
     try {
       final uploadTasks = _selectedImages.map((file) async {
-        final uniqueId = DateTime.now().microsecondsSinceEpoch.toString() + '_' + file.path.split('/').last;
+        final uniqueId = '${DateTime.now().microsecondsSinceEpoch}_${file.path.split('/').last}';
         final ref = storage.ref("job_uploads/${currentUser.uid}/${widget.bookingId}/$uniqueId.jpg");
         await ref.putFile(file);
         return await ref.getDownloadURL();
