@@ -240,29 +240,30 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
         ),
         centerTitle: true,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.chat_bubble_outline, color: Colors.white),
-            onPressed: () {
-              final String? freelancerId = data?['freelancerId'];
-              final String? wranglerId = data?['wranglerId'];
-              final String? receiverId =
-                  (freelancerId != null && freelancerId.isNotEmpty)
-                      ? freelancerId
-                      : wranglerId;
-              
-              if (receiverId != null) {
-                openNewScreen(
-                  context,
-                  ChatScreen(
-                    jobId: widget.bookingId,
-                    otherPartyName: freelancerName,
-                    collection: widget.collection,
-                    receiverId: receiverId,
-                  ),
-                );
-              }
-            },
-          ),
+          if (status != 'open' && freelancerName.isNotEmpty)
+            IconButton(
+              icon: const Icon(Icons.chat_bubble_outline, color: Colors.white),
+              onPressed: () {
+                final String? freelancerId = data?['freelancerId'];
+                final String? wranglerId = data?['wranglerId'];
+                final String? receiverId =
+                    (freelancerId != null && freelancerId.isNotEmpty)
+                        ? freelancerId
+                        : wranglerId;
+                
+                if (receiverId != null && receiverId.isNotEmpty) {
+                  openNewScreen(
+                    context,
+                    ChatScreen(
+                      jobId: widget.bookingId,
+                      otherPartyName: freelancerName,
+                      collection: widget.collection,
+                      receiverId: receiverId,
+                    ),
+                  );
+                }
+              },
+            ),
         ],
       ),
       body: SingleChildScrollView(

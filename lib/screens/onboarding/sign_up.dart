@@ -157,7 +157,7 @@ class _SignupScreenState extends State<SignupScreen> {
                                   fontSize: 12,
                                 ),
                                 recognizer: TapGestureRecognizer()
-                                  ..onTap = () => _launchURL("https://really-app.com/privacy"),
+                                  ..onTap = () => _launchURL("https://yourreally.info/privacy.html"),
                               ),
                               const TextSpan(text: " and "),
                               TextSpan(
@@ -168,7 +168,7 @@ class _SignupScreenState extends State<SignupScreen> {
                                   fontSize: 12,
                                 ),
                                 recognizer: TapGestureRecognizer()
-                                  ..onTap = () => _launchURL("https://really-app.com/terms"),
+                                  ..onTap = () => _launchURL("https://yourreally.info/terms.html"),
                               ),
                             ],
                           ),

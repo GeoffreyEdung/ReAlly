@@ -32,7 +32,7 @@ class TermsAndConditionsScreen extends StatelessWidget {
               ActionButton(
                 title: 'Read Terms & Conditions',
                 onPressed: () async {
-                  final url = Uri.parse('https://really-app.com/terms');
+                  final url = Uri.parse('https://yourreally.info/terms.html');
                   if (await canLaunchUrl(url)) {
                     await launchUrl(url);
                   }

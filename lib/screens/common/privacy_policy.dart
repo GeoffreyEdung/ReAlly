@@ -32,7 +32,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
               ActionButton(
                 title: 'Read Privacy Policy',
                 onPressed: () async {
-                  final url = Uri.parse('https://really-app.com/privacy');
+                  final url = Uri.parse('https://yourreally.info/privacy.html');
                   if (await canLaunchUrl(url)) {
                     await launchUrl(url);
                   }
