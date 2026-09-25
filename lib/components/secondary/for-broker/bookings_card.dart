@@ -71,15 +71,7 @@ class BookingsCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: Image.asset(
-              Images.lockBox,
-              width: 80,
-              height: 80,
-              fit: BoxFit.cover,
-            ),
-          ),
+          _buildThumbnail(context),
           const SizedBox(width: 15),
           Expanded(
             child: Column(
@@ -175,4 +167,57 @@ class BookingsCard extends StatelessWidget {
       ),
     );
   }
+  Widget _buildThumbnail(BuildContext context) {
+    IconData iconData = Icons.work;
+    Color iconColor = Colors.grey;
+    Color bgColor = Colors.grey.withOpacity(0.1);
+
+    final String t = type?.toLowerCase() ?? '';
+
+    if (t.contains('sign')) {
+      iconData = Icons.signpost;
+      iconColor = Colors.orange;
+      bgColor = Colors.orange.withOpacity(0.1);
+    } else if (t.contains('photo') || t.contains('camera')) {
+      iconData = Icons.house;
+      iconColor = Colors.blue;
+      bgColor = Colors.blue.withOpacity(0.1);
+    } else if (t.contains('inquiry') || t.contains('general')) {
+      iconData = Icons.help_outline;
+      iconColor = Colors.purple;
+      bgColor = Colors.purple.withOpacity(0.1);
+    } else if (t.contains('ally') || t.contains('runner')) {
+      iconData = Icons.directions_run;
+      iconColor = Colors.green;
+      bgColor = Colors.green.withOpacity(0.1);
+    } else {
+      // Fallback
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Image.asset(
+          Images.lockBox,
+          width: 80,
+          height: 80,
+          fit: BoxFit.cover,
+        ),
+      );
+    }
+
+    return Container(
+      width: 80,
+      height: 80,
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Center(
+        child: Icon(
+          iconData,
+          size: 40,
+          color: iconColor,
+        ),
+      ),
+    );
+  }
 }
+

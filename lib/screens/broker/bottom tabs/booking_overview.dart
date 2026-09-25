@@ -299,9 +299,20 @@ class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
         : "Pending Schedule";
 
     final String type = booking["jobType"] ?? booking["freelancerType"] ?? "Sign Wrangler";
-    final String address = booking["serviceAddress"] ?? booking["address"] ?? "No Address";
-    // Determine which Firestore collection this doc came from
+    
     final bool isSignJob = booking.containsKey("wranglerId") || (booking.containsKey("brokerId") && !booking.containsKey("agentId"));
+    
+    String address = "No Address";
+    if (isSignJob) {
+      if (type.toLowerCase().contains("install")) {
+        address = booking["dropoffAddress"] ?? booking["address"] ?? "No Address";
+      } else {
+        address = booking["pickupAddress"] ?? booking["address"] ?? "No Address";
+      }
+    } else {
+      address = booking["serviceAddress"] ?? booking["address"] ?? "No Address";
+    }
+
     final String chatCollection = isSignJob ? 'signJobs' : 'bookings';
     String? otherPartyId = booking["freelancerId"];
     if (otherPartyId == null || otherPartyId.isEmpty) {
