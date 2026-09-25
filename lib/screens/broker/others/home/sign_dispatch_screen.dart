@@ -155,7 +155,7 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
           message:
               '${widget.isInstall ? 'Installation' : 'Removal'} at ${widget.isInstall ? dropoffAddressController.text.trim() : pickupAddressController.text.trim()}. Tap to claim.',
           type: 'new_sign_job',
-          bookingId: '',
+          bookingId: newJobRef.id,
         );
       }
 

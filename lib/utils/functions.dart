@@ -98,6 +98,17 @@ Future<void> sendNotification({
   }));
 }
 
+Future<void> removeJobNotifications(String bookingId) async {
+  final querySnapshot = await FirebaseFirestore.instance
+      .collection('notifications')
+      .where('relatedId', isEqualTo: bookingId)
+      .where('type', whereIn: ['new_sign_job', 'job_request'])
+      .get();
+  for (var doc in querySnapshot.docs) {
+    await doc.reference.delete();
+  }
+}
+
 double toDouble(dynamic value) {
   if (value == null) return 0.0;
   if (value is double) return value;

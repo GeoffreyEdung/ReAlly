@@ -24,7 +24,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int selectedIndex = 0;
 
-  final List<String> tabs = ["Pending", "In progress", "Completed"];
+  final List<String> tabs = ["Pending", "In progress", "Complete"];
 
   @override
   Widget build(BuildContext context) {
@@ -351,29 +351,38 @@ class _HomeScreenState extends State<HomeScreen> {
                       // In Progress
                       docs = allDocs.where((d) {
                         final s = (d.data() as Map<String, dynamic>)['status'];
-                        return s == 'in_progress' || s == 'Sign Picked Up';
+                        return s == 'in_progress';
                       }).toList();
                     } else {
+                      // Complete
                       docs = allDocs.where((d) {
                         final s = (d.data() as Map<String, dynamic>)['status'];
-                        return s == 'Completed' || s == 'Pending Approval';
+                        return s == 'Completed' || s == 'Pending Approval' || s == 'Sign Picked Up';
                       }).toList();
                     }
 
-                    // Sort locally: newest first
+                    // Sort locally
                     docs.sort((a, b) {
                       final aData = a.data() as Map<String, dynamic>;
                       final bData = b.data() as Map<String, dynamic>;
-                      final aTs = (aData['completedAt'] as Timestamp?) ?? (aData['claimedAt'] as Timestamp?) ?? (aData['createdAt'] as Timestamp?) ?? Timestamp.now();
-                      final bTs = (bData['completedAt'] as Timestamp?) ?? (bData['claimedAt'] as Timestamp?) ?? (bData['createdAt'] as Timestamp?) ?? Timestamp.now();
-                      return bTs.compareTo(aTs);
+                      if (selectedIndex == 2) {
+                        // Completed jobs: newest completion first
+                        final aTs = (aData['completedAt'] as Timestamp?) ?? Timestamp.now();
+                        final bTs = (bData['completedAt'] as Timestamp?) ?? Timestamp.now();
+                        return bTs.compareTo(aTs);
+                      } else {
+                        // Active jobs: sort by scheduled date closest to today
+                        final aTs = (aData['scheduledDateTime'] as Timestamp?) ?? Timestamp.fromMillisecondsSinceEpoch(0);
+                        final bTs = (bData['scheduledDateTime'] as Timestamp?) ?? Timestamp.fromMillisecondsSinceEpoch(0);
+                        return aTs.compareTo(bTs); // Ascending order
+                      }
                     });
 
                     if (docs.isEmpty) {
                       String emptyMessage = "No jobs available";
                       if (selectedIndex == 0) emptyMessage = "No jobs pending";
                       if (selectedIndex == 1) emptyMessage = "No jobs in progress";
-                      if (selectedIndex == 2) emptyMessage = "No completed jobs";
+                      if (selectedIndex == 2) emptyMessage = "No complete jobs";
 
                       return Center(
                         child: Text(
@@ -387,9 +396,25 @@ class _HomeScreenState extends State<HomeScreen> {
                       itemCount: docs.length,
                       itemBuilder: (context, index) {
                         final data = docs[index].data() as Map<String, dynamic>;
+                        
+                        final bool isInstall = data['isInstall'] as bool? ?? true;
+                        String addressStr = 'No Address';
+                        if (isInstall) {
+                          addressStr = (data['pickupAddress'] as String?) ?? (data['address'] as String?) ?? 'No Address';
+                        } else {
+                          addressStr = (data['address'] as String?) ?? (data['pickupAddress'] as String?) ?? 'No Address';
+                        }
+                        if (addressStr.isEmpty) addressStr = 'No Address';
+
+                        String dateStr = "Not set";
+                        if (data['scheduledDateTime'] != null) {
+                          dateStr = DateFormat('MMM d, yyyy h:mm a').format((data['scheduledDateTime'] as Timestamp).toDate());
+                        }
+
                         return FreelancerItemCard(
                           type: data['jobType'] ?? "Sign Job",
-                          address: data['address'] ?? "No Address",
+                          address: addressStr,
+                          date: dateStr,
                           price:
                               "\$${(data['wranglerPayout'] ?? 0).toStringAsFixed(2)}",
                           status: data['status'] ?? "Unknown",

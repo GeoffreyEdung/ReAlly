@@ -187,6 +187,9 @@ class _SignJobCardState extends State<_SignJobCard> {
           collection: 'signJobs',
         );
       }
+      
+      // Remove the open job notifications for all wranglers
+      await removeJobNotifications(widget.jobId);
 
       EasyLoading.dismiss();
       if (!mounted) return;

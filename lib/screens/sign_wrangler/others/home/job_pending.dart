@@ -226,6 +226,8 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                         );
                       }
 
+                      await removeJobNotifications(widget.bookingId);
+
                       if (context.mounted) {
                         showSuccessDialog(
                             context: context,
@@ -257,6 +259,8 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                           bookingId: widget.bookingId,
                         );
                       }
+
+                      await removeJobNotifications(widget.bookingId);
 
                       if (context.mounted) {
                         showSuccessDialog(
