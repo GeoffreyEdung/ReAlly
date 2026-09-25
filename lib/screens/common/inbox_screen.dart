@@ -287,7 +287,7 @@ class InboxScreen extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          address,
+                          otherPartyName,
                           style: TextStyle(
                               fontWeight: hasUnread
                                   ? FontWeight.w900
@@ -362,7 +362,7 @@ class InboxScreen extends StatelessWidget {
                       ChatScreen(
                         jobId: jobId,
                         collection: collection,
-                        otherPartyName: address,
+                        otherPartyName: otherPartyName,
                         receiverId: receiverId,
                       ),
                     );
