@@ -117,7 +117,7 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
         EasyLoading.show(status: 'Posting job...');
       }
 
-      await FirebaseFirestore.instance.collection('signJobs').add(
+      final newJobRef = await FirebaseFirestore.instance.collection('signJobs').add(
             Sanitizer.sanitizeMap({
               'brokerId': user.uid,
               'brokerName': provider.userName,

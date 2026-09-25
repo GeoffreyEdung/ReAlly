@@ -13,6 +13,7 @@ import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
 import 'package:really/components/secondary/ad_carousel_banner.dart';
 import 'package:really/screens/common/inbox_screen.dart';
+import 'package:intl/intl.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
