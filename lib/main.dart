@@ -65,8 +65,21 @@ void main() async {
   );
 }
 
-class ReallyApp extends StatelessWidget {
+class ReallyApp extends StatefulWidget {
   const ReallyApp({super.key});
+
+  @override
+  State<ReallyApp> createState() => _ReallyAppState();
+}
+
+class _ReallyAppState extends State<ReallyApp> {
+  late final Stream<User?> _authStream;
+
+  @override
+  void initState() {
+    super.initState();
+    _authStream = FirebaseAuth.instance.userChanges();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +102,7 @@ class ReallyApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: context.select((AppProvider p) => p.themeMode),
       home: StreamBuilder<User?>(
-        stream: FirebaseAuth.instance.userChanges(),
+        stream: _authStream,
         builder: (context, authSnap) {
           if (authSnap.connectionState == ConnectionState.waiting) {
             return const Scaffold(
