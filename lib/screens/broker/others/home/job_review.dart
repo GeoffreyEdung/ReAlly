@@ -154,6 +154,15 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
       final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable('cancelSignJob');
       await callable.call({'jobId': widget.bookingId});
       
+      // Delete all notifications related to this job so it disappears from wranglers' screens
+      final notifications = await FirebaseFirestore.instance
+          .collection('notifications')
+          .where('relatedId', isEqualTo: widget.bookingId)
+          .get();
+      for (final doc in notifications.docs) {
+        await doc.reference.delete();
+      }
+
       EasyLoading.dismiss();
       EasyLoading.showSuccess("Job canceled and refunded.");
       if (mounted) Navigator.pop(context);

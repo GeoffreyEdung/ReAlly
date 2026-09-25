@@ -179,6 +179,8 @@ class InboxScreen extends StatelessWidget {
               // Determine address label
               final address = data['serviceAddress'] ??
                   data['address'] ??
+                  data['dropoffAddress'] ??
+                  data['pickupAddress'] ??
                   "Unknown Address";
 
               // Determine the other party's name
