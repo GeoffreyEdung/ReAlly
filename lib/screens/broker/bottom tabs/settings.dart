@@ -5,9 +5,8 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:provider/provider.dart';
 import 'package:really/components/primary/settings_card.dart';
 import 'package:really/utils/app_provider.dart';
-import 'package:really/screens/common/privacy_policy.dart';
-import 'package:really/screens/common/terms_and_conditions.dart';
 import 'package:really/screens/broker/others/settings/profile.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:really/screens/broker/others/settings/support.dart';
 import 'package:really/screens/broker/others/settings/inventory.dart';
 import 'package:really/screens/broker/others/settings/payment_methods.dart';
@@ -182,16 +181,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
               SettingsCard(
                 cardText: "Privacy Policy",
                 icon: Icons.privacy_tip_outlined,
-                onPressed: () {
-                  openNewScreen(context, const PrivacyPolicyScreen());
+                onPressed: () async {
+                  final url = Uri.parse('https://yourreally.info/privacy.html');
+                  if (await canLaunchUrl(url)) await launchUrl(url);
                 },
+                trailing: const Icon(Icons.open_in_new, size: 18, color: Colors.grey),
               ),
               SettingsCard(
                 cardText: "Terms & Conditions",
                 icon: Icons.gavel_outlined,
-                onPressed: () {
-                  openNewScreen(context, const TermsAndConditionsScreen());
+                onPressed: () async {
+                  final url = Uri.parse('https://yourreally.info/terms.html');
+                  if (await canLaunchUrl(url)) await launchUrl(url);
                 },
+                trailing: const Icon(Icons.open_in_new, size: 18, color: Colors.grey),
               ),
               SettingsCard(
                 cardText: "Delete Account",
