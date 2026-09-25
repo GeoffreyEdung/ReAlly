@@ -161,10 +161,7 @@ class _UploadImageScreenState extends State<UploadImageScreen> {
         successMessage: widget.uploadType == 'pickup'
             ? "Photos submitted. You can now proceed to the final step."
             : "Your submissions are under review and will be approved by the broker",
-        onTap: () {
-          Navigator.pop(context); // Close dialog
-          Navigator.pop(context); // Go back to JobInProgressScreen
-        },
+        onTap: () => openSignWranglerBottomTabsScreen(context),
       );
     } catch (e) {
       EasyLoading.dismiss();
