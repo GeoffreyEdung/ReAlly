@@ -148,6 +148,80 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
     }
   }
 
+  Future<void> _rejectJob() async {
+    String rejectReason = "";
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text("Reject Submission"),
+          content: TextField(
+            onChanged: (val) => rejectReason = val,
+            decoration: const InputDecoration(
+              hintText: "Reason for rejection...",
+            ),
+            maxLines: 2,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text("Cancel"),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text("Reject", style: TextStyle(color: Colors.red)),
+            ),
+          ],
+        );
+      }
+    );
+
+    if (result != true || rejectReason.isEmpty) {
+      if (result == true) EasyLoading.showError("Please provide a reason");
+      return;
+    }
+
+    EasyLoading.show(status: 'Rejecting...');
+    try {
+      await firestore
+          .collection(widget.collection)
+          .doc(widget.bookingId)
+          .update({
+        'status': 'in_progress',
+        'rejectReason': rejectReason,
+      });
+
+      final String? freelancerId = data?['freelancerId'];
+      final String? wranglerId = data?['wranglerId'];
+      final String? receiverId = (freelancerId != null && freelancerId.isNotEmpty)
+              ? freelancerId
+              : wranglerId;
+
+      if (receiverId != null && receiverId.isNotEmpty) {
+        await sendNotification(
+          userId: receiverId,
+          title: "Submission Rejected",
+          message: "Broker requested changes: $rejectReason",
+          type: "job_rejected",
+          bookingId: widget.bookingId,
+          collection: widget.collection,
+        );
+      }
+
+      EasyLoading.dismiss();
+      if (mounted) {
+        setState(() {
+          data?['status'] = 'in_progress';
+        });
+        EasyLoading.showSuccess("Job Rejected");
+        Navigator.pop(context);
+      }
+    } catch(e) {
+      EasyLoading.dismiss();
+      EasyLoading.showError("Rejection failed: $e");
+    }
+  }
+
   Future<void> _cancelJob() async {
     EasyLoading.show(status: 'Canceling and refunding...');
     try {
@@ -528,9 +602,20 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
 
               // --- Actions Section ---
               if (status == 'Pending Approval')
-                ActionButton(
-                  title: "Release Funds",
-                  onPressed: _approveJob,
+                Column(
+                  children: [
+                    ActionButton(
+                      title: "Release Funds",
+                      onPressed: _approveJob,
+                    ),
+                    const SizedBox(height: 10),
+                    ActionButton(
+                      title: "Reject Submission",
+                      buttonColor: Colors.red.withValues(alpha: 0.1),
+                      buttonTextColor: Colors.red,
+                      onPressed: _rejectJob,
+                    ),
+                  ],
                 )
               else if (widget.collection == 'signJobs' && status == 'open' && (data?['wranglerId'] == null || data?['wranglerId'].toString().isEmpty == true))
                 Column(

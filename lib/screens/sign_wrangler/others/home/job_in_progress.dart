@@ -176,8 +176,42 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 40),
-                if (data['brokerId'] != null)
+                if (data['status'] == 'in_progress' && data['rejectReason'] != null && data['rejectReason'].toString().isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.red.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Row(
+                            children: [
+                              Icon(Icons.warning_amber_rounded, color: Colors.red, size: 20),
+                              SizedBox(width: 8),
+                              Text(
+                                "Changes Requested",
+                                style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold, fontSize: 16),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            data['rejectReason'],
+                            style: const TextStyle(color: Colors.redAccent),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 20),
+                if (data['brokerId'] != null && data['status'] != 'Completed')
                   Padding(
                     padding: const EdgeInsets.only(bottom: 15),
                     child: OutlinedButton(
