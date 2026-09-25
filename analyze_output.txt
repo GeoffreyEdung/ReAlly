@@ -1,0 +1,5 @@
+Analyzing ReAlly...
+
+warning - lib/screens/common/inbox_screen.dart:180:21 - The value of the local variable 'address' isn't used. Try removing the variable or using it. - unused_local_variable
+
+1 issue found.

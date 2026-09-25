@@ -176,12 +176,7 @@ class InboxScreen extends StatelessWidget {
               final jobId = thread.doc.id;
               final collection = thread.collection;
 
-              // Determine address label
-              final address = data['serviceAddress'] ??
-                  data['address'] ??
-                  data['dropoffAddress'] ??
-                  data['pickupAddress'] ??
-                  "Unknown Address";
+              // Removed unused address variable
 
               // Determine the other party's name
               final String otherPartyName = thread.otherPartyName;
