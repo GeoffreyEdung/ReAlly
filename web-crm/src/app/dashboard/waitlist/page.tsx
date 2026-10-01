@@ -129,7 +129,7 @@ export default function WaitlistPage() {
     const roleLabel = role === 'ally' ? 'Ally' : 'Sign Wrangler';
     const subject = encodeURIComponent(`You're In! Welcome to ReAlly as a ${roleLabel}`);
     const body = encodeURIComponent(
-      `Hi ${name || 'there'},\n\nGreat news, your application to join ReAlly as a ${roleLabel} has been approved!\n\nYou can now download the app and set up your account using the links below:\n\n• TestFlight (iOS): https://testflight.apple.com/join/2DtUnunyE\n• Google Play (Android): https://play.google.com/store/apps/details?id=com.re-ally.app\n\nOnce you are inside the app, complete your profile setup and you will have immediate access to the platform.\n\nIf you have any questions, feel free to reach out.\n\nWelcome to the team!\nThe ReAlly Team`
+      `Hi ${name || 'there'},\n\nGreat news, your application to join ReAlly as a ${roleLabel} has been approved!\n\nYou can now download the app and set up your account using the links below:\n\n• TestFlight (iOS): https://testflight.apple.com/join/2DtUnunyE\n• Google Play (Android): https://play.google.com/store/apps/details?id=com.re-ally.app\n\nOnce you are inside the app, complete your profile setup and you will have immediate access to the platform.\n\nIf you have any questions, feel free to reach out to our support team at support@yourreally.com.\n\nWelcome to the team!\nThe ReAlly Team`
     );
     window.open(`mailto:${email}?subject=${subject}&body=${body}`, '_blank');
   };
