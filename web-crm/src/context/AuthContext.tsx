@@ -6,7 +6,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
 
-const ALLOWED_ADMINS = ['shane@yourreally.com', 'admin@re-ally.com'];
+const ALLOWED_ADMINS = ['shane@yourreally.com', 'admin@re-ally.com', 'geoffrey@re-ally.com'];
 
 async function setServerCookie(email: string, idToken: string) {
   // Add a cache-busting query parameter to force the browser to bypass any cached 405 redirects
@@ -48,7 +48,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           
           let isDocAdmin = false;
           if (!isSuperAdmin) {
-            const userDoc = await getDoc(doc(db, 'users', u.uid));
+            // Add a timeout because Brave Shields blocks Firestore and causes it to hang forever
+            const userDoc = await Promise.race([
+              getDoc(doc(db, 'users', u.uid)),
+              new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Firestore timeout')), 5000))
+            ]);
             isDocAdmin = userDoc.exists() && userDoc.data().userType === 'admin';
           }
 
@@ -77,8 +81,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     
     let isDocAdmin = false;
     if (!isSuperAdmin) {
-      // Only fetch from Firestore if not a super admin, because Brave Shields blocks Firestore and causes it to hang
-      const userDoc = await getDoc(doc(db, 'users', cred.user.uid));
+      // Add a timeout because Brave Shields blocks Firestore and causes it to hang forever
+      const userDoc = await Promise.race([
+        getDoc(doc(db, 'users', cred.user.uid)),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Firestore timeout')), 5000))
+      ]);
       isDocAdmin = userDoc.exists() && userDoc.data().userType === 'admin';
     }
 
