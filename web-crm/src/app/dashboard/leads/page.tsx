@@ -37,44 +37,49 @@ export default function LeadsPage() {
 
   useEffect(() => {
     async function load() {
-      const [leadsSnap, waitlistSnap] = await Promise.all([
-        getDocs(query(collection(db, 'leads'), orderBy('createdAt', 'desc'))),
-        getDocs(query(collection(db, 'waitlist'), orderBy('requestedAt', 'desc')))
-      ]);
+      try {
+        const [leadsSnap, waitlistSnap] = await Promise.all([
+          getDocs(query(collection(db, 'leads'), orderBy('createdAt', 'desc'))),
+          getDocs(query(collection(db, 'waitlist'), orderBy('requestedAt', 'desc')))
+        ]);
 
-      const leadsData = leadsSnap.docs.map(d => ({ id: d.id, ...d.data(), source: 'Website Form' } as Lead));
-      
-      const waitlistData = waitlistSnap.docs.map(d => {
-        const w = d.data();
-        return {
-          id: d.id,
-          name: w.fullName,
-          email: w.email,
-          phone: w.phone,
-          zip: w.address,
-          roles: w.userType ? [w.userType] : [],
-          source: 'Mobile App',
-          createdAt: w.requestedAt
-        } as Lead;
-      });
+        const leadsData = leadsSnap.docs.map(d => ({ id: d.id, ...d.data(), source: 'Website Form' } as Lead));
+        
+        const waitlistData = waitlistSnap.docs.map(d => {
+          const w = d.data();
+          return {
+            id: d.id,
+            name: w.fullName,
+            email: w.email,
+            phone: w.phone,
+            zip: w.address,
+            roles: w.userType ? [w.userType] : [],
+            source: 'Mobile App',
+            createdAt: w.requestedAt
+          } as Lead;
+        });
 
-      const combined = [...leadsData, ...waitlistData].sort((a, b) => {
-        const tA = (a.createdAt as any)?.toMillis?.() || 0;
-        const tB = (b.createdAt as any)?.toMillis?.() || 0;
-        return tB - tA;
-      });
+        const combined = [...leadsData, ...waitlistData].sort((a, b) => {
+          const tA = (a.createdAt as any)?.toMillis?.() || 0;
+          const tB = (b.createdAt as any)?.toMillis?.() || 0;
+          return tB - tA;
+        });
 
-      // Filter out Middle TN zip codes (37xxx, 38xxx) — these are local hires, not expansion interest
-      const isMiddleTN = (zip?: string) => {
-        if (!zip) return false;
-        const digits = zip.trim().replace(/\D/g, '');
-        return digits.startsWith('37') || digits.startsWith('38');
-      };
-      const expansionOnly = combined.filter(l => !isMiddleTN(l.zip));
+        // Filter out Middle TN zip codes (37xxx, 38xxx) — these are local hires, not expansion interest
+        const isMiddleTN = (zip?: string) => {
+          if (!zip) return false;
+          const digits = zip.trim().replace(/\D/g, '');
+          return digits.startsWith('37') || digits.startsWith('38');
+        };
+        const expansionOnly = combined.filter(l => !isMiddleTN(l.zip));
 
-      setLeads(expansionOnly);
-      setFiltered(expansionOnly);
-      setLoading(false);
+        setLeads(expansionOnly);
+        setFiltered(expansionOnly);
+      } catch (e) {
+        console.error('Failed to load leads:', e);
+      } finally {
+        setLoading(false);
+      }
     }
     load();
   }, []);

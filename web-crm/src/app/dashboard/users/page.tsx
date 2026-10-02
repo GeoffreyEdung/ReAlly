@@ -65,12 +65,17 @@ export default function UsersPage() {
   const [feePercent, setFeePercent] = useState<string>('');
 
   const fetchUsers = useCallback(async () => {
-    const snap = await getDocs(query(collection(db, 'users'), orderBy('createdAt', 'desc')));
-    const data = snap.docs.map(d => ({ id: d.id, ...d.data() } as AppUser));
-    const validData = data.filter(u => u.userType && u.userType !== 'admin');
-    setUsers(validData);
-    setFiltered(validData);
-    setLoading(false);
+    try {
+      const snap = await getDocs(query(collection(db, 'users'), orderBy('createdAt', 'desc')));
+      const data = snap.docs.map(d => ({ id: d.id, ...d.data() } as AppUser));
+      const validData = data.filter(u => u.userType && u.userType !== 'admin');
+      setUsers(validData);
+      setFiltered(validData);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => { fetchUsers(); }, [fetchUsers]);
