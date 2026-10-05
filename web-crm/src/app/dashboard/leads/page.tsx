@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, orderBy, Timestamp } from 'firebase/firestore';
 import { format } from 'date-fns';
@@ -30,7 +30,6 @@ const ROLE_BADGE: Record<string, string> = {
 
 export default function LeadsPage() {
   const [leads, setLeads] = useState<Lead[]>([]);
-  const [filtered, setFiltered] = useState<Lead[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
@@ -60,8 +59,8 @@ export default function LeadsPage() {
         });
 
         const combined = [...leadsData, ...waitlistData].sort((a, b) => {
-          const tA = (a.createdAt as any)?.toMillis?.() || 0;
-          const tB = (b.createdAt as any)?.toMillis?.() || 0;
+          const tA = (a.createdAt as Timestamp)?.toMillis?.() || 0;
+          const tB = (b.createdAt as Timestamp)?.toMillis?.() || 0;
           return tB - tA;
         });
 
@@ -84,7 +83,7 @@ export default function LeadsPage() {
     load();
   }, []);
 
-  useEffect(() => {
+  const filtered = useMemo(() => {
     let result = leads;
     if (roleFilter !== 'all') result = result.filter(l => l.roles?.includes(roleFilter));
     if (search.trim()) {
@@ -95,7 +94,7 @@ export default function LeadsPage() {
         l.zip?.toLowerCase().includes(q)
       );
     }
-    setFiltered(result);
+    return result;
   }, [leads, search, roleFilter]);
 
   const brokers  = leads.filter(l => l.roles?.includes('broker')).length;

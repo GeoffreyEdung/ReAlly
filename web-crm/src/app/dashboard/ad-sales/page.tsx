@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, orderBy, Timestamp } from 'firebase/firestore';
 import { format } from 'date-fns';
@@ -27,7 +27,6 @@ function statusBadge(status: string) {
 
 export default function AdSalesPage() {
   const [sales, setSales] = useState<AdSale[]>([]);
-  const [filtered, setFiltered] = useState<AdSale[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -54,7 +53,7 @@ export default function AdSalesPage() {
     }
   }
 
-  useEffect(() => {
+  const filtered = useMemo(() => {
     let result = sales;
     if (statusFilter !== 'all') result = result.filter(s => s.status?.toLowerCase() === statusFilter);
     if (search.trim()) {
@@ -65,7 +64,7 @@ export default function AdSalesPage() {
         s.email?.toLowerCase().includes(q)
       );
     }
-    setFiltered(result);
+    return result;
   }, [sales, search, statusFilter]);
 
   const activeCount = sales.filter(s => s.status?.toLowerCase() === 'active').length;

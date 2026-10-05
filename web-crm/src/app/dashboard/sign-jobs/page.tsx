@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, orderBy, Timestamp, doc, updateDoc } from 'firebase/firestore';
 import { format } from 'date-fns';
@@ -35,7 +35,6 @@ function statusBadge(status: string) {
 
 export default function SignJobsPage() {
   const [jobs, setJobs] = useState<SignJob[]>([]);
-  const [filtered, setFiltered] = useState<SignJob[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
@@ -68,7 +67,7 @@ export default function SignJobsPage() {
     }
   };
 
-  useEffect(() => {
+  const filtered = useMemo(() => {
     let result = jobs;
     if (typeFilter === 'install') result = result.filter(j => j.isInstall);
     if (typeFilter === 'pickup') result = result.filter(j => !j.isInstall);
@@ -82,7 +81,7 @@ export default function SignJobsPage() {
         j.id.toLowerCase().includes(q)
       );
     }
-    setFiltered(result);
+    return result;
   }, [jobs, search, typeFilter, statusFilter]);
 
   const totalRevenue = filtered.reduce((sum, j) => sum + (j.charge || 0), 0);

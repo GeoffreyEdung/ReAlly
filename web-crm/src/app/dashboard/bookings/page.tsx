@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, orderBy, Timestamp, doc, updateDoc } from 'firebase/firestore';
 import { format } from 'date-fns';
@@ -38,7 +38,6 @@ function statusBadge(status: string) {
 
 export default function BookingsPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
-  const [filtered, setFiltered] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -71,7 +70,7 @@ export default function BookingsPage() {
     }
   };
 
-  useEffect(() => {
+  const filtered = useMemo(() => {
     let result = bookings;
     if (statusFilter !== 'all') result = result.filter(b => b.status === statusFilter);
     if (search.trim()) {
@@ -82,7 +81,7 @@ export default function BookingsPage() {
         b.id.toLowerCase().includes(q)
       );
     }
-    setFiltered(result);
+    return result;
   }, [bookings, search, statusFilter]);
 
   const totalRevenue = filtered.reduce((sum, b) => sum + (b.servicePrice || b.amount || b.totalAmount || 0), 0);
