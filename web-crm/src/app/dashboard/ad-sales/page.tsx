@@ -45,7 +45,6 @@ export default function AdSalesPage() {
       const snap = await getDocs(query(collection(db, 'adSales'), orderBy('createdAt', 'desc')));
       const data = snap.docs.map(d => ({ id: d.id, ...d.data() } as AdSale));
       setSales(data);
-      setFiltered(data);
     } catch (err) {
       console.error(err);
     } finally {

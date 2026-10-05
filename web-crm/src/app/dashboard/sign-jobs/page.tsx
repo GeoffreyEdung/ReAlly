@@ -46,7 +46,6 @@ export default function SignJobsPage() {
         const snap = await getDocs(query(collection(db, 'signJobs'), orderBy('createdAt', 'desc')));
         const data = snap.docs.map(d => ({ id: d.id, ...d.data() } as SignJob));
         setJobs(data);
-        setFiltered(data);
       } catch (err) {
         console.error(err);
       } finally {

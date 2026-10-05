@@ -48,7 +48,6 @@ export default function BookingsPage() {
         const snap = await getDocs(query(collection(db, 'bookings'), orderBy('createdAt', 'desc')));
         const data = snap.docs.map(d => ({ id: d.id, ...d.data() } as Booking));
         setBookings(data);
-        setFiltered(data);
       } catch (err) {
         console.error(err);
       } finally {

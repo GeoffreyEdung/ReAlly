@@ -76,7 +76,6 @@ export default function WaitlistPage() {
       });
 
       setEntries(combined);
-      setFiltered(combined);
       
       // 2. Load Active Users for Ratios
       const usersSnap = await getDocs(collection(db, 'users'));

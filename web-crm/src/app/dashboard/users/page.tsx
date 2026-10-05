@@ -70,7 +70,6 @@ export default function UsersPage() {
       const data = snap.docs.map(d => ({ id: d.id, ...d.data() } as AppUser));
       const validData = data.filter(u => u.userType && u.userType !== 'admin');
       setUsers(validData);
-      setFiltered(validData);
     } catch (e) {
       console.error(e);
     } finally {

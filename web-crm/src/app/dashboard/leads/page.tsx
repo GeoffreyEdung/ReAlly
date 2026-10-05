@@ -73,7 +73,6 @@ export default function LeadsPage() {
         const expansionOnly = combined.filter(l => !isMiddleTN(l.zip));
 
         setLeads(expansionOnly);
-        setFiltered(expansionOnly);
       } catch (e) {
         console.error('Failed to load leads:', e);
       } finally {
