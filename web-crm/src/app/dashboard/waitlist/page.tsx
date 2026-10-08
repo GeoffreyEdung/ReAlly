@@ -36,7 +36,7 @@ export default function WaitlistPage() {
   const [entries, setEntries] = useState<WaitlistEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('active');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   
   const [activeBrokers, setActiveBrokers] = useState(0);
@@ -113,7 +113,11 @@ export default function WaitlistPage() {
 
   const filtered = useMemo(() => {
     let result = entries;
-    if (statusFilter !== 'all') result = result.filter(e => e.status === statusFilter);
+    if (statusFilter === 'active') {
+      result = result.filter(e => e.status !== 'hired' && e.status !== 'declined');
+    } else if (statusFilter !== 'all') {
+      result = result.filter(e => e.status === statusFilter);
+    }
     if (search.trim()) {
       const q = search.toLowerCase();
       result = result.filter(e =>
@@ -216,7 +220,8 @@ export default function WaitlistPage() {
             />
           </div>
           <select className="filter-select" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
-            <option value="all">All Statuses</option>
+            <option value="active">Active Applications</option>
+            <option value="all">All (Includes Hired/Rejected)</option>
             <option value="pending">Needs Reviewed</option>
             <option value="in_review">In Review</option>
             <option value="accepted">Accepted & In Queue</option>

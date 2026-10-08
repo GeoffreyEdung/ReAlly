@@ -13,6 +13,7 @@ interface Lead {
   zip?: string;
   roles?: string[];
   source?: string;
+  status?: string;
   createdAt?: Timestamp;
 }
 
@@ -54,6 +55,7 @@ export default function LeadsPage() {
             zip: w.address,
             roles: w.userType ? [w.userType] : [],
             source: 'Mobile App',
+            status: w.status,
             createdAt: w.requestedAt
           } as Lead;
         });
@@ -83,7 +85,7 @@ export default function LeadsPage() {
   }, []);
 
   const filtered = useMemo(() => {
-    let result = leads;
+    let result = leads.filter(l => l.status !== 'hired' && l.status !== 'declined');
     if (roleFilter !== 'all') result = result.filter(l => l.roles?.includes(roleFilter));
     if (search.trim()) {
       const q = search.toLowerCase();
