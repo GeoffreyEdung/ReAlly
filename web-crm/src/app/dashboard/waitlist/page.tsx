@@ -14,6 +14,9 @@ interface WaitlistEntry {
   phone?: string;
   address?: string;
   driversLicense?: string;
+  driversLicenseURL?: string;
+  insuranceURL?: string;
+  insuranceDocURL?: string;
   portfolioUrl?: string;
   userType?: string;
   status?: string;
@@ -51,7 +54,16 @@ export default function WaitlistPage() {
         getDocs(query(collection(db, 'waitlist'), orderBy('requestedAt', 'desc'))),
         getDocs(query(collection(db, 'leads'), orderBy('createdAt', 'desc')))
       ]);
-      const waitlistData = waitlistSnap.docs.map(d => ({ id: d.id, ...d.data() } as WaitlistEntry));
+      const waitlistData = waitlistSnap.docs.map(d => {
+        const data = d.data();
+        return {
+          id: d.id,
+          ...data,
+          driversLicenseURL: data.driversLicenseURL || (data.driversLicense && String(data.driversLicense).startsWith('http') ? data.driversLicense : undefined),
+          insuranceDocURL: data.insuranceDocURL || data.insuranceURL,
+          portfolioUrl: data.portfolioUrl || data.portfolio,
+        } as WaitlistEntry;
+      });
       
       const leadsData = leadsSnap.docs
         .map(d => {
@@ -62,6 +74,10 @@ export default function WaitlistPage() {
             email: l.email,
             phone: l.phone,
             address: l.zip,
+            driversLicense: l.driversLicense,
+            driversLicenseURL: l.driversLicenseURL || (l.driversLicense && String(l.driversLicense).startsWith('http') ? l.driversLicense : undefined),
+            insuranceDocURL: l.insuranceDocURL || l.insuranceURL,
+            portfolioUrl: l.portfolioUrl || l.portfolio,
             userType: (l.roles || []).includes('ally') ? 'ally' : (l.roles || []).includes('signWrangler') ? 'signWrangler' : null,
             status: l.status || 'pending',
             requestedAt: l.createdAt
@@ -264,13 +280,56 @@ export default function WaitlistPage() {
                         </span>
                       </td>
                       <td>
-                        <div style={{ fontSize: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                        <div style={{ fontSize: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
                           {e.address && <div><span style={{ color: 'var(--text-muted)' }}>Addr:</span> {e.address}</div>}
-                          {e.driversLicense && <div><span style={{ color: 'var(--text-muted)' }}>DL:</span> {e.driversLicense}</div>}
+                          {e.driversLicense && !e.driversLicenseURL && (
+                            <div><span style={{ color: 'var(--text-muted)' }}>DL#:</span> {e.driversLicense}</div>
+                          )}
+                          {e.driversLicenseURL && (
+                            <div>
+                              <a 
+                                href={e.driversLicenseURL} 
+                                target="_blank" 
+                                rel="noreferrer" 
+                                style={{ 
+                                  display: 'inline-flex', 
+                                  alignItems: 'center', 
+                                  gap: 4, 
+                                  fontSize: 11, 
+                                  color: 'var(--blue)', 
+                                  fontWeight: 500,
+                                  textDecoration: 'underline' 
+                                }}
+                              >
+                                📄 View Driver&apos;s License
+                              </a>
+                            </div>
+                          )}
+                          {e.insuranceDocURL && (
+                            <div>
+                              <a 
+                                href={e.insuranceDocURL} 
+                                target="_blank" 
+                                rel="noreferrer" 
+                                style={{ 
+                                  display: 'inline-flex', 
+                                  alignItems: 'center', 
+                                  gap: 4, 
+                                  fontSize: 11, 
+                                  color: 'var(--green)', 
+                                  fontWeight: 500,
+                                  textDecoration: 'underline' 
+                                }}
+                              >
+                                🛡️ View Insurance
+                              </a>
+                            </div>
+                          )}
                           {e.portfolioUrl && (
                             <div>
-                              <span style={{ color: 'var(--text-muted)' }}>Portfolio:</span>{' '}
-                              <a href={e.portfolioUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--blue)', textDecoration: 'underline' }}>View Link</a>
+                              <a href={e.portfolioUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--blue)', textDecoration: 'underline' }}>
+                                🔗 Portfolio Link
+                              </a>
                             </div>
                           )}
                         </div>
