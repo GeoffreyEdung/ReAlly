@@ -43,6 +43,8 @@ dependencies:
   rxdart: ^0.28.0
   http: ^1.6.0
   flutter_local_notifications: ^18.0.1
+  sign_in_with_apple: ^8.2.0
+  crypto: ^3.0.7
 
 dev_dependencies:
   flutter_test:

@@ -10,6 +10,7 @@ import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/auth_options.dart';
 import 'package:really/components/primary/input_field.dart';
 import 'package:really/components/constants/user_type.dart';
+import 'package:really/services/auth_service.dart';
 import 'package:really/services/notification_service.dart';
 import 'package:really/screens/onboarding/reset_password.dart';
 import 'package:really/screens/onboarding/sign_up.dart';
@@ -150,35 +151,42 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ],
                     ),
-                    if (kIsWeb || !Platform.isIOS) ...[
-                      const SizedBox(height: 50),
-                      const Row(
-                        children: [
-                          Expanded(child: Divider(color: Colors.grey)),
-                          Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 8.0),
-                            child: Text(
-                              "Or Login With",
-                              style: TextStyle(fontWeight: FontWeight.bold),
-                            ),
+                    const SizedBox(height: 50),
+                    const Row(
+                      children: [
+                        Expanded(child: Divider(color: Colors.grey)),
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 8.0),
+                          child: Text(
+                            "Or Login With",
+                            style: TextStyle(fontWeight: FontWeight.bold),
                           ),
-                          Expanded(child: Divider(color: Colors.grey)),
-                        ],
-                      ),
-                      const SizedBox(height: 50),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
+                        ),
+                        Expanded(child: Divider(color: Colors.grey)),
+                      ],
+                    ),
+                    const SizedBox(height: 30),
+                    Column(
+                      children: [
+                        AuthOptionsBox(
+                          image: Images.google,
+                          boxText: 'Google',
+                          onTap: () {
+                            _loginWithGoogle(context);
+                          },
+                        ),
+                        if (!kIsWeb && Platform.isIOS) ...[
+                          const SizedBox(height: 16),
                           AuthOptionsBox(
-                            image: Images.google,
-                            boxText: 'Google',
+                            icon: Icons.apple,
+                            boxText: 'Apple',
                             onTap: () {
-                              _loginWithGoogle(context);
+                              _loginWithApple(context);
                             },
                           ),
                         ],
-                      ),
-                    ],
+                      ],
+                    ),
                     const SizedBox(height: 40),
                   ],
                 ),
@@ -276,6 +284,92 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     } catch (e) {
       EasyLoading.showError("Google login failed");
+    }
+  }
+
+  void _loginWithApple(BuildContext context) async {
+    FocusScope.of(context).unfocus();
+    final appProvider = context.read<AppProvider>();
+    final nav = Navigator.of(context);
+    try {
+      EasyLoading.show(status: "Signing in with Apple...");
+      final authResult = await AuthService().signInWithApple();
+      if (authResult == null) {
+        EasyLoading.dismiss();
+        return; // User canceled Apple Sign In
+      }
+
+      final userCredential = authResult.userCredential;
+      final userDoc = await firestore
+          .collection("users")
+          .doc(userCredential.user!.uid)
+          .get();
+
+      if (!userDoc.exists) {
+        await auth.signOut();
+        EasyLoading.dismiss();
+        if (!context.mounted) return;
+        showMessageDialog(
+          context: context,
+          title: "Account Not Found",
+          message:
+              "We couldn't find an account associated with this Apple ID. Please sign up first.",
+          isError: true,
+        );
+        return;
+      }
+
+      final data = userDoc.data()!;
+      final userType = fromString(data['userType']);
+      final userName = data["fullName"] ?? authResult.fullName ?? "User";
+
+      EasyLoading.dismiss();
+      if (!mounted) return;
+
+      appProvider.setUserType(userType);
+      appProvider.setUserName(userName);
+
+      await NotificationService().initialize();
+
+      if (userType == UserType.broker) {
+        nav.pushAndRemoveUntil(
+          MaterialPageRoute(
+              builder: (_) =>
+                  const DesktopContainer(child: BrokerBottomTabsScreen())),
+          (route) => false,
+        );
+      } else if (userType == UserType.ally) {
+        nav.pushAndRemoveUntil(
+          MaterialPageRoute(
+              builder: (_) =>
+                  const DesktopContainer(child: AllyBottomTabsScreen())),
+          (route) => false,
+        );
+      } else if (userType == UserType.signWrangler) {
+        nav.pushAndRemoveUntil(
+          MaterialPageRoute(
+              builder: (_) => const DesktopContainer(
+                  child: SignWranglerBottomTabsScreen())),
+          (route) => false,
+        );
+      } else if (userType == UserType.adSalesRep) {
+        nav.pushAndRemoveUntil(
+          MaterialPageRoute(
+              builder: (_) =>
+                  const DesktopContainer(child: AdRepBottomTabsScreen())),
+          (route) => false,
+        );
+      }
+    } on FirebaseAuthException catch (e) {
+      EasyLoading.dismiss();
+      if (e.code == 'operation-not-allowed') {
+        EasyLoading.showError("Apple Sign-In is being provisioned. Please use Email or Google.");
+      } else {
+        EasyLoading.showError(e.message ?? "Apple login failed");
+      }
+    } catch (e) {
+      EasyLoading.dismiss();
+      EasyLoading.showError("Apple login failed: ${e.toString()}");
     }
   }
 

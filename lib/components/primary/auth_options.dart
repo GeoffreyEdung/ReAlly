@@ -1,21 +1,24 @@
 import 'package:flutter/material.dart';
 
 class AuthOptionsBox extends StatelessWidget {
-  final String image;
+  final String? image;
+  final IconData? icon;
   final String boxText;
   final VoidCallback onTap;
 
   const AuthOptionsBox({
     super.key,
-    required this.image,
+    this.image,
+    this.icon,
     required this.boxText,
     required this.onTap,
-  });
+  }) : assert(image != null || icon != null, 'Either image or icon must be provided');
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
       child: Container(
         height: 50,
         width: MediaQuery.of(context).size.width - 80,
@@ -39,8 +42,11 @@ class AuthOptionsBox extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Image.asset(image, height: 15, width: 15),
-            SizedBox(width: 5),
+            if (image != null)
+              Image.asset(image!, height: 18, width: 18)
+            else if (icon != null)
+              Icon(icon, size: 22, color: Theme.of(context).colorScheme.onSurface),
+            const SizedBox(width: 8),
             Text(
               boxText,
               style: TextStyle(

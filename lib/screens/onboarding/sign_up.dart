@@ -24,6 +24,7 @@ import 'package:really/screens/sign_wrangler/bottom tabs/sign_wrangler_buttom_ta
 import 'package:really/screens/ad_rep/bottom tabs/ad_rep_bottom_tabs.dart';
 import 'package:really/components/layout/desktop_container.dart';
 import 'package:really/screens/onboarding/profile_setup_screen.dart';
+import 'package:really/services/auth_service.dart';
 import 'package:really/services/notification_service.dart';
 
 class SignupScreen extends StatefulWidget {
@@ -178,35 +179,42 @@ class _SignupScreenState extends State<SignupScreen> {
                       ),
                     ],
                   ),
-                  if (kIsWeb || !Platform.isIOS) ...[
-                    const SizedBox(height: 50),
-                    const Row(
-                      children: [
-                        Expanded(child: Divider(color: Colors.grey)),
-                        Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 8.0),
-                          child: Text(
-                            "Or Sign Up With",
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
+                  const SizedBox(height: 50),
+                  const Row(
+                    children: [
+                      Expanded(child: Divider(color: Colors.grey)),
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 8.0),
+                        child: Text(
+                          "Or Sign Up With",
+                          style: TextStyle(fontWeight: FontWeight.bold),
                         ),
-                        Expanded(child: Divider(color: Colors.grey)),
-                      ],
-                    ),
-                    const SizedBox(height: 50),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
+                      ),
+                      Expanded(child: Divider(color: Colors.grey)),
+                    ],
+                  ),
+                  const SizedBox(height: 30),
+                  Column(
+                    children: [
+                      AuthOptionsBox(
+                        image: Images.google,
+                        boxText: 'Google',
+                        onTap: () {
+                          _signUpWithGoogle(context);
+                        },
+                      ),
+                      if (!kIsWeb && Platform.isIOS) ...[
+                        const SizedBox(height: 16),
                         AuthOptionsBox(
-                          image: Images.google,
-                          boxText: 'Google',
+                          icon: Icons.apple,
+                          boxText: 'Apple',
                           onTap: () {
-                            _signUpWithGoogle(context);
+                            _signUpWithApple(context);
                           },
                         ),
                       ],
-                    ),
-                  ],
+                    ],
+                  ),
                   const SizedBox(height: 40),
                 ],
               ),
@@ -326,6 +334,118 @@ class _SignupScreenState extends State<SignupScreen> {
         message: "Something went wrong during Google sign up. Please try again.",
         isError: true,
       );
+    }
+  }
+
+  void _signUpWithApple(BuildContext context) async {
+    FocusScope.of(context).unfocus();
+    final appProvider = context.read<AppProvider>();
+    final nav = Navigator.of(context);
+    final selectedUserType = appProvider.userType;
+    if (selectedUserType == UserType.none) {
+      EasyLoading.showError("Please select a role before signing up");
+      return;
+    }
+
+    try {
+      EasyLoading.show(status: "Signing up with Apple...");
+      final authResult = await AuthService().signInWithApple();
+      if (authResult == null) {
+        EasyLoading.dismiss();
+        return; // User canceled
+      }
+
+      final userCredential = authResult.userCredential;
+      final userDoc = await firestore
+          .collection("users")
+          .doc(userCredential.user!.uid)
+          .get();
+
+      final bool isNewUser = !userDoc.exists;
+
+      if (isNewUser) {
+        String displayName = authResult.fullName ?? "";
+        if (displayName.isEmpty) {
+          displayName = userCredential.user?.displayName ?? "";
+        }
+        if (displayName.isEmpty) {
+          displayName = "ReAlly Member";
+        }
+
+        await firestore.collection("users").doc(userCredential.user!.uid).set(Sanitizer.sanitizeMap({
+          "fullName": displayName,
+          "status": "Active",
+          "email": userCredential.user?.email ?? authResult.email ?? "",
+          "userType": selectedUserType.name,
+          "complianceAccepted": false,
+          "emailVerified": true,
+          "createdAt": FieldValue.serverTimestamp(),
+        }));
+      }
+
+      final userData = isNewUser
+          ? (await firestore.collection("users").doc(userCredential.user!.uid).get()).data()!
+          : userDoc.data()!;
+
+      final userType = fromString(userData['userType']);
+      final userName = userData["fullName"] ?? "User";
+
+      EasyLoading.dismiss();
+      if (!mounted) return;
+
+      appProvider.setUserType(userType);
+      appProvider.setUserName(userName);
+
+      await NotificationService().initialize();
+
+      if (isNewUser) {
+        nav.pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (_) => DesktopContainer(child: ProfileSetupScreen(userType: selectedUserType)),
+          ),
+          (route) => false,
+        );
+      } else {
+        if (userType == UserType.broker) {
+          nav.pushAndRemoveUntil(
+            MaterialPageRoute(
+                builder: (_) =>
+                    const DesktopContainer(child: BrokerBottomTabsScreen())),
+            (route) => false,
+          );
+        } else if (userType == UserType.ally) {
+          nav.pushAndRemoveUntil(
+            MaterialPageRoute(
+                builder: (_) =>
+                    const DesktopContainer(child: AllyBottomTabsScreen())),
+            (route) => false,
+          );
+        } else if (userType == UserType.signWrangler) {
+          nav.pushAndRemoveUntil(
+            MaterialPageRoute(
+                builder: (_) => const DesktopContainer(
+                    child: SignWranglerBottomTabsScreen())),
+            (route) => false,
+          );
+        } else if (userType == UserType.adSalesRep) {
+          nav.pushAndRemoveUntil(
+            MaterialPageRoute(
+                builder: (_) =>
+                    const DesktopContainer(child: AdRepBottomTabsScreen())),
+            (route) => false,
+          );
+        }
+      }
+    } on FirebaseAuthException catch (e) {
+      EasyLoading.dismiss();
+      if (e.code == 'operation-not-allowed') {
+        EasyLoading.showError("Apple Sign-In is being provisioned. Please use Email or Google.");
+      } else {
+        EasyLoading.showError(e.message ?? "Apple sign up failed");
+      }
+    } catch (e) {
+      EasyLoading.dismiss();
+      EasyLoading.showError("Apple sign up failed: ${e.toString()}");
     }
   }
 
