@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/gestures.dart';
@@ -176,33 +178,35 @@ class _SignupScreenState extends State<SignupScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 50),
-                  const Row(
-                    children: [
-                      Expanded(child: Divider(color: Colors.grey)),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 8.0),
-                        child: Text(
-                          "Or Sign Up With",
-                          style: TextStyle(fontWeight: FontWeight.bold),
+                  if (kIsWeb || !Platform.isIOS) ...[
+                    const SizedBox(height: 50),
+                    const Row(
+                      children: [
+                        Expanded(child: Divider(color: Colors.grey)),
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 8.0),
+                          child: Text(
+                            "Or Sign Up With",
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
                         ),
-                      ),
-                      Expanded(child: Divider(color: Colors.grey)),
-                    ],
-                  ),
-                  const SizedBox(height: 50),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      AuthOptionsBox(
-                        image: Images.google,
-                        boxText: 'Google',
-                        onTap: () {
-                          _signUpWithGoogle(context);
-                        },
-                      ),
-                    ],
-                  ),
+                        Expanded(child: Divider(color: Colors.grey)),
+                      ],
+                    ),
+                    const SizedBox(height: 50),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        AuthOptionsBox(
+                          image: Images.google,
+                          boxText: 'Google',
+                          onTap: () {
+                            _signUpWithGoogle(context);
+                          },
+                        ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 40),
                 ],
               ),
