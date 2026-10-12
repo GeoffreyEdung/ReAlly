@@ -21,7 +21,7 @@ class AuthOptionsBox extends StatelessWidget {
       borderRadius: BorderRadius.circular(16),
       child: Container(
         height: 50,
-        width: MediaQuery.of(context).size.width - 80,
+        width: double.infinity,
         decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(16),

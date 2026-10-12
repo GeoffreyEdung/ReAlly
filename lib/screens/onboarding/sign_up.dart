@@ -194,26 +194,30 @@ class _SignupScreenState extends State<SignupScreen> {
                     ],
                   ),
                   const SizedBox(height: 30),
-                  Column(
-                    children: [
-                      AuthOptionsBox(
-                        image: Images.google,
-                        boxText: 'Google',
-                        onTap: () {
-                          _signUpWithGoogle(context);
-                        },
-                      ),
-                      if (!kIsWeb && Platform.isIOS) ...[
-                        const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
                         AuthOptionsBox(
-                          icon: Icons.apple,
-                          boxText: 'Apple',
+                          image: Images.google,
+                          boxText: 'Google',
                           onTap: () {
-                            _signUpWithApple(context);
+                            _signUpWithGoogle(context);
                           },
                         ),
+                        if (!kIsWeb && Platform.isIOS) ...[
+                          const SizedBox(height: 16),
+                          AuthOptionsBox(
+                            icon: Icons.apple,
+                            boxText: 'Apple',
+                            onTap: () {
+                              _signUpWithApple(context);
+                            },
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                   const SizedBox(height: 40),
                 ],

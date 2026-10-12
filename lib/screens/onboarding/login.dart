@@ -166,26 +166,30 @@ class _LoginScreenState extends State<LoginScreen> {
                       ],
                     ),
                     const SizedBox(height: 30),
-                    Column(
-                      children: [
-                        AuthOptionsBox(
-                          image: Images.google,
-                          boxText: 'Google',
-                          onTap: () {
-                            _loginWithGoogle(context);
-                          },
-                        ),
-                        if (!kIsWeb && Platform.isIOS) ...[
-                          const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
                           AuthOptionsBox(
-                            icon: Icons.apple,
-                            boxText: 'Apple',
+                            image: Images.google,
+                            boxText: 'Google',
                             onTap: () {
-                              _loginWithApple(context);
+                              _loginWithGoogle(context);
                             },
                           ),
+                          if (!kIsWeb && Platform.isIOS) ...[
+                            const SizedBox(height: 16),
+                            AuthOptionsBox(
+                              icon: Icons.apple,
+                              boxText: 'Apple',
+                              onTap: () {
+                                _loginWithApple(context);
+                              },
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                     const SizedBox(height: 40),
                   ],
