@@ -11,6 +11,7 @@ import 'package:really/components/constants/user_type.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/sanitizer.dart';
+import 'package:really/screens/onboarding/pending_approval_screen.dart';
 
 class ComplianceScreen extends StatefulWidget {
   final String agreementText;
@@ -321,15 +322,26 @@ class _ComplianceScreenState extends State<ComplianceScreen> {
 
       EasyLoading.dismiss();
 
+      final userDoc = await _firestore.collection('users').doc(userId).get();
+      final bool isApproved = userDoc.data()?['isApproved'] ?? false;
+
       // Navigate to appropriate screen based on user type
       if (!mounted) return;
 
       if (widget.userType == UserType.broker) {
         openBrokerBottomTabsScreen(context);
       } else if (widget.userType == UserType.ally) {
-        openAllyBottomTabsScreen(context);
+        if (!isApproved) {
+          openNewScreenWithClearStack(context, const PendingApprovalScreen());
+        } else {
+          openAllyBottomTabsScreen(context);
+        }
       } else if (widget.userType == UserType.signWrangler) {
-        openSignWranglerBottomTabsScreen(context);
+        if (!isApproved) {
+          openNewScreenWithClearStack(context, const PendingApprovalScreen());
+        } else {
+          openSignWranglerBottomTabsScreen(context);
+        }
       }
     } catch (e, stack) {
       FirebaseCrashlytics.instance

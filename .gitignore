@@ -54,3 +54,6 @@ web-crm/next-env.d.ts
 
 # Firebase build artifacts
 .firebase/
+
+# Kotlin sessions
+android/.kotlin/

@@ -1,30 +1,127 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:really/main.dart';
+import 'package:really/components/constants/user_type.dart';
+import 'package:really/utils/pricing_calculator.dart';
+import 'package:really/utils/sanitizer.dart';
+import 'package:really/utils/text_validator.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const ReallyApp());
+  group('PricingCalculator Tests', () {
+    test('requiresSignFee correctly identifies sign services', () {
+      expect(PricingCalculator.requiresSignFee('Sign Installation'), isTrue);
+      expect(PricingCalculator.requiresSignFee('post sign install'), isTrue);
+      expect(PricingCalculator.requiresSignFee('MLS Photos'), isFalse);
+      expect(PricingCalculator.requiresSignFee('Headshots'), isFalse);
+    });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    test('calculateBrokerTotal adds sign fee when required', () {
+      final totalNoSign = PricingCalculator.calculateBrokerTotal(150.0, includeSignFee: false);
+      expect(totalNoSign, 150.0);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+      final totalWithSign = PricingCalculator.calculateBrokerTotal(150.0, includeSignFee: true);
+      expect(totalWithSign, 199.0); // 150 + 49
+    });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    test('calculatePlatformFee handles standard, myAlly, and custom rates', () {
+      // Standard rate = 20%
+      expect(PricingCalculator.calculatePlatformFee(200.0, false), 40.0);
+
+      // My Ally rate = 10%
+      expect(PricingCalculator.calculatePlatformFee(200.0, true), 20.0);
+
+      // Custom override (e.g. 15%)
+      expect(PricingCalculator.calculatePlatformFee(200.0, false, customFeePercentage: 0.15), 30.0);
+    });
+
+    test('calculateAllyPayout accurately calculates net earnings', () {
+      // $150 standard job -> 20% fee = $30 -> payout $120
+      final payoutStandard = PricingCalculator.calculateAllyPayout(150.0, false);
+      expect(payoutStandard, 120.0);
+
+      // $150 My Ally job -> 10% fee = $15 -> payout $135
+      final payoutMyAlly = PricingCalculator.calculateAllyPayout(150.0, true);
+      expect(payoutMyAlly, 135.0);
+
+      // Job with $49 sign fee included in $199 broker total
+      final payoutWithSign = PricingCalculator.calculateAllyPayout(199.0, false, includeSignService: true);
+      expect(payoutWithSign, 120.0); // 150 base - 30 fee + 0 bonus
+    });
+
+    test('calculateWranglerPayout returns correct task payouts', () {
+      expect(PricingCalculator.calculateWranglerPayout(isInstall: true), 20.0);
+      expect(PricingCalculator.calculateWranglerPayout(isInstall: false), 20.0);
+    });
+
+    test('formatCurrency formats values properly', () {
+      expect(PricingCalculator.formatCurrency(49.0), '\$49.00');
+      expect(PricingCalculator.formatCurrency(199.5), '\$199.50');
+    });
+  });
+
+  group('Sanitizer Tests', () {
+    test('sanitize cleans control characters and excess whitespace', () {
+      const dirty = '  Hello\x00 \x1F World   ';
+      expect(Sanitizer.sanitize(dirty), 'Hello World');
+    });
+
+    test('sanitizeMap cleans nested maps and string values', () {
+      final input = {
+        'name': '  Shane   Edic  ',
+        'email': 'shane@yourreally.com\x00',
+        'details': {
+          'title': ' Broker \n\t Lead ',
+        },
+        'count': 42,
+      };
+
+      final cleaned = Sanitizer.sanitizeMap(input);
+      expect(cleaned['name'], 'Shane Edic');
+      expect(cleaned['email'], 'shane@yourreally.com');
+      expect((cleaned['details'] as Map)['title'], 'Broker Lead');
+      expect(cleaned['count'], 42);
+    });
+  });
+
+  group('TextValidator Tests', () {
+    test('isValidEmail detects valid and invalid emails', () {
+      expect(isValidEmail('karleedicsean@gmail.com'), isTrue);
+      expect(isValidEmail('support@yourreally.com'), isTrue);
+      expect(isValidEmail('invalid-email'), isFalse);
+      expect(isValidEmail('test@'), isFalse);
+      expect(isValidEmail('@example.com'), isFalse);
+    });
+
+    test('isInValid checks for empty text controller', () {
+      final emptyCtrl = TextEditingController(text: '   ');
+      final validCtrl = TextEditingController(text: 'ReAlly');
+
+      expect(isInValid(emptyCtrl), isTrue);
+      expect(isInValid(validCtrl), isFalse);
+
+      emptyCtrl.dispose();
+      validCtrl.dispose();
+    });
+
+    test('isValidPhone and isValidZip work as expected', () {
+      expect(isValidPhone('+16155551234'), isTrue);
+      expect(isValidPhone('6155551234'), isTrue);
+      expect(isValidPhone('123'), isFalse);
+
+      expect(isValidZip('37064'), isTrue);
+      expect(isValidZip('37064-1234'), isTrue);
+      expect(isValidZip('370'), isFalse);
+    });
+  });
+
+  group('UserType Tests', () {
+    test('fromString parses all supported roles and falls back to none', () {
+      expect(fromString('broker'), UserType.broker);
+      expect(fromString('ally'), UserType.ally);
+      expect(fromString('signWrangler'), UserType.signWrangler);
+      expect(fromString('admin'), UserType.admin);
+      expect(fromString('adSalesRep'), UserType.adSalesRep);
+      expect(fromString('unknown_role'), UserType.none);
+      expect(fromString(null), UserType.none);
+    });
   });
 }

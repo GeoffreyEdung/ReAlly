@@ -18,6 +18,9 @@ interface WaitlistEntry {
   insuranceURL?: string;
   insuranceDocURL?: string;
   portfolioUrl?: string;
+  photoURL?: string;
+  appUserId?: string;
+  isApproved?: boolean;
   userType?: string;
   status?: string;
   requestedAt?: Timestamp;
@@ -85,26 +88,44 @@ export default function WaitlistPage() {
         })
         .filter(e => e.userType !== null);
       
-      const combined = [...waitlistData, ...leadsData].sort((a, b) => {
+      // 2. Load Active Users for Ratios & Profile Matching
+      const usersSnap = await getDocs(collection(db, 'users'));
+      let b = 0, a = 0, w = 0;
+      const userMap: Record<string, any> = {};
+      usersSnap.forEach(d => {
+        const u = d.data();
+        if (u.userType === 'broker') b++;
+        if (u.userType === 'ally' && u.isApproved) a++;
+        if (u.userType === 'signWrangler' && u.isApproved) w++;
+        if (u.email) {
+          userMap[u.email.toLowerCase().trim()] = { id: d.id, ...u };
+        }
+      });
+      setActiveBrokers(b);
+      setActiveAllies(a);
+      setActiveWranglers(w);
+
+      const combined = [...waitlistData, ...leadsData].map(entry => {
+        const emailKey = entry.email?.toLowerCase().trim() || '';
+        const appUser = userMap[emailKey];
+        if (appUser) {
+          return {
+            ...entry,
+            appUserId: appUser.id,
+            photoURL: appUser.photoURL,
+            driversLicenseURL: entry.driversLicenseURL || appUser.driversLicenseURL || (appUser.driversLicense && String(appUser.driversLicense).startsWith('http') ? appUser.driversLicense : undefined),
+            insuranceDocURL: entry.insuranceDocURL || appUser.insuranceDocURL || appUser.insuranceURL,
+            isApproved: appUser.isApproved,
+          };
+        }
+        return entry;
+      }).sort((a, b) => {
         const tA = (a.requestedAt as any)?.toMillis?.() || 0;
         const tB = (b.requestedAt as any)?.toMillis?.() || 0;
         return tB - tA;
       });
 
       setEntries(combined);
-      
-      // 2. Load Active Users for Ratios
-      const usersSnap = await getDocs(collection(db, 'users'));
-      let b = 0, a = 0, w = 0;
-      usersSnap.forEach(d => {
-        const u = d.data();
-        if (u.userType === 'broker') b++;
-        if (u.userType === 'ally' && u.isApproved) a++;
-        if (u.userType === 'signWrangler' && u.isApproved) w++;
-      });
-      setActiveBrokers(b);
-      setActiveAllies(a);
-      setActiveWranglers(w);
 
       // 3. Load Ratio Settings
       const pSnap = await getDoc(doc(db, 'settings', 'platform'));
@@ -145,11 +166,20 @@ export default function WaitlistPage() {
     return result;
   }, [entries, search, statusFilter]);
 
+  const triggerInReviewEmail = (email: string, name: string, role: string) => {
+    const roleLabel = role === 'ally' ? 'Ally' : 'Sign Wrangler';
+    const subject = encodeURIComponent(`Action Required: Complete Your ReAlly ${roleLabel} Application`);
+    const body = encodeURIComponent(
+      `Hi ${name || 'there'},\n\nThank you for your interest in joining ReAlly as a ${roleLabel}! We are actively reviewing applications for your market.\n\nWe have one more step before we can finalize your onboarding. Please download the ReAlly app and complete your profile setup:\n\n• TestFlight (iOS): https://testflight.apple.com/join/2DtUnunyE\n• Google Play (Android): https://play.google.com/store/apps/details?id=com.re-ally.app\n\nInside the app, you will be prompted to:\n1. Upload a clear profile photo\n2. Provide your Driver's License details\n3. Upload your vehicle insurance verification\n\nOnce submitted, we will review your details directly in the admin portal and activate your account.\n\nIf you have any questions, reply to this email or reach us at support@yourreally.com.\n\nBest regards,\nThe ReAlly Team`
+    );
+    window.open(`mailto:${email}?subject=${subject}&body=${body}`, '_blank');
+  };
+
   const triggerAcceptedEmail = (email: string, name: string, role: string) => {
     const roleLabel = role === 'ally' ? 'Ally' : 'Sign Wrangler';
     const subject = encodeURIComponent(`You're In! Welcome to ReAlly as a ${roleLabel}`);
     const body = encodeURIComponent(
-      `Hi ${name || 'there'},\n\nGreat news, your application to join ReAlly as a ${roleLabel} has been approved!\n\nYou can now download the app and set up your account using the links below:\n\n• TestFlight (iOS): https://testflight.apple.com/join/2DtUnunyE\n• Google Play (Android): https://play.google.com/store/apps/details?id=com.re-ally.app\n\nOnce you are inside the app, complete your profile setup and you will have immediate access to the platform.\n\nIf you have any questions, feel free to reach out to our support team at support@yourreally.com.\n\nWelcome to the team!\nThe ReAlly Team`
+      `Hi ${name || 'there'},\n\nGreat news, your application to join ReAlly as a ${roleLabel} has been officially approved!\n\nYou can now log in to the app and set up your account using the links below:\n\n• TestFlight (iOS): https://testflight.apple.com/join/2DtUnunyE\n• Google Play (Android): https://play.google.com/store/apps/details?id=com.re-ally.app\n\nOnce you are inside the app, complete your profile setup and you will have immediate access to the platform.\n\nIf you have any questions, feel free to reach out to our support team at support@yourreally.com.\n\nWelcome to the team!\nThe ReAlly Team`
     );
     window.open(`mailto:${email}?subject=${subject}&body=${body}`, '_blank');
   };
@@ -179,7 +209,11 @@ export default function WaitlistPage() {
       
       // Update local state
       setEntries(prev => prev.map(e => e.id === id ? { ...e, status: newStatus } : e));
-      if (newStatus === 'accepted') {
+      if (newStatus === 'in_review') {
+        if (applicantEmail) {
+          triggerInReviewEmail(applicantEmail, applicantName || '', role);
+        }
+      } else if (newStatus === 'accepted') {
         if (role === 'ally') setActiveAllies(a => a + 1);
         if (role === 'signWrangler') setActiveWranglers(w => w + 1);
         // Automatically open a pre-drafted welcome email to the applicant
@@ -270,9 +304,24 @@ export default function WaitlistPage() {
                   return (
                     <tr key={e.id}>
                       <td>
-                        <div style={{ fontWeight: 600, fontSize: 13.5 }}>{name}</div>
-                        <div style={{ color: 'var(--text-muted)', fontSize: 12 }}>{e.email}</div>
-                        {e.phone && <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>{e.phone}</div>}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          {e.photoURL ? (
+                            <img 
+                              src={e.photoURL} 
+                              alt={name} 
+                              style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-bright)' }} 
+                            />
+                          ) : (
+                            <div style={{ width: 34, height: 34, borderRadius: '50%', background: 'var(--bg-hover)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)' }}>
+                              {name.charAt(0).toUpperCase()}
+                            </div>
+                          )}
+                          <div>
+                            <div style={{ fontWeight: 600, fontSize: 13.5 }}>{name}</div>
+                            <div style={{ color: 'var(--text-muted)', fontSize: 12 }}>{e.email}</div>
+                            {e.phone && <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>{e.phone}</div>}
+                          </div>
+                        </div>
                       </td>
                       <td>
                         <span className={`badge ${e.userType === 'ally' ? 'badge-orange' : 'badge-green'}`}>
@@ -281,6 +330,24 @@ export default function WaitlistPage() {
                       </td>
                       <td>
                         <div style={{ fontSize: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                          {e.appUserId && (
+                            <div style={{ marginBottom: 2 }}>
+                              <a 
+                                href={`/dashboard/users`} 
+                                style={{ 
+                                  display: 'inline-flex', 
+                                  alignItems: 'center', 
+                                  gap: 4, 
+                                  fontSize: 11, 
+                                  color: 'var(--purple)', 
+                                  fontWeight: 600, 
+                                  textDecoration: 'underline' 
+                                }}
+                              >
+                                📱 Registered App Account ({e.isApproved ? 'Approved' : 'Pending Review'})
+                              </a>
+                            </div>
+                          )}
                           {e.address && <div><span style={{ color: 'var(--text-muted)' }}>Addr:</span> {e.address}</div>}
                           {e.driversLicense && !e.driversLicenseURL && (
                             <div><span style={{ color: 'var(--text-muted)' }}>DL#:</span> {e.driversLicense}</div>

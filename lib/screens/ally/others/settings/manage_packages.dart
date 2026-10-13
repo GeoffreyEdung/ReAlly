@@ -162,7 +162,7 @@ class _ManagePackagesScreenState extends State<ManagePackagesScreen> {
                   children: [
                     Expanded(
                       child: TextButton(
-                        onPressed: () => Navigator.pop(context),
+                        onPressed: () => Navigator.pop(dialogContext),
                         child: const Text("Cancel"),
                       ),
                     ),
