@@ -10,6 +10,11 @@ export function proxy(request: NextRequest) {
   }
 
   const isLoginPage = pathname === '/';
+  const isPublicSponsorSetup = pathname.startsWith('/sponsor-setup');
+  if (isPublicSponsorSetup) {
+    return NextResponse.next();
+  }
+
   const sessionCookie = request.cookies.get('__session');
 
   if (!isLoginPage && !sessionCookie) {

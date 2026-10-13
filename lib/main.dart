@@ -257,7 +257,20 @@ class _HomeRouterState extends State<_HomeRouter> {
 
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
-            context.read<AppProvider>().setUserType(userType);
+            final appProvider = context.read<AppProvider>();
+            appProvider.setUserType(userType);
+            final String name = (data['fullName'] ?? data['firstName'] ?? '').toString();
+            if (name.isNotEmpty) appProvider.setUserName(name);
+
+            // Extract zip code for geo-targeted ads
+            String? zip = data['zipCode'] ?? data['zip'];
+            if ((zip == null || zip.isEmpty) && data['serviceAddress'] != null) {
+              final match = RegExp(r'\b\d{5}\b').firstMatch(data['serviceAddress'].toString());
+              if (match != null) zip = match.group(0);
+            }
+            if (zip != null && zip.isNotEmpty) {
+              appProvider.setUserZipCode(zip);
+            }
           }
         });
 

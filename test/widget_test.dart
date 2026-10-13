@@ -4,6 +4,7 @@ import 'package:really/components/constants/user_type.dart';
 import 'package:really/utils/pricing_calculator.dart';
 import 'package:really/utils/sanitizer.dart';
 import 'package:really/utils/text_validator.dart';
+import 'package:really/utils/ad_dismissal_manager.dart';
 
 void main() {
   group('PricingCalculator Tests', () {
@@ -122,6 +123,32 @@ void main() {
       expect(fromString('adSalesRep'), UserType.adSalesRep);
       expect(fromString('unknown_role'), UserType.none);
       expect(fromString(null), UserType.none);
+    });
+  });
+
+  group('AdDismissalManager Tests (PRD Section 2.3)', () {
+    test('dismisses ads for session and maintains state', () {
+      final manager = AdDismissalManager.instance;
+      manager.clear();
+
+      expect(manager.isDismissed('ad_123'), isFalse);
+      expect(manager.dismissedCount, 0);
+
+      manager.dismiss('ad_123');
+      expect(manager.isDismissed('ad_123'), isTrue);
+      expect(manager.dismissedCount, 1);
+
+      // Re-dismissing the same ad does not duplicate
+      manager.dismiss('ad_123');
+      expect(manager.dismissedCount, 1);
+
+      manager.dismiss('ad_456');
+      expect(manager.isDismissed('ad_456'), isTrue);
+      expect(manager.dismissedCount, 2);
+
+      manager.clear();
+      expect(manager.isDismissed('ad_123'), isFalse);
+      expect(manager.dismissedCount, 0);
     });
   });
 }

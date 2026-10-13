@@ -60,13 +60,15 @@ service cloud.firestore {
 
     // Helper: Validate ad schema
     function isValidAd(data) {
-      return data.title is string && data.title.size() <= 100 &&
-             data.imageUrl is string && data.imageUrl.size() <= 500 &&
+      return (('businessName' in data && data.businessName is string) || ('title' in data && data.title is string)) &&
+             (!('description' in data) || data.description is string && data.description.size() <= 300) &&
+             (!('imageUrl' in data) || data.imageUrl is string && data.imageUrl.size() <= 1000) &&
              (!('destinationUrl' in data) || data.destinationUrl is string && data.destinationUrl.size() <= 500) &&
-             data.clicks is int && data.clicks >= 0 &&
-             data.impressions is int && data.impressions >= 0 &&
-             data.active is bool &&
-             data.ownerId is string && data.ownerId.size() <= 100;
+             (!('consumerView' in data) || data.consumerView is string) &&
+             (!('zipCode' in data) || data.zipCode is string) &&
+             (!('clicks' in data) || data.clicks is int && data.clicks >= 0) &&
+             (!('impressions' in data) || data.impressions is int && data.impressions >= 0) &&
+             data.active is bool;
     }
 
     // Helper: Validate ad sale schema
@@ -198,16 +200,33 @@ service cloud.firestore {
     
     // --- ADS ---
     match /ads/{adId} {
-      allow read: if request.auth != null;
+      allow read: if true;
+      allow create: if (
+        request.auth != null && (
+          (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'adSalesRep') || 
+          isAdmin()
+        ) && isValidAd(request.resource.data)
+      ) || isAdmin();
+      allow update: if (
+        request.auth != null && (
+          (resource.data.ownerId == request.auth.uid) || 
+          isAdmin()
+        )
+      ) || 
+      // Allow consumer app to record click engagement
+      (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clicks']));
+      allow delete: if isAdmin();
+    }
+
+    // --- AD PROPOSALS ---
+    match /adProposals/{proposalId} {
+      allow read: if true;
       allow create: if request.auth != null && (
-        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'adSalesRep' && 
-         request.resource.data.ownerId == request.auth.uid) || 
-        isAdmin()
-      ) && isValidAd(request.resource.data);
-      allow update: if request.auth != null && (
-        resource.data.ownerId == request.auth.uid || 
-        isAdmin()
-      ) && isValidAd(request.resource.data);
+        isAdmin() || 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'adSalesRep'
+      );
+      allow update: if true;
+      allow delete: if isAdmin();
     }
 
     // --- AD SALES ---

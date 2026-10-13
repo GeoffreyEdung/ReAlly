@@ -2,215 +2,696 @@
 
 import { useEffect, useState, useMemo } from 'react';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, query, orderBy, Timestamp } from 'firebase/firestore';
-import { format } from 'date-fns';
+import { 
+  collection, 
+  getDocs, 
+  query, 
+  orderBy, 
+  doc, 
+  updateDoc, 
+  setDoc, 
+  addDoc, 
+  serverTimestamp, 
+  Timestamp 
+} from 'firebase/firestore';
 
-interface AdSale {
+interface AdItem {
   id: string;
-  brokerName?: string;
-  email?: string;
+  businessName?: string;
+  title?: string;
+  description?: string;
+  imageUrl?: string;
+  destinationUrl?: string;
   zipCode?: string;
-  price?: number;
-  status?: string;
-  startDate?: Timestamp;
-  endDate?: Timestamp;
+  consumerView?: 'broker' | 'freelancer' | 'signWrangler';
+  status?: string; // 'active' | 'pending' | 'past_due' | 'cancelled'
+  active?: boolean;
+  monthlyPrice?: number;
+  adRepId?: string;
+  adRepName?: string;
+  sponsorName?: string;
+  sponsorEmail?: string;
+  sponsorPhone?: string;
+  clicks?: number;
+  impressions?: number;
   createdAt?: Timestamp;
 }
 
-function statusBadge(status: string) {
-  const s = (status || '').toLowerCase();
-  if (s === 'active') return 'badge-green';
-  if (s === 'pending') return 'badge-yellow';
-  if (s === 'expired') return 'badge-red';
-  return 'badge-muted';
+interface ProposalItem {
+  id: string;
+  businessName?: string;
+  contactName?: string;
+  contactEmail?: string;
+  contactPhone?: string;
+  zipCodes?: string[];
+  consumerViews?: string[];
+  monthlyPrice?: number;
+  adRepName?: string;
+  status?: string; // 'draft' | 'sent' | 'submitted' | 'approved'
+  createdAt?: Timestamp;
 }
 
-export default function AdSalesPage() {
-  const [sales, setSales] = useState<AdSale[]>([]);
+export default function AdSalesControlCenter() {
+  const [activeTab, setActiveTab] = useState<'inventory' | 'campaigns' | 'proposals' | 'commissions'>('inventory');
+  const [ads, setAds] = useState<AdItem[]>([]);
+  const [proposals, setProposals] = useState<ProposalItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+
+  // Search & Filter
+  const [searchZip, setSearchZip] = useState('37064');
+  const [campaignSearch, setCampaignSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [newSale, setNewSale] = useState({ brokerName: '', email: '', zipCode: '', price: '', status: 'active' });
-  const [saving, setSaving] = useState(false);
+  // Modals
+  const [isProposalModalOpen, setIsProposalModalOpen] = useState(false);
+  const [previewAd, setPreviewAd] = useState<AdItem | null>(null);
+
+  // New Proposal Form
+  const [newProposal, setNewProposal] = useState({
+    businessName: '',
+    contactName: '',
+    contactEmail: '',
+    contactPhone: '',
+    zipCode: '37064',
+    consumerView: 'broker',
+    monthlyPrice: 150,
+    adRepName: 'Shane Edic',
+  });
+  const [creatingProposal, setCreatingProposal] = useState(false);
+  const [generatedLink, setGeneratedLink] = useState('');
 
   useEffect(() => {
-    load();
+    loadData();
   }, []);
 
-  async function load() {
+  async function loadData() {
     setLoading(true);
     try {
-      const snap = await getDocs(query(collection(db, 'adSales'), orderBy('createdAt', 'desc')));
-      const data = snap.docs.map(d => ({ id: d.id, ...d.data() } as AdSale));
-      setSales(data);
+      // 1. Load Ads
+      const adsSnap = await getDocs(collection(db, 'ads'));
+      const adsList = adsSnap.docs.map(d => ({ id: d.id, ...d.data() } as AdItem));
+      setAds(adsList);
+
+      // 2. Load Proposals
+      const propSnap = await getDocs(query(collection(db, 'adProposals'), orderBy('createdAt', 'desc')));
+      const propList = propSnap.docs.map(d => ({ id: d.id, ...d.data() } as ProposalItem));
+      setProposals(propList);
     } catch (err) {
-      console.error(err);
+      console.error('Failed to load ad data:', err);
     } finally {
       setLoading(false);
     }
   }
 
-  const filtered = useMemo(() => {
-    let result = sales;
-    if (statusFilter !== 'all') result = result.filter(s => s.status?.toLowerCase() === statusFilter);
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      result = result.filter(s => 
-        s.brokerName?.toLowerCase().includes(q) || 
-        s.zipCode?.toLowerCase().includes(q) ||
-        s.email?.toLowerCase().includes(q)
-      );
-    }
-    return result;
-  }, [sales, search, statusFilter]);
+  // PRD Section 1: Maximum 12 placements per ZIP (4 Broker, 4 Freelancer, 4 Sign Wrangler)
+  const currentZipAds = useMemo(() => {
+    const targetZip = searchZip.trim();
+    if (!targetZip) return [];
+    return ads.filter(a => a.zipCode === targetZip && a.active === true);
+  }, [ads, searchZip]);
 
-  const activeCount = sales.filter(s => s.status?.toLowerCase() === 'active').length;
-  const totalRevenue = sales.reduce((acc, curr) => acc + (curr.price || 0), 0);
+  const brokerSlots = currentZipAds.filter(a => (a.consumerView || 'broker').toLowerCase() === 'broker').slice(0, 4);
+  const freelancerSlots = currentZipAds.filter(a => (a.consumerView || '').toLowerCase() === 'freelancer').slice(0, 4);
+  const wranglerSlots = currentZipAds.filter(a => (a.consumerView || '').toLowerCase() === 'signwrangler').slice(0, 4);
 
-  const handleCreateSale = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
+  // Business Metrics
+  const activeAds = ads.filter(a => a.active === true);
+  const totalMRR = activeAds.reduce((sum, a) => sum + (a.monthlyPrice || 0), 0);
+  const totalRepCommissions = totalMRR * 0.10; // PRD Section 9.3: 10% off the top of collected revenue
+  const pendingApprovalsCount = ads.filter(a => a.status === 'pending').length;
+
+  // Approve / Reject Actions (PRD Section 7)
+  const handleApproveAd = async (adId: string) => {
     try {
-      const { addDoc, serverTimestamp } = await import('firebase/firestore');
-      await addDoc(collection(db, 'adSales'), {
-        brokerName: newSale.brokerName,
-        email: newSale.email,
-        zipCode: newSale.zipCode,
-        price: parseFloat(newSale.price) || 0,
-        status: newSale.status,
-        startDate: serverTimestamp(),
-        createdAt: serverTimestamp(),
+      await updateDoc(doc(db, 'ads', adId), {
+        status: 'active',
+        active: true,
+        updatedAt: serverTimestamp(),
       });
-      setIsModalOpen(false);
-      setNewSale({ brokerName: '', email: '', zipCode: '', price: '', status: 'active' });
-      load();
+      setAds(prev => prev.map(a => a.id === adId ? { ...a, status: 'active', active: true } : a));
+      alert('Ad approved and activated for 15-second in-app rotation!');
     } catch (err) {
       console.error(err);
-      alert("Failed to create ad sale.");
-    } finally {
-      setSaving(false);
+      alert('Failed to approve ad.');
     }
+  };
+
+  const handleRejectAd = async (adId: string) => {
+    const reason = prompt('Please provide feedback/reasons for requested revisions:');
+    if (!reason) return;
+    try {
+      await updateDoc(doc(db, 'ads', adId), {
+        status: 'rejected',
+        active: false,
+        rejectionReason: reason,
+        updatedAt: serverTimestamp(),
+      });
+      setAds(prev => prev.map(a => a.id === adId ? { ...a, status: 'rejected', active: false } : a));
+    } catch (err) {
+      console.error(err);
+      alert('Failed to reject ad.');
+    }
+  };
+
+  // Create Proposal & Unique Link (PRD Section 4 & 5.3)
+  const handleCreateProposal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newProposal.monthlyPrice < 50 || newProposal.monthlyPrice > 500) {
+      alert('Admin pricing rules: Minimum price is $50/mo and maximum is $500/mo.');
+      return;
+    }
+
+    setCreatingProposal(true);
+    try {
+      const docRef = await addDoc(collection(db, 'adProposals'), {
+        businessName: newProposal.businessName,
+        contactName: newProposal.contactName,
+        contactEmail: newProposal.contactEmail,
+        contactPhone: newProposal.contactPhone,
+        zipCodes: [newProposal.zipCode],
+        consumerViews: [newProposal.consumerView],
+        monthlyPrice: Number(newProposal.monthlyPrice),
+        adRepName: newProposal.adRepName,
+        status: 'sent',
+        createdAt: serverTimestamp(),
+      });
+
+      const uniqueUrl = `${window.location.origin}/sponsor-setup?proposalId=${docRef.id}`;
+      setGeneratedLink(uniqueUrl);
+
+      // Prepend to proposals list
+      setProposals(prev => [
+        {
+          id: docRef.id,
+          businessName: newProposal.businessName,
+          contactName: newProposal.contactName,
+          contactEmail: newProposal.contactEmail,
+          contactPhone: newProposal.contactPhone,
+          zipCodes: [newProposal.zipCode],
+          consumerViews: [newProposal.consumerView],
+          monthlyPrice: Number(newProposal.monthlyPrice),
+          adRepName: newProposal.adRepName,
+          status: 'sent',
+        },
+        ...prev,
+      ]);
+    } catch (err) {
+      console.error(err);
+      alert('Failed to generate proposal.');
+    } finally {
+      setCreatingProposal(false);
+    }
+  };
+
+  const triggerProposalEmail = (prop: ProposalItem, link: string) => {
+    const subject = encodeURIComponent(`ReAlly Advertising Proposal — ${prop.zipCodes?.[0] || 'Local Market'} Placement`);
+    const body = encodeURIComponent(
+      `Hi ${prop.contactName || 'there'},\n\nThank you for your interest in advertising with ReAlly!\n\nHere is your proposed advertising package:\n• Target Market: ZIP ${prop.zipCodes?.join(', ')}\n• Consumer Audience: ${prop.consumerViews?.join(', ')}\n• Monthly Investment: $${prop.monthlyPrice}/mo\n• Display Format: 15-second rotating sponsored banner at the bottom of the mobile app\n\nYou can review your proposal, upload your business logo, and submit your ad creative directly through our secure self-service portal:\n${link}\n\nLet us know if you have any questions!\n\nBest regards,\n${prop.adRepName || 'The ReAlly Team'}`
+    );
+    window.open(`mailto:${prop.contactEmail}?subject=${subject}&body=${body}`, '_blank');
   };
 
   return (
     <>
       <div className="topbar">
-        <span className="topbar-title">Ad Sales</span>
-        <button className="btn btn-primary btn-sm" onClick={() => setIsModalOpen(true)}>
-          + New Ad Sale
+        <div>
+          <span className="topbar-title">Advertising Platform</span>
+          <span style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 12 }}>ZIP Code-Based Local Ad Inventory</span>
+        </div>
+        <button className="btn btn-primary btn-sm" onClick={() => { setIsProposalModalOpen(true); setGeneratedLink(''); }}>
+          + Create Ad Proposal
         </button>
       </div>
 
       <div className="page-body">
-        {/* Mini Stats */}
+        {/* Top Metric Cards */}
         <div className="stats-grid" style={{ marginBottom: 24 }}>
-          <div className="stat-card"><div className="stat-label">Total Sold</div><div className="stat-value">{sales.length}</div></div>
-          <div className="stat-card"><div className="stat-label">Active Zips</div><div className="stat-value" style={{ color: 'var(--green)' }}>{activeCount}</div></div>
-          <div className="stat-card"><div className="stat-label">Total Revenue</div><div className="stat-value" style={{ color: 'var(--orange)' }}>${totalRevenue.toFixed(2)}</div></div>
-        </div>
-
-        <div className="filter-bar">
-          <div className="search-box">
-            <span style={{ color: 'var(--text-muted)' }}>🔍</span>
-            <input
-              placeholder="Search by broker, email, or ZIP code…"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-            />
+          <div className="stat-card">
+            <div className="stat-label">Monthly Ad Revenue (MRR)</div>
+            <div className="stat-value" style={{ color: 'var(--green)' }}>${totalMRR.toFixed(2)}</div>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>{activeAds.length} active placements</div>
           </div>
-          <select className="filter-select" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
-            <option value="all">All Statuses</option>
-            <option value="active">Active</option>
-            <option value="pending">Pending</option>
-            <option value="expired">Expired</option>
-          </select>
-        </div>
-
-        <div className="card">
-          {loading ? (
-            <div className="empty-state"><div className="spinner" style={{ width: 28, height: 28, margin: '0 auto' }} /></div>
-          ) : filtered.length === 0 ? (
-            <div className="empty-state">
-              <div className="empty-icon">📈</div>
-              <p>No ad sales data found. Start selling ZIP codes to brokers!</p>
+          <div className="stat-card">
+            <div className="stat-label">10% Rep Commissions</div>
+            <div className="stat-value" style={{ color: 'var(--orange)' }}>${totalRepCommissions.toFixed(2)}</div>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>10% off the top of collected rev</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">Pending Creative Review</div>
+            <div className="stat-value" style={{ color: pendingApprovalsCount > 0 ? 'var(--yellow)' : 'var(--text-secondary)' }}>
+              {pendingApprovalsCount}
             </div>
-          ) : (
-            <div className="table-responsive">
-            <table>
-              <thead>
-                <tr>
-                  <th>Broker</th>
-                  <th>Email</th>
-                  <th>ZIP Code</th>
-                  <th>Price</th>
-                  <th>Status</th>
-                  <th>Start Date</th>
-                  <th>End Date</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map(s => (
-                  <tr key={s.id}>
-                    <td style={{ fontWeight: 600 }}>{s.brokerName || 'No name'}</td>
-                    <td style={{ color: 'var(--text-muted)', fontSize: 13 }}>{s.email || 'No email'}</td>
-                    <td style={{ fontWeight: 700, color: 'var(--blue)' }}>{s.zipCode || 'No ZIP'}</td>
-                    <td style={{ color: 'var(--green)', fontWeight: 600 }}>{s.price ? `$${s.price.toFixed(2)}` : 'Not set'}</td>
-                    <td><span className={`badge ${statusBadge(s.status || '')}`}>{s.status || 'Unknown'}</span></td>
-                    <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>
-                      {s.startDate instanceof Timestamp ? format(s.startDate.toDate(), 'MMM d, yyyy') : 'Not started'}
-                    </td>
-                    <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>
-                      {s.endDate instanceof Timestamp ? format(s.endDate.toDate(), 'MMM d, yyyy') : 'Open ended'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>Awaiting admin/rep approval</div>
           </div>
-          )}
+          <div className="stat-card">
+            <div className="stat-label">Active Proposals</div>
+            <div className="stat-value">{proposals.length}</div>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>Pipeline setup links sent</div>
+          </div>
         </div>
+
+        {/* Tab Selection */}
+        <div style={{ display: 'flex', gap: 10, borderBottom: '1px solid var(--border)', paddingBottom: 12, marginBottom: 20 }}>
+          {[
+            { id: 'inventory', label: '🗺️ ZIP Code Inventory Matrix' },
+            { id: 'campaigns', label: `📢 Campaigns & Approvals (${ads.length})` },
+            { id: 'proposals', label: `📄 Sales Proposals (${proposals.length})` },
+            { id: 'commissions', label: '💰 10% Rep Commissions Ledger' },
+          ].map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as any)}
+              style={{
+                background: activeTab === tab.id ? 'var(--orange-dim)' : 'transparent',
+                border: activeTab === tab.id ? '1px solid var(--orange)' : '1px solid transparent',
+                color: activeTab === tab.id ? 'var(--orange)' : 'var(--text-muted)',
+                padding: '8px 16px',
+                borderRadius: 8,
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* TAB 1: ZIP Inventory Matrix */}
+        {activeTab === 'inventory' && (
+          <div className="card">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+              <div>
+                <h3 style={{ fontSize: 16, fontWeight: 700 }}>ZIP Code Inventory Grid</h3>
+                <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
+                  Each ZIP code has 12 total available slots: 4 Broker, 4 Freelancer, 4 Sign Wrangler.
+                </p>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Target ZIP:</span>
+                <input
+                  type="text"
+                  value={searchZip}
+                  onChange={e => setSearchZip(e.target.value)}
+                  placeholder="e.g. 37064"
+                  style={{ width: 110, padding: '6px 10px', background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: 6, color: '#fff', fontSize: 14, fontWeight: 700 }}
+                />
+              </div>
+            </div>
+
+            {/* Matrix Columns */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16 }}>
+              {/* Broker View */}
+              <div style={{ background: 'var(--bg-elevated)', padding: 16, borderRadius: 12, border: '1px solid var(--border)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                  <span style={{ fontWeight: 700, fontSize: 14 }}>Broker View</span>
+                  <span className="badge badge-orange">{brokerSlots.length}/4 Sold</span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {[1, 2, 3, 4].map(slotNum => {
+                    const ad = brokerSlots[slotNum - 1];
+                    return (
+                      <div key={slotNum} style={{ padding: 10, borderRadius: 8, border: '1px solid var(--border)', background: ad ? 'rgba(249,115,22,0.1)' : 'rgba(255,255,255,0.02)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div>
+                          <div style={{ fontSize: 12, fontWeight: 600 }}>Slot #{slotNum}: {ad ? (ad.businessName || ad.title) : 'Available'}</div>
+                          {ad && <div style={{ fontSize: 11, color: 'var(--green)' }}>${ad.monthlyPrice || 150}/mo</div>}
+                        </div>
+                        {ad ? (
+                          <button onClick={() => setPreviewAd(ad)} style={{ fontSize: 11, color: 'var(--orange)', background: 'transparent', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}>Preview</button>
+                        ) : (
+                          <span style={{ fontSize: 11, color: 'var(--green)', fontWeight: 600 }}>✓ Open</span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Freelancer View */}
+              <div style={{ background: 'var(--bg-elevated)', padding: 16, borderRadius: 12, border: '1px solid var(--border)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                  <span style={{ fontWeight: 700, fontSize: 14 }}>Freelancer / Ally View</span>
+                  <span className="badge badge-green">{freelancerSlots.length}/4 Sold</span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {[1, 2, 3, 4].map(slotNum => {
+                    const ad = freelancerSlots[slotNum - 1];
+                    return (
+                      <div key={slotNum} style={{ padding: 10, borderRadius: 8, border: '1px solid var(--border)', background: ad ? 'rgba(34,197,94,0.1)' : 'rgba(255,255,255,0.02)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div>
+                          <div style={{ fontSize: 12, fontWeight: 600 }}>Slot #{slotNum}: {ad ? (ad.businessName || ad.title) : 'Available'}</div>
+                          {ad && <div style={{ fontSize: 11, color: 'var(--green)' }}>${ad.monthlyPrice || 150}/mo</div>}
+                        </div>
+                        {ad ? (
+                          <button onClick={() => setPreviewAd(ad)} style={{ fontSize: 11, color: 'var(--orange)', background: 'transparent', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}>Preview</button>
+                        ) : (
+                          <span style={{ fontSize: 11, color: 'var(--green)', fontWeight: 600 }}>✓ Open</span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Sign Wrangler View */}
+              <div style={{ background: 'var(--bg-elevated)', padding: 16, borderRadius: 12, border: '1px solid var(--border)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                  <span style={{ fontWeight: 700, fontSize: 14 }}>Sign Wrangler View</span>
+                  <span className="badge badge-blue">{wranglerSlots.length}/4 Sold</span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {[1, 2, 3, 4].map(slotNum => {
+                    const ad = wranglerSlots[slotNum - 1];
+                    return (
+                      <div key={slotNum} style={{ padding: 10, borderRadius: 8, border: '1px solid var(--border)', background: ad ? 'rgba(59,130,246,0.1)' : 'rgba(255,255,255,0.02)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div>
+                          <div style={{ fontSize: 12, fontWeight: 600 }}>Slot #{slotNum}: {ad ? (ad.businessName || ad.title) : 'Available'}</div>
+                          {ad && <div style={{ fontSize: 11, color: 'var(--green)' }}>${ad.monthlyPrice || 150}/mo</div>}
+                        </div>
+                        {ad ? (
+                          <button onClick={() => setPreviewAd(ad)} style={{ fontSize: 11, color: 'var(--orange)', background: 'transparent', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}>Preview</button>
+                        ) : (
+                          <span style={{ fontSize: 11, color: 'var(--green)', fontWeight: 600 }}>✓ Open</span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 2: Campaigns & Creative Review */}
+        {activeTab === 'campaigns' && (
+          <div className="card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
+              <input
+                className="admin-input"
+                placeholder="Search campaigns by business or ZIP…"
+                value={campaignSearch}
+                onChange={e => setCampaignSearch(e.target.value)}
+                style={{ maxWidth: 320 }}
+              />
+              <select className="filter-select" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+                <option value="all">All Statuses</option>
+                <option value="active">Active (Rotating)</option>
+                <option value="pending">Pending Review</option>
+                <option value="rejected">Rejected / Needs Revision</option>
+              </select>
+            </div>
+
+            <div className="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Advertiser</th>
+                    <th>Target Area</th>
+                    <th>Consumer View</th>
+                    <th>Rate</th>
+                    <th>Status</th>
+                    <th>Engagement</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ads
+                    .filter(a => {
+                      if (statusFilter !== 'all' && (a.status || 'pending').toLowerCase() !== statusFilter) return false;
+                      if (campaignSearch) {
+                        const q = campaignSearch.toLowerCase();
+                        return (a.businessName || a.title || '').toLowerCase().includes(q) || (a.zipCode || '').includes(q);
+                      }
+                      return true;
+                    })
+                    .map(ad => (
+                      <tr key={ad.id}>
+                        <td>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                            {ad.imageUrl ? (
+                              <img src={ad.imageUrl} alt="Logo" style={{ width: 34, height: 34, borderRadius: 6, objectFit: 'cover' }} />
+                            ) : (
+                              <div style={{ width: 34, height: 34, borderRadius: 6, background: 'var(--bg-elevated)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>🏢</div>
+                            )}
+                            <div>
+                              <div style={{ fontWeight: 600, fontSize: 13.5 }}>{ad.businessName || ad.title || 'Untitled Ad'}</div>
+                              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{ad.destinationUrl || 'No destination link'}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td><span style={{ fontWeight: 700, color: 'var(--blue)' }}>{ad.zipCode || 'All'}</span></td>
+                        <td>
+                          <span className={`badge ${ad.consumerView === 'broker' ? 'badge-orange' : ad.consumerView === 'freelancer' ? 'badge-green' : 'badge-blue'}`}>
+                            {ad.consumerView === 'broker' ? 'Broker' : ad.consumerView === 'freelancer' ? 'Freelancer' : 'Wrangler'}
+                          </span>
+                        </td>
+                        <td style={{ color: 'var(--green)', fontWeight: 600 }}>${ad.monthlyPrice || 150}/mo</td>
+                        <td>
+                          <span className={`badge ${ad.active ? 'badge-green' : ad.status === 'pending' ? 'badge-yellow' : 'badge-red'}`}>
+                            {ad.active ? 'Active' : (ad.status || 'Pending')}
+                          </span>
+                        </td>
+                        <td style={{ fontSize: 12 }}>
+                          <div>👆 {ad.clicks || 0} Clicks</div>
+                        </td>
+                        <td>
+                          <div style={{ display: 'flex', gap: 8 }}>
+                            <button className="btn btn-secondary btn-sm" onClick={() => setPreviewAd(ad)}>Preview</button>
+                            {!ad.active && (
+                              <button className="btn btn-primary btn-sm" onClick={() => handleApproveAd(ad.id)}>Approve</button>
+                            )}
+                            {ad.active && (
+                              <button className="btn btn-danger btn-sm" onClick={() => handleRejectAd(ad.id)}>Pause</button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: Proposals & Setup Links */}
+        {activeTab === 'proposals' && (
+          <div className="card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <h3 style={{ fontSize: 16, fontWeight: 700 }}>Sales Proposals & Self-Service Setup Links</h3>
+              <button className="btn btn-primary btn-sm" onClick={() => { setIsProposalModalOpen(true); setGeneratedLink(''); }}>
+                + Generate Proposal Link
+              </button>
+            </div>
+
+            <div className="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Business Prospect</th>
+                    <th>Contact</th>
+                    <th>Target ZIP</th>
+                    <th>Views</th>
+                    <th>Agreed Rate</th>
+                    <th>Rep</th>
+                    <th>Setup Link & Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {proposals.map(p => {
+                    const setupUrl = typeof window !== 'undefined' ? `${window.location.origin}/sponsor-setup?proposalId=${p.id}` : '';
+                    return (
+                      <tr key={p.id}>
+                        <td style={{ fontWeight: 600 }}>{p.businessName}</td>
+                        <td>
+                          <div style={{ fontSize: 12 }}>{p.contactName}</div>
+                          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{p.contactEmail}</div>
+                        </td>
+                        <td style={{ fontWeight: 700, color: 'var(--blue)' }}>{p.zipCodes?.join(', ')}</td>
+                        <td><span className="badge badge-orange">{p.consumerViews?.join(', ')}</span></td>
+                        <td style={{ color: 'var(--green)', fontWeight: 600 }}>${p.monthlyPrice}/mo</td>
+                        <td style={{ fontSize: 12 }}>{p.adRepName || 'Admin'}</td>
+                        <td>
+                          <div style={{ display: 'flex', gap: 8 }}>
+                            <button
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => {
+                                navigator.clipboard.writeText(setupUrl);
+                                alert('Proposal link copied to clipboard!');
+                              }}
+                            >
+                              📋 Copy Link
+                            </button>
+                            <button
+                              className="btn btn-primary btn-sm"
+                              onClick={() => triggerProposalEmail(p, setupUrl)}
+                            >
+                              ✉️ Email Sponsor
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 4: Rep Commissions Ledger */}
+        {activeTab === 'commissions' && (
+          <div className="card">
+            <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 8 }}>10% Sales Rep Commission Ledger</h3>
+            <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 20 }}>
+              Per PRD Section 9.3: Sales reps receive 10% commission off the top of collected advertising revenue.
+            </p>
+
+            <div className="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Sales Rep</th>
+                    <th>Advertiser Placement</th>
+                    <th>ZIP Code</th>
+                    <th>Collected Revenue</th>
+                    <th>10% Rep Commission</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {activeAds.map(ad => {
+                    const price = ad.monthlyPrice || 150;
+                    const commission = price * 0.10;
+                    return (
+                      <tr key={ad.id}>
+                        <td style={{ fontWeight: 600 }}>{ad.adRepName || 'Shane Edic'}</td>
+                        <td>{ad.businessName || ad.title}</td>
+                        <td style={{ fontWeight: 700, color: 'var(--blue)' }}>{ad.zipCode}</td>
+                        <td style={{ color: 'var(--green)', fontWeight: 600 }}>${price.toFixed(2)}</td>
+                        <td style={{ color: 'var(--orange)', fontWeight: 700 }}>${commission.toFixed(2)}</td>
+                        <td><span className="badge badge-green">Accrued / Active</span></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </div>
 
-      {isModalOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(5,6,8,0.8)', backdropFilter: 'blur(4px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div className="card" style={{ width: '100%', maxWidth: 440, padding: 32, position: 'relative' }}>
-            <button 
-              onClick={() => setIsModalOpen(false)}
-              style={{ position: 'absolute', top: 20, right: 24, fontSize: 18, color: 'var(--text-muted)' }}
-            >✕</button>
-            <h2 style={{ marginBottom: 24, fontSize: 20, fontWeight: 800 }}>New Ad Sale</h2>
-            <form onSubmit={handleCreateSale} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 8, textTransform: 'uppercase' }}>Broker Name</label>
-                <input required className="admin-input" style={{ width: '100%' }} value={newSale.brokerName} onChange={e => setNewSale({...newSale, brokerName: e.target.value})} placeholder="e.g. Shane Edic" />
+      {/* Modal: New Proposal */}
+      {isProposalModalOpen && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(5,6,8,0.85)', backdropFilter: 'blur(5px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          <div className="card" style={{ width: '100%', maxWidth: 520, padding: 28, position: 'relative' }}>
+            <button onClick={() => setIsProposalModalOpen(false)} style={{ position: 'absolute', top: 20, right: 20, fontSize: 18, color: 'var(--text-muted)' }}>✕</button>
+            <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 6 }}>Create Advertising Proposal</h2>
+            <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 20 }}>
+              Build an agreed proposal for a prospective sponsor within admin pricing limits ($50 - $500/mo).
+            </p>
+
+            {generatedLink ? (
+              <div style={{ background: 'var(--bg-elevated)', padding: 20, borderRadius: 12, border: '1px solid var(--border)' }}>
+                <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--green)', marginBottom: 8 }}>✅ Proposal Created Successfully!</div>
+                <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 12 }}>
+                  Share this unique link with the advertiser to let them upload their creative and review their agreed pricing:
+                </p>
+                <input readOnly value={generatedLink} style={{ width: '100%', padding: '10px 12px', borderRadius: 6, background: '#000', border: '1px solid var(--border)', color: '#fff', fontSize: 12, marginBottom: 12 }} />
+                <button
+                  className="btn btn-primary"
+                  style={{ width: '100%', justifyContent: 'center' }}
+                  onClick={() => {
+                    navigator.clipboard.writeText(generatedLink);
+                    alert('Copied setup link!');
+                  }}
+                >
+                  📋 Copy Advertiser Setup Link
+                </button>
               </div>
-              <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 8, textTransform: 'uppercase' }}>Email</label>
-                <input type="email" className="admin-input" style={{ width: '100%' }} value={newSale.email} onChange={e => setNewSale({...newSale, email: e.target.value})} placeholder="broker@example.com" />
-              </div>
-              <div style={{ display: 'flex', gap: 16 }}>
-                <div style={{ flex: 1 }}>
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 8, textTransform: 'uppercase' }}>ZIP Code</label>
-                  <input required className="admin-input" style={{ width: '100%' }} value={newSale.zipCode} onChange={e => setNewSale({...newSale, zipCode: e.target.value})} placeholder="e.g. 78701" />
+            ) : (
+              <form onSubmit={handleCreateProposal} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Prospect Business Name *</label>
+                  <input required className="admin-input" style={{ width: '100%' }} placeholder="e.g. Franklin Title & Escrow" value={newProposal.businessName} onChange={e => setNewProposal({...newProposal, businessName: e.target.value})} />
                 </div>
-                <div style={{ flex: 1 }}>
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 8, textTransform: 'uppercase' }}>Price ($)</label>
-                  <input required type="number" step="0.01" className="admin-input" style={{ width: '100%' }} value={newSale.price} onChange={e => setNewSale({...newSale, price: e.target.value})} placeholder="0.00" />
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Contact Name *</label>
+                    <input required className="admin-input" style={{ width: '100%' }} placeholder="Jane Doe" value={newProposal.contactName} onChange={e => setNewProposal({...newProposal, contactName: e.target.value})} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Contact Email *</label>
+                    <input required type="email" className="admin-input" style={{ width: '100%' }} placeholder="jane@franklintitle.com" value={newProposal.contactEmail} onChange={e => setNewProposal({...newProposal, contactEmail: e.target.value})} />
+                  </div>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Target ZIP Code *</label>
+                    <input required className="admin-input" style={{ width: '100%' }} placeholder="37064" value={newProposal.zipCode} onChange={e => setNewProposal({...newProposal, zipCode: e.target.value})} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Consumer View *</label>
+                    <select className="filter-select" style={{ width: '100%' }} value={newProposal.consumerView} onChange={e => setNewProposal({...newProposal, consumerView: e.target.value})}>
+                      <option value="broker">Broker View</option>
+                      <option value="freelancer">Freelancer View</option>
+                      <option value="signWrangler">Sign Wrangler View</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Agreed Monthly Price ($50 - $500) *</label>
+                  <input required type="number" min="50" max="500" className="admin-input" style={{ width: '100%' }} value={newProposal.monthlyPrice} onChange={e => setNewProposal({...newProposal, monthlyPrice: Number(e.target.value)})} />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Assigned Sales Rep</label>
+                  <input className="admin-input" style={{ width: '100%' }} value={newProposal.adRepName} onChange={e => setNewProposal({...newProposal, adRepName: e.target.value})} />
+                </div>
+                <button type="submit" className="btn btn-primary" style={{ marginTop: 8, justifyContent: 'center' }} disabled={creatingProposal}>
+                  {creatingProposal ? 'Generating...' : 'Save Proposal & Get Link →'}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Live In-App Ad Preview */}
+      {previewAd && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(5,6,8,0.85)', backdropFilter: 'blur(5px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          <div className="card" style={{ width: '100%', maxWidth: 460, padding: 24, position: 'relative' }}>
+            <button onClick={() => setPreviewAd(null)} style={{ position: 'absolute', top: 16, right: 16, fontSize: 18, color: 'var(--text-muted)' }}>✕</button>
+            <h3 style={{ fontSize: 16, fontWeight: 800, marginBottom: 12 }}>📱 In-App Sponsored Banner Rendering</h3>
+            <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 16 }}>
+              Targeting: ZIP {previewAd.zipCode} • {previewAd.consumerView || 'broker'} view • 15s cycle
+            </p>
+
+            <div style={{ background: '#12141A', border: '1px solid var(--border-bright)', borderRadius: 12, padding: 14, display: 'flex', alignItems: 'center', gap: 12, boxShadow: '0 8px 24px rgba(0,0,0,0.5)' }}>
+              <div style={{ width: 48, height: 48, borderRadius: 8, overflow: 'hidden', background: '#2A2E3D', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                {previewAd.imageUrl ? (
+                  <img src={previewAd.imageUrl} alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                ) : (
+                  <span>🏢</span>
+                )}
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+                  <span style={{ fontWeight: 700, fontSize: 13, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {previewAd.businessName || previewAd.title || 'Business Name'}
+                  </span>
+                  <span style={{ background: 'rgba(249,115,22,0.2)', color: 'var(--orange)', fontSize: 9, fontWeight: 800, padding: '1px 5px', borderRadius: 4 }}>
+                    Ad
+                  </span>
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--text-secondary)', lineHeight: 1.3 }}>
+                  {previewAd.description || 'Local real estate services in your area'}
                 </div>
               </div>
-              <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 8, textTransform: 'uppercase' }}>Status</label>
-                <select className="filter-select" style={{ width: '100%' }} value={newSale.status} onChange={e => setNewSale({...newSale, status: e.target.value})}>
-                  <option value="active">Active</option>
-                  <option value="pending">Pending</option>
-                </select>
-              </div>
-              <button type="submit" className="btn btn-primary" style={{ marginTop: 8, justifyContent: 'center' }} disabled={saving}>
-                {saving ? 'Saving...' : 'Create Sale'}
-              </button>
-            </form>
+              <div style={{ color: 'var(--text-muted)', fontSize: 14 }}>✕</div>
+            </div>
+
+            <div style={{ marginTop: 20, textAlign: 'right' }}>
+              <button className="btn btn-secondary btn-sm" onClick={() => setPreviewAd(null)}>Close Preview</button>
+            </div>
           </div>
         </div>
       )}

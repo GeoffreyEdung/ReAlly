@@ -138,7 +138,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
               _buildExpirationBanner(),
 
-              AdCarouselBanner(zipCode: context.read<AppProvider>().userZipCode ?? ''),
+              AdCarouselBanner(
+                zipCode: context.read<AppProvider>().userZipCode ?? '',
+                consumerView: 'freelancer',
+              ),
               
               // Revenue Dashboard Card
               _buildRevenueDashboard(),

@@ -223,7 +223,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
               _buildExpirationBanner(),
 
-              AdCarouselBanner(zipCode: context.read<AppProvider>().userZipCode ?? ''),
+              AdCarouselBanner(
+                zipCode: context.read<AppProvider>().userZipCode ?? '',
+                consumerView: 'signWrangler',
+              ),
 
               _buildRevenueDashboard(),
               const SizedBox(height: 20),

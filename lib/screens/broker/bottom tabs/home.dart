@@ -228,7 +228,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   );
                 },
               ),
-              AdCarouselBanner(zipCode: context.read<AppProvider>().userZipCode ?? ''),
+              AdCarouselBanner(
+                zipCode: context.read<AppProvider>().userZipCode ?? '',
+                consumerView: 'broker',
+              ),
             ],
           ),
         ),

@@ -58,5 +58,11 @@ service firebase.storage {
       allow read: if true;
       allow write: if request.auth != null && isAdmin();
     }
+
+    // Ad creatives (logos and banners for sponsor self-service portal)
+    match /ads/{allPaths=**} {
+      allow read: if true;
+      allow write: if true;
+    }
   }
 }

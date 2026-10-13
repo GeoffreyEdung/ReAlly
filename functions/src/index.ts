@@ -1256,3 +1256,80 @@ export const cancelSignJob = securedCallable(CancelSignJobSchema, async (data, c
 
   return { success: true };
 });
+
+// ─── FREELANCER CALENDAR SYNC FEED (iCal / .ics) ─────────────────────────
+// Enables freelancers to sync their ReAlly appointments directly into Google Calendar,
+// Apple Calendar, or Outlook to prevent double booking.
+export const freelancerCalendarFeed = functions.https.onRequest(async (req, res) => {
+  const userId = req.query.userId as string;
+
+  if (!userId) {
+    res.status(400).send("Missing required userId parameter");
+    return;
+  }
+
+  try {
+    const userDoc = await admin.firestore().collection("users").doc(userId).get();
+    if (!userDoc.exists) {
+      res.status(404).send("User not found");
+      return;
+    }
+
+    // Query active bookings for this freelancer
+    const bookingsSnap = await admin
+      .firestore()
+      .collection("bookings")
+      .where("freelancerId", "==", userId)
+      .where("status", "in", ["pending", "confirmed", "in_progress", "accepted"])
+      .get();
+
+    // Format iCalendar RFC 5545
+    const icsLines = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//ReAlly//Freelancer Calendar Sync//EN",
+      "CALSCALE:GREGORIAN",
+      "METHOD:PUBLISH",
+      "X-WR-CALNAME:ReAlly Schedule",
+      "X-WR-TIMEZONE:America/Chicago",
+    ];
+
+    const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+    const formatDT = (d: Date) =>
+      `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
+
+    bookingsSnap.forEach((doc) => {
+      const b = doc.data();
+      const serviceDate = b.serviceDate?.toDate ? b.serviceDate.toDate() : new Date();
+      const start = formatDT(serviceDate);
+      const endDate = new Date(serviceDate.getTime() + 2 * 60 * 60 * 1000); // 2 hour duration default
+      const end = formatDT(endDate);
+
+      const title = (b.serviceTitle || "Real Estate Gig").replace(/,/g, "\\,").replace(/;/g, "\\;");
+      const location = (b.propertyAddress || b.serviceAddress || "").replace(/,/g, "\\,").replace(/;/g, "\\;");
+      const desc = `ReAlly Booking ID: ${doc.id}\\nService: ${title}\\nStatus: ${b.status}`;
+
+      icsLines.push(
+        "BEGIN:VEVENT",
+        `UID:${doc.id}@yourreally.com`,
+        `DTSTAMP:${formatDT(new Date())}`,
+        `DTSTART:${start}`,
+        `DTEND:${end}`,
+        `SUMMARY:ReAlly: ${title}`,
+        `DESCRIPTION:${desc}`,
+        `LOCATION:${location}`,
+        "STATUS:CONFIRMED",
+        "END:VEVENT"
+      );
+    });
+
+    icsLines.push("END:VCALENDAR");
+
+    res.setHeader("Content-Type", "text/calendar; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="really-schedule-${userId}.ics"`);
+    res.status(200).send(icsLines.join("\r\n"));
+  } catch (err: any) {
+    console.error("Error generating freelancer calendar feed:", err);
+    res.status(500).send("Internal server error generating calendar");
+  }
+});
