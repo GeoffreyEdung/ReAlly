@@ -15,6 +15,8 @@ import 'package:really/components/constants/compliance_agreements.dart';
 import 'package:really/components/layout/desktop_container.dart';
 import 'package:really/utils/sanitizer.dart';
 import 'package:really/utils/really_colors.dart';
+import 'package:provider/provider.dart';
+import 'package:really/utils/app_provider.dart';
 
 class ProfileSetupScreen extends StatefulWidget {
   final UserType userType;
@@ -29,6 +31,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   File? _image;
+  final TextEditingController _nameController = TextEditingController();
   final TextEditingController _brokerageController = TextEditingController();
   final TextEditingController _licenseController = TextEditingController();
   final TextEditingController _aboutController = TextEditingController();
@@ -36,6 +39,28 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   // Wrangler specific
   final TextEditingController _vehicleMakeController = TextEditingController();
   final TextEditingController _licensePlateController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadExistingProfile();
+  }
+
+  void _loadExistingProfile() async {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) return;
+    try {
+      final doc = await _firestore.collection('users').doc(uid).get();
+      if (doc.exists && mounted) {
+        final existing = (doc.data()?['fullName'] ?? '').toString().trim();
+        if (existing.isNotEmpty && existing != 'ReAlly Member' && existing != 'User') {
+          setState(() {
+            _nameController.text = existing;
+          });
+        }
+      }
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +126,13 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                   style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)
                 ),
 
-                const SizedBox(height: 40),
+                const SizedBox(height: 30),
+
+                InputField(
+                  controller: _nameController,
+                  fieldName: "Full Name",
+                  hintText: "Enter your full name",
+                ),
 
                 if (isBroker) ...[
                   InputField(
@@ -164,6 +195,12 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   }
 
   void _submitProfile() async {
+    final String enteredName = _nameController.text.trim();
+    if (enteredName.isEmpty) {
+      EasyLoading.showError("Please enter your full name");
+      return;
+    }
+
     // 1. Validation
     if (_image == null) {
       EasyLoading.showError("A profile photo is required");
@@ -204,6 +241,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 
       // 3. Update User Document
       final profileData = {
+        'fullName': enteredName,
         'photoURL': photoURL,
         'about': _aboutController.text.trim(),
         'profileCompleted': true,
@@ -223,6 +261,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           .collection('users')
           .doc(userId)
           .update(Sanitizer.sanitizeMap(profileData));
+
+      if (mounted) {
+        context.read<AppProvider>().setUserName(enteredName);
+      }
 
       EasyLoading.dismiss();
 

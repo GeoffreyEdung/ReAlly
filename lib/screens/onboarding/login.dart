@@ -15,6 +15,9 @@ import 'package:really/services/notification_service.dart';
 import 'package:really/screens/onboarding/reset_password.dart';
 import 'package:really/screens/onboarding/sign_up.dart';
 import 'package:really/screens/onboarding/pending_approval_screen.dart';
+import 'package:really/screens/onboarding/profile_setup_screen.dart';
+import 'package:really/screens/onboarding/compliance_screen.dart';
+import 'package:really/components/constants/compliance_agreements.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/screens/broker/bottom%20tabs/broker_buttom_tabs.dart';
 import 'package:really/screens/ally/bottom%20tabs/ally_buttom_tabs.dart';
@@ -204,6 +207,31 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _navigateForUser(NavigatorState nav, UserType userType, Map<String, dynamic> data) {
+    final bool profileCompleted = data['profileCompleted'] ?? false;
+    if (userType != UserType.none && !profileCompleted) {
+      nav.pushAndRemoveUntil(
+        MaterialPageRoute(
+            builder: (_) => DesktopContainer(child: ProfileSetupScreen(userType: userType))),
+        (route) => false,
+      );
+      return;
+    }
+
+    final bool complianceAccepted = data['complianceAccepted'] ?? false;
+    if (!complianceAccepted) {
+      bool needsDocs = userType == UserType.signWrangler;
+      nav.pushAndRemoveUntil(
+        MaterialPageRoute(
+            builder: (_) => ComplianceScreen(
+                  agreementText: ComplianceAgreements.getForType(userType),
+                  userType: userType,
+                  requiresDocuments: needsDocs,
+                )),
+        (route) => false,
+      );
+      return;
+    }
+
     final bool isApproved = data['isApproved'] ?? false;
     final bool requiresApproval =
         userType == UserType.ally || userType == UserType.signWrangler;

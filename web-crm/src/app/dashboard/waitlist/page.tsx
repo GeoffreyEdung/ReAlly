@@ -175,16 +175,20 @@ export default function WaitlistPage() {
     window.open(`mailto:${email}?subject=${subject}&body=${body}`, '_blank');
   };
 
-  const triggerAcceptedEmail = (email: string, name: string, role: string) => {
+  const triggerAcceptedEmail = (email: string, name: string, role: string, hasAppAccount?: boolean) => {
     const roleLabel = role === 'ally' ? 'Ally' : 'Sign Wrangler';
     const subject = encodeURIComponent(`You're In! Welcome to ReAlly as a ${roleLabel}`);
-    const body = encodeURIComponent(
-      `Hi ${name || 'there'},\n\nGreat news, your application to join ReAlly as a ${roleLabel} has been officially approved!\n\nYou can now log in to the app and set up your account using the links below:\n\n• TestFlight (iOS): https://testflight.apple.com/join/2DtUnunyE\n• Google Play (Android): https://play.google.com/store/apps/details?id=com.re_ally.app\n\nOnce you are inside the app, complete your profile setup and you will have immediate access to the platform.\n\nIf you have any questions, feel free to reach out to our support team at support@yourreally.com.\n\nWelcome to the team!\nThe ReAlly Team`
-    );
+    let bodyText = '';
+    if (hasAppAccount) {
+      bodyText = `Hi ${name || 'there'},\n\nGreat news! Your application and compliance verification to join ReAlly as a ${roleLabel} have been officially approved!\n\nYour account is now fully active. You can open the ReAlly app right now to start claiming jobs and accepting bookings.\n\nIf you have any questions or need anything as you get started, feel free to reach out to our support team at support@yourreally.com.\n\nWelcome to the team!\nThe ReAlly Team`;
+    } else {
+      bodyText = `Hi ${name || 'there'},\n\nGreat news, your application to join ReAlly as a ${roleLabel} has been officially approved!\n\nYou can now log in to the app and set up your account using the links below:\n\n• TestFlight (iOS): https://testflight.apple.com/join/2DtUnunyE\n• Google Play (Android): https://play.google.com/store/apps/details?id=com.re_ally.app\n\nOnce you are inside the app, complete your profile setup and you will have immediate access to the platform.\n\nIf you have any questions, feel free to reach out to our support team at support@yourreally.com.\n\nWelcome to the team!\nThe ReAlly Team`;
+    }
+    const body = encodeURIComponent(bodyText);
     window.open(`mailto:${email}?subject=${subject}&body=${body}`, '_blank');
   };
 
-  const updateStatus = async (id: string, role: string, newStatus: string, applicantEmail?: string, applicantName?: string) => {
+  const updateStatus = async (id: string, role: string, newStatus: string, applicantEmail?: string, applicantName?: string, hasAppAccount?: boolean) => {
     if (newStatus === 'accepted' && ratios.enforce) {
       // Check limits
       if (role === 'ally') {
@@ -208,7 +212,7 @@ export default function WaitlistPage() {
       await updateFn({ waitlistId: id, status: newStatus });
       
       // Update local state
-      setEntries(prev => prev.map(e => e.id === id ? { ...e, status: newStatus } : e));
+      setEntries(prev => prev.map(e => e.id === id ? { ...e, status: newStatus, isApproved: newStatus === 'accepted' || newStatus === 'hired' } : e));
       if (newStatus === 'in_review') {
         if (applicantEmail) {
           triggerInReviewEmail(applicantEmail, applicantName || '', role);
@@ -218,7 +222,7 @@ export default function WaitlistPage() {
         if (role === 'signWrangler') setActiveWranglers(w => w + 1);
         // Automatically open a pre-drafted welcome email to the applicant
         if (applicantEmail) {
-          triggerAcceptedEmail(applicantEmail, applicantName || '', role);
+          triggerAcceptedEmail(applicantEmail, applicantName || '', role, hasAppAccount);
         }
       }
     } catch (e: any) {
@@ -420,7 +424,7 @@ export default function WaitlistPage() {
                           style={{ padding: '6px 12px', fontSize: 12, minWidth: 140 }}
                           value={e.status || 'pending'}
                           disabled={actionLoading === e.id}
-                          onChange={(ev) => updateStatus(e.id, e.userType || '', ev.target.value, e.email, e.fullName)}
+                          onChange={(ev) => updateStatus(e.id, e.userType || '', ev.target.value, e.email, e.fullName, !!e.appUserId)}
                         >
                           <option value="pending">Needs Reviewed</option>
                           <option value="in_review">In Review</option>

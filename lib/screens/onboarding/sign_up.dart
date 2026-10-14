@@ -21,9 +21,11 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:really/screens/broker/bottom tabs/broker_buttom_tabs.dart';
 import 'package:really/screens/ally/bottom tabs/ally_buttom_tabs.dart';
 import 'package:really/screens/sign_wrangler/bottom tabs/sign_wrangler_buttom_tabs.dart';
-// import 'package:really/screens/ad_rep/bottom tabs/ad_rep_bottom_tabs.dart';
 import 'package:really/components/layout/desktop_container.dart';
 import 'package:really/screens/onboarding/profile_setup_screen.dart';
+import 'package:really/screens/onboarding/pending_approval_screen.dart';
+import 'package:really/screens/onboarding/compliance_screen.dart';
+import 'package:really/components/constants/compliance_agreements.dart';
 import 'package:really/services/auth_service.dart';
 import 'package:really/services/notification_service.dart';
 
@@ -299,35 +301,7 @@ class _SignupScreenState extends State<SignupScreen> {
           (route) => false,
         );
       } else {
-        if (userType == UserType.broker) {
-          Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(
-                builder: (_) =>
-                    const DesktopContainer(child: BrokerBottomTabsScreen())),
-            (route) => false,
-          );
-        } else if (userType == UserType.ally) {
-          Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(
-                builder: (_) =>
-                    const DesktopContainer(child: AllyBottomTabsScreen())),
-            (route) => false,
-          );
-        } else if (userType == UserType.signWrangler) {
-          Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(
-                builder: (_) => const DesktopContainer(
-                    child: SignWranglerBottomTabsScreen())),
-            (route) => false,
-          );
-        // } else if (userType == UserType.adSalesRep) {
-        //   Navigator.of(context).pushAndRemoveUntil(
-        //     MaterialPageRoute(
-        //         builder: (_) =>
-        //             const DesktopContainer(child: AdRepBottomTabsScreen())),
-        //     (route) => false,
-        //   );
-        }
+        _navigateExistingUser(Navigator.of(context), userType, data!);
       }
     } catch (e) {
       EasyLoading.dismiss();
@@ -337,6 +311,70 @@ class _SignupScreenState extends State<SignupScreen> {
         title: "Sign Up Failed",
         message: "Something went wrong during Google sign up. Please try again.",
         isError: true,
+      );
+    }
+  }
+
+  void _navigateExistingUser(NavigatorState nav, UserType userType, Map<String, dynamic> data) {
+    final bool profileCompleted = data['profileCompleted'] ?? false;
+    if (userType != UserType.none && !profileCompleted) {
+      nav.pushAndRemoveUntil(
+        MaterialPageRoute(
+            builder: (_) => DesktopContainer(child: ProfileSetupScreen(userType: userType))),
+        (route) => false,
+      );
+      return;
+    }
+
+    final bool complianceAccepted = data['complianceAccepted'] ?? false;
+    if (!complianceAccepted) {
+      bool needsDocs = userType == UserType.signWrangler;
+      nav.pushAndRemoveUntil(
+        MaterialPageRoute(
+            builder: (_) => ComplianceScreen(
+                  agreementText: ComplianceAgreements.getForType(userType),
+                  userType: userType,
+                  requiresDocuments: needsDocs,
+                )),
+        (route) => false,
+      );
+      return;
+    }
+
+    final bool isApproved = data['isApproved'] ?? false;
+    final bool requiresApproval =
+        userType == UserType.ally || userType == UserType.signWrangler;
+
+    if (requiresApproval && !isApproved) {
+      nav.pushAndRemoveUntil(
+        MaterialPageRoute(
+            builder: (_) =>
+                const DesktopContainer(child: PendingApprovalScreen())),
+        (route) => false,
+      );
+      return;
+    }
+
+    if (userType == UserType.broker) {
+      nav.pushAndRemoveUntil(
+        MaterialPageRoute(
+            builder: (_) =>
+                const DesktopContainer(child: BrokerBottomTabsScreen())),
+        (route) => false,
+      );
+    } else if (userType == UserType.ally) {
+      nav.pushAndRemoveUntil(
+        MaterialPageRoute(
+            builder: (_) =>
+                const DesktopContainer(child: AllyBottomTabsScreen())),
+        (route) => false,
+      );
+    } else if (userType == UserType.signWrangler) {
+      nav.pushAndRemoveUntil(
+        MaterialPageRoute(
+            builder: (_) => const DesktopContainer(
+                child: SignWranglerBottomTabsScreen())),
+        (route) => false,
       );
     }
   }
@@ -410,35 +448,7 @@ class _SignupScreenState extends State<SignupScreen> {
           (route) => false,
         );
       } else {
-        if (userType == UserType.broker) {
-          nav.pushAndRemoveUntil(
-            MaterialPageRoute(
-                builder: (_) =>
-                    const DesktopContainer(child: BrokerBottomTabsScreen())),
-            (route) => false,
-          );
-        } else if (userType == UserType.ally) {
-          nav.pushAndRemoveUntil(
-            MaterialPageRoute(
-                builder: (_) =>
-                    const DesktopContainer(child: AllyBottomTabsScreen())),
-            (route) => false,
-          );
-        } else if (userType == UserType.signWrangler) {
-          nav.pushAndRemoveUntil(
-            MaterialPageRoute(
-                builder: (_) => const DesktopContainer(
-                    child: SignWranglerBottomTabsScreen())),
-            (route) => false,
-          );
-        // } else if (userType == UserType.adSalesRep) {
-        //   nav.pushAndRemoveUntil(
-        //     MaterialPageRoute(
-        //         builder: (_) =>
-        //             const DesktopContainer(child: AdRepBottomTabsScreen())),
-        //     (route) => false,
-        //   );
-        }
+        _navigateExistingUser(nav, userType, userData);
       }
     } on FirebaseAuthException catch (e) {
       EasyLoading.dismiss();
