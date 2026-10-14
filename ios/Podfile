@@ -44,6 +44,11 @@ post_install do |installer|
       config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '16.0'
       config.build_settings['EXCLUDED_ARCHS[sdk=iphonesimulator*]'] = 'x86_64'
 
+      # Ensure dSYMs are generated in Release builds for App Store symbol validation
+      if config.name == 'Release'
+        config.build_settings['DEBUG_INFORMATION_FORMAT'] = 'dwarf-with-dsym'
+      end
+
       # Suppress deprecation warnings from third-party Firebase/Stripe pods.
       # These are inside SDK source files we don't own and cannot modify.
       third_party_pods = %w[
