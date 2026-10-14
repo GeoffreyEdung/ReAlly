@@ -947,9 +947,10 @@ export const onSignJobCompleted = functions.firestore
   });
 
 // ─────────────────────────────────────────────────────────────
-//  AD SALES SUBSCRIPTIONS
 // ─────────────────────────────────────────────────────────────
-
+//  AD SALES SUBSCRIPTIONS (Commented out - Ad Sales inactive)
+// ─────────────────────────────────────────────────────────────
+/*
 const CreateAdSubscriptionSchema = z.object({
   sponsorEmail: z.string().email(),
   sponsorName: z.string().min(2),
@@ -961,7 +962,6 @@ const CreateAdSubscriptionSchema = z.object({
 export const createAdSubscription = securedCallable(
   CreateAdSubscriptionSchema,
   async (data, context) => {
-    // Feature toggle: Ad Sales is dormant during Phase 1 platform bootstrapping (requires 100+ active users)
     const adSalesEnabled = false;
     if (!adSalesEnabled) {
       throw new functions.https.HttpsError(
@@ -1056,6 +1056,7 @@ export const createAdSubscription = securedCallable(
     };
   }
 );
+*/
 
 const STRIPE_WEBHOOK_SECRET = defineSecret("STRIPE_WEBHOOK_SECRET");
 

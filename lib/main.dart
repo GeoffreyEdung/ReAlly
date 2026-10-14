@@ -18,7 +18,7 @@ import 'package:really/screens/onboarding/profile_setup_screen.dart';
 import 'package:really/utils/app_theme.dart';
 import 'package:really/components/constants/compliance_agreements.dart';
 import 'package:really/screens/sign_wrangler/bottom%20tabs/sign_wrangler_buttom_tabs.dart';
-import 'package:really/screens/ad_rep/bottom%20tabs/ad_rep_bottom_tabs.dart';
+// import 'package:really/screens/ad_rep/bottom%20tabs/ad_rep_bottom_tabs.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/services/notification_service.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -262,7 +262,8 @@ class _HomeRouterState extends State<_HomeRouter> {
             final String name = (data['fullName'] ?? data['firstName'] ?? '').toString();
             if (name.isNotEmpty) appProvider.setUserName(name);
 
-            // Extract zip code for geo-targeted ads
+            // Extract zip code for geo-targeted ads (commented out - ad sales inactive)
+            /*
             String? zip = data['zipCode'] ?? data['zip'];
             if ((zip == null || zip.isEmpty) && data['serviceAddress'] != null) {
               final match = RegExp(r'\b\d{5}\b').firstMatch(data['serviceAddress'].toString());
@@ -271,6 +272,7 @@ class _HomeRouterState extends State<_HomeRouter> {
             if (zip != null && zip.isNotEmpty) {
               appProvider.setUserZipCode(zip);
             }
+            */
           }
         });
 
@@ -304,8 +306,8 @@ class _HomeRouterState extends State<_HomeRouter> {
           case UserType.signWrangler:
             return const DesktopContainer(
                 child: SignWranglerBottomTabsScreen());
-          case UserType.adSalesRep:
-            return const DesktopContainer(child: AdRepBottomTabsScreen());
+          // case UserType.adSalesRep:
+          //   return const DesktopContainer(child: AdRepBottomTabsScreen());
           default:
             return const DesktopContainer(child: LoginScreen());
         }

@@ -21,7 +21,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:really/screens/broker/bottom tabs/broker_buttom_tabs.dart';
 import 'package:really/screens/ally/bottom tabs/ally_buttom_tabs.dart';
 import 'package:really/screens/sign_wrangler/bottom tabs/sign_wrangler_buttom_tabs.dart';
-import 'package:really/screens/ad_rep/bottom tabs/ad_rep_bottom_tabs.dart';
+// import 'package:really/screens/ad_rep/bottom tabs/ad_rep_bottom_tabs.dart';
 import 'package:really/components/layout/desktop_container.dart';
 import 'package:really/screens/onboarding/profile_setup_screen.dart';
 import 'package:really/services/auth_service.dart';
@@ -320,13 +320,13 @@ class _SignupScreenState extends State<SignupScreen> {
                     child: SignWranglerBottomTabsScreen())),
             (route) => false,
           );
-        } else if (userType == UserType.adSalesRep) {
-          Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(
-                builder: (_) =>
-                    const DesktopContainer(child: AdRepBottomTabsScreen())),
-            (route) => false,
-          );
+        // } else if (userType == UserType.adSalesRep) {
+        //   Navigator.of(context).pushAndRemoveUntil(
+        //     MaterialPageRoute(
+        //         builder: (_) =>
+        //             const DesktopContainer(child: AdRepBottomTabsScreen())),
+        //     (route) => false,
+        //   );
         }
       }
     } catch (e) {
@@ -431,13 +431,13 @@ class _SignupScreenState extends State<SignupScreen> {
                     child: SignWranglerBottomTabsScreen())),
             (route) => false,
           );
-        } else if (userType == UserType.adSalesRep) {
-          nav.pushAndRemoveUntil(
-            MaterialPageRoute(
-                builder: (_) =>
-                    const DesktopContainer(child: AdRepBottomTabsScreen())),
-            (route) => false,
-          );
+        // } else if (userType == UserType.adSalesRep) {
+        //   nav.pushAndRemoveUntil(
+        //     MaterialPageRoute(
+        //         builder: (_) =>
+        //             const DesktopContainer(child: AdRepBottomTabsScreen())),
+        //     (route) => false,
+        //   );
         }
       }
     } on FirebaseAuthException catch (e) {

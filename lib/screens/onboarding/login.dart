@@ -18,7 +18,7 @@ import 'package:really/utils/app_provider.dart';
 import 'package:really/screens/broker/bottom%20tabs/broker_buttom_tabs.dart';
 import 'package:really/screens/ally/bottom%20tabs/ally_buttom_tabs.dart';
 import 'package:really/screens/sign_wrangler/bottom%20tabs/sign_wrangler_buttom_tabs.dart';
-import 'package:really/screens/ad_rep/bottom%20tabs/ad_rep_bottom_tabs.dart';
+// import 'package:really/screens/ad_rep/bottom%20tabs/ad_rep_bottom_tabs.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/images.dart';
 import 'package:really/components/primary/message_dialog.dart';
@@ -278,13 +278,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: SignWranglerBottomTabsScreen())),
           (route) => false,
         );
-      } else if (userType == UserType.adSalesRep) {
-        nav.pushAndRemoveUntil(
-          MaterialPageRoute(
-              builder: (_) =>
-                  const DesktopContainer(child: AdRepBottomTabsScreen())),
-          (route) => false,
-        );
+      // } else if (userType == UserType.adSalesRep) {
+      //   nav.pushAndRemoveUntil(
+      //     MaterialPageRoute(
+      //         builder: (_) =>
+      //             const DesktopContainer(child: AdRepBottomTabsScreen())),
+      //     (route) => false,
+      //   );
       }
     } catch (e) {
       EasyLoading.showError("Google login failed");
@@ -356,13 +356,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: SignWranglerBottomTabsScreen())),
           (route) => false,
         );
-      } else if (userType == UserType.adSalesRep) {
-        nav.pushAndRemoveUntil(
-          MaterialPageRoute(
-              builder: (_) =>
-                  const DesktopContainer(child: AdRepBottomTabsScreen())),
-          (route) => false,
-        );
+      // } else if (userType == UserType.adSalesRep) {
+      //   nav.pushAndRemoveUntil(
+      //     MaterialPageRoute(
+      //         builder: (_) =>
+      //             const DesktopContainer(child: AdRepBottomTabsScreen())),
+      //     (route) => false,
+      //   );
       }
     } on FirebaseAuthException catch (e) {
       EasyLoading.dismiss();
@@ -452,13 +452,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: SignWranglerBottomTabsScreen())),
           (route) => false,
         );
-      } else if (userType == UserType.adSalesRep) {
-        nav.pushAndRemoveUntil(
-          MaterialPageRoute(
-              builder: (_) =>
-                  const DesktopContainer(child: AdRepBottomTabsScreen())),
-          (route) => false,
-        );
+      // } else if (userType == UserType.adSalesRep) {
+      //   nav.pushAndRemoveUntil(
+      //     MaterialPageRoute(
+      //         builder: (_) =>
+      //             const DesktopContainer(child: AdRepBottomTabsScreen())),
+      //     (route) => false,
+      //   );
       }
  else {
         EasyLoading.showError("Invalid user type.");

@@ -127,11 +127,12 @@ class SelectRoleDialog extends StatelessWidget {
                   },
                 ),
 
-                RoleOptionsBox(
-                  boxText: "Ad Sales Rep",
-                  subtitle: "Open - Advertising network",
-                  onTap: () => selectRole(context, UserType.adSalesRep),
-                ),
+                // Ad Sales Rep role option commented out (Ad Sales inactive)
+                // RoleOptionsBox(
+                //   boxText: "Ad Sales Rep",
+                //   subtitle: "Open - Advertising network",
+                //   onTap: () => selectRole(context, UserType.adSalesRep),
+                // ),
                 
                 const SizedBox(height: 20),
               ],
