@@ -209,42 +209,16 @@ export default function AdSalesControlCenter() {
   return (
     <>
       <div className="topbar">
-        <div>
-          <span className="topbar-title">Advertising Platform</span>
-          <span style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 12 }}>ZIP Code-Based Local Ad Inventory</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span className="topbar-title">Local Sponsorship Platform</span>
+          <span className="badge badge-blue">ZIP Inventory Engine</span>
         </div>
         <button className="btn btn-primary btn-sm" onClick={() => { setIsProposalModalOpen(true); setGeneratedLink(''); }}>
-          + Create Ad Proposal
+          + Create Sponsor Proposal
         </button>
       </div>
 
       <div className="page-body">
-        {/* Phase 1 Bootstrapping Dormancy Notice */}
-        <div style={{
-          padding: '14px 18px',
-          backgroundColor: 'rgba(234, 88, 12, 0.08)',
-          border: '1px solid rgba(234, 88, 12, 0.25)',
-          borderRadius: 8,
-          marginBottom: 20,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 16
-        }}>
-          <div>
-            <div style={{ fontWeight: 600, color: 'var(--orange)', fontSize: 13, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', backgroundColor: 'var(--orange)' }}></span>
-              SYSTEM NOTICE: AD SALES ENGINE CURRENTLY DORMANT (PHASE 1 BOOTSTRAPPING)
-            </div>
-            <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
-              In-app consumer ad carousels and subscription billing are currently paused while ReAlly focuses exclusively on onboarding the initial 100+ active Allies, Brokers, and Sign Wranglers. Ad tools below remain functional for back-office preparation, packaging, and prospective sponsor proposals.
-            </div>
-          </div>
-          <span className="badge badge-yellow" style={{ whiteSpace: 'nowrap', fontSize: 11, padding: '4px 10px' }}>
-            PAUSED (100+ USERS THRESHOLD)
-          </span>
-        </div>
-
         {/* Top Metric Cards */}
         <div className="stats-grid" style={{ marginBottom: 24 }}>
           <div className="stat-card">
@@ -272,12 +246,12 @@ export default function AdSalesControlCenter() {
         </div>
 
         {/* Tab Selection */}
-        <div style={{ display: 'flex', gap: 10, borderBottom: '1px solid var(--border)', paddingBottom: 12, marginBottom: 20 }}>
+        <div style={{ display: 'flex', gap: 8, borderBottom: '1px solid var(--border)', paddingBottom: 12, marginBottom: 20 }}>
           {[
-            { id: 'inventory' as const, label: '🗺️ ZIP Code Inventory Matrix' },
-            { id: 'campaigns' as const, label: `📢 Campaigns & Approvals (${ads.length})` },
-            { id: 'proposals' as const, label: `📄 Sales Proposals (${proposals.length})` },
-            { id: 'commissions' as const, label: '💰 10% Rep Commissions Ledger' },
+            { id: 'inventory' as const, label: 'ZIP Inventory Matrix' },
+            { id: 'campaigns' as const, label: `Campaign Approvals (${ads.length})` },
+            { id: 'proposals' as const, label: `Sponsor Proposals (${proposals.length})` },
+            { id: 'commissions' as const, label: 'Rep Commissions' },
           ].map(tab => (
             <button
               key={tab.id}
@@ -286,11 +260,12 @@ export default function AdSalesControlCenter() {
                 background: activeTab === tab.id ? 'var(--orange-dim)' : 'transparent',
                 border: activeTab === tab.id ? '1px solid var(--orange)' : '1px solid transparent',
                 color: activeTab === tab.id ? 'var(--orange)' : 'var(--text-muted)',
-                padding: '8px 16px',
+                padding: '8px 18px',
                 borderRadius: 8,
                 fontSize: 13,
                 fontWeight: 600,
                 cursor: 'pointer',
+                transition: 'all 0.15s ease',
               }}
             >
               {tab.label}
@@ -338,9 +313,31 @@ export default function AdSalesControlCenter() {
                           {ad && <div style={{ fontSize: 11, color: 'var(--green)' }}>${ad.monthlyPrice || 150}/mo</div>}
                         </div>
                         {ad ? (
-                          <button onClick={() => setPreviewAd(ad)} style={{ fontSize: 11, color: 'var(--orange)', background: 'transparent', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}>Preview</button>
+                          <button onClick={() => setPreviewAd(ad)} className="btn btn-secondary btn-sm" style={{ padding: '3px 8px', fontSize: 11 }}>Preview</button>
                         ) : (
-                          <span style={{ fontSize: 11, color: 'var(--green)', fontWeight: 600 }}>✓ Open</span>
+                          <button
+                            onClick={() => {
+                              setNewProposal(prev => ({
+                                ...prev,
+                                zipCode: searchZip,
+                                consumerView: 'broker',
+                                monthlyPrice: 150,
+                              }));
+                              setIsProposalModalOpen(true);
+                              setGeneratedLink('');
+                            }}
+                            className="btn btn-sm"
+                            style={{
+                              padding: '3px 8px',
+                              fontSize: 11,
+                              color: 'var(--green)',
+                              background: 'rgba(34,197,94,0.1)',
+                              border: '1px solid rgba(34,197,94,0.25)',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            + Reserve Slot
+                          </button>
                         )}
                       </div>
                     );
@@ -364,9 +361,31 @@ export default function AdSalesControlCenter() {
                           {ad && <div style={{ fontSize: 11, color: 'var(--green)' }}>${ad.monthlyPrice || 150}/mo</div>}
                         </div>
                         {ad ? (
-                          <button onClick={() => setPreviewAd(ad)} style={{ fontSize: 11, color: 'var(--orange)', background: 'transparent', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}>Preview</button>
+                          <button onClick={() => setPreviewAd(ad)} className="btn btn-secondary btn-sm" style={{ padding: '3px 8px', fontSize: 11 }}>Preview</button>
                         ) : (
-                          <span style={{ fontSize: 11, color: 'var(--green)', fontWeight: 600 }}>✓ Open</span>
+                          <button
+                            onClick={() => {
+                              setNewProposal(prev => ({
+                                ...prev,
+                                zipCode: searchZip,
+                                consumerView: 'freelancer',
+                                monthlyPrice: 150,
+                              }));
+                              setIsProposalModalOpen(true);
+                              setGeneratedLink('');
+                            }}
+                            className="btn btn-sm"
+                            style={{
+                              padding: '3px 8px',
+                              fontSize: 11,
+                              color: 'var(--green)',
+                              background: 'rgba(34,197,94,0.1)',
+                              border: '1px solid rgba(34,197,94,0.25)',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            + Reserve Slot
+                          </button>
                         )}
                       </div>
                     );
@@ -390,9 +409,31 @@ export default function AdSalesControlCenter() {
                           {ad && <div style={{ fontSize: 11, color: 'var(--green)' }}>${ad.monthlyPrice || 150}/mo</div>}
                         </div>
                         {ad ? (
-                          <button onClick={() => setPreviewAd(ad)} style={{ fontSize: 11, color: 'var(--orange)', background: 'transparent', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}>Preview</button>
+                          <button onClick={() => setPreviewAd(ad)} className="btn btn-secondary btn-sm" style={{ padding: '3px 8px', fontSize: 11 }}>Preview</button>
                         ) : (
-                          <span style={{ fontSize: 11, color: 'var(--green)', fontWeight: 600 }}>✓ Open</span>
+                          <button
+                            onClick={() => {
+                              setNewProposal(prev => ({
+                                ...prev,
+                                zipCode: searchZip,
+                                consumerView: 'signWrangler',
+                                monthlyPrice: 150,
+                              }));
+                              setIsProposalModalOpen(true);
+                              setGeneratedLink('');
+                            }}
+                            className="btn btn-sm"
+                            style={{
+                              padding: '3px 8px',
+                              fontSize: 11,
+                              color: 'var(--green)',
+                              background: 'rgba(34,197,94,0.1)',
+                              border: '1px solid rgba(34,197,94,0.25)',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            + Reserve Slot
+                          </button>
                         )}
                       </div>
                     );
@@ -540,13 +581,13 @@ export default function AdSalesControlCenter() {
                                 alert('Proposal link copied to clipboard!');
                               }}
                             >
-                              📋 Copy Link
+                              Copy Link
                             </button>
                             <button
                               className="btn btn-primary btn-sm"
                               onClick={() => triggerProposalEmail(p, setupUrl)}
                             >
-                              ✉️ Email Sponsor
+                              Email Proposal
                             </button>
                           </div>
                         </td>
@@ -613,7 +654,7 @@ export default function AdSalesControlCenter() {
 
             {generatedLink ? (
               <div style={{ background: 'var(--bg-elevated)', padding: 20, borderRadius: 12, border: '1px solid var(--border)' }}>
-                <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--green)', marginBottom: 8 }}>✅ Proposal Created Successfully!</div>
+                <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--green)', marginBottom: 8 }}>Proposal Created Successfully</div>
                 <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 12 }}>
                   Share this unique link with the advertiser to let them upload their creative and review their agreed pricing:
                 </p>
@@ -626,7 +667,7 @@ export default function AdSalesControlCenter() {
                     alert('Copied setup link!');
                   }}
                 >
-                  📋 Copy Advertiser Setup Link
+                  Copy Setup Link
                 </button>
               </div>
             ) : (
@@ -681,7 +722,7 @@ export default function AdSalesControlCenter() {
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(5,6,8,0.85)', backdropFilter: 'blur(5px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
           <div className="card" style={{ width: '100%', maxWidth: 460, padding: 24, position: 'relative' }}>
             <button onClick={() => setPreviewAd(null)} style={{ position: 'absolute', top: 16, right: 16, fontSize: 18, color: 'var(--text-muted)' }}>✕</button>
-            <h3 style={{ fontSize: 16, fontWeight: 800, marginBottom: 12 }}>📱 In-App Sponsored Banner Rendering</h3>
+            <h3 style={{ fontSize: 16, fontWeight: 800, marginBottom: 12 }}>Live Mobile Ad Rendering</h3>
             <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 16 }}>
               Targeting: ZIP {previewAd.zipCode} • {previewAd.consumerView || 'broker'} view • 15s cycle
             </p>
