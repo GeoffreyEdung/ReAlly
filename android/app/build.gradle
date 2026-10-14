@@ -20,6 +20,13 @@ if (envFile.exists()) {
     }
 }
 
+// Load key.properties for release keystore signing
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file('key.properties')
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+
 android {
     namespace = "com.re_ally.app"
     compileSdk = 36
@@ -39,6 +46,17 @@ android {
         buildConfig = true
     }
 
+    signingConfigs {
+        release {
+            if (keystorePropertiesFile.exists()) {
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+                storeFile keystoreProperties['storeFile'] ? file(keystoreProperties['storeFile']) : null
+                storePassword keystoreProperties['storePassword']
+            }
+        }
+    }
+
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.re_ally.app"
@@ -56,11 +74,7 @@ android {
 
     buildTypes {
         release {
-            // ⚠️  IMPORTANT: Replace with a real release keystore before submitting to Google Play.
-            // Using the debug keystore here is acceptable for internal/sideload builds ONLY.
-            // Google Play will reject an APK signed with the debug certificate.
-            // See: https://developer.android.com/studio/publish/app-signing
-            signingConfig = signingConfigs.debug
+            signingConfig = keystorePropertiesFile.exists() ? signingConfigs.release : signingConfigs.debug
             minifyEnabled false
             shrinkResources false
         }
