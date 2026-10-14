@@ -15,6 +15,11 @@ import 'package:url_launcher/url_launcher.dart';
 /// - Tapping 'X' temporarily dismisses the ad for the user's session without affecting billing.
 /// - If no eligible ads exist or all have been dismissed, displays nothing (no empty banner).
 class AdCarouselBanner extends StatefulWidget {
+  /// Master toggle for Ad Sales.
+  /// Set to false during platform bootstrapping (Phase 1: Bootstrapping Allies, Brokers, Sign Wranglers).
+  /// Activates when platform hits 100+ active users.
+  static const bool isEnabled = false;
+
   final String zipCode;
   final String consumerView; // 'broker', 'freelancer', or 'signWrangler'
 
@@ -37,12 +42,16 @@ class _AdCarouselBannerState extends State<AdCarouselBanner> {
   @override
   void initState() {
     super.initState();
-    AdDismissalManager.instance.addListener(_onDismissalChanged);
+    if (AdCarouselBanner.isEnabled) {
+      AdDismissalManager.instance.addListener(_onDismissalChanged);
+    }
   }
 
   @override
   void dispose() {
-    AdDismissalManager.instance.removeListener(_onDismissalChanged);
+    if (AdCarouselBanner.isEnabled) {
+      AdDismissalManager.instance.removeListener(_onDismissalChanged);
+    }
     _timer?.cancel();
     _pageController.dispose();
     super.dispose();
@@ -92,7 +101,9 @@ class _AdCarouselBannerState extends State<AdCarouselBanner> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.zipCode.trim().isEmpty) return const SizedBox.shrink();
+    if (!AdCarouselBanner.isEnabled || widget.zipCode.trim().isEmpty) {
+      return const SizedBox.shrink();
+    }
 
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance

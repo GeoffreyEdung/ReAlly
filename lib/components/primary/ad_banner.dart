@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class AdBanner extends StatefulWidget {
+  /// Master toggle for Ad Sales. Dormant during platform bootstrapping.
+  static const bool isEnabled = false;
+
   final double height;
   const AdBanner({super.key, this.height = 100});
 
@@ -28,6 +31,10 @@ class _AdBannerState extends State<AdBanner> {
 
   @override
   Widget build(BuildContext context) {
+    if (!AdBanner.isEnabled) {
+      return const SizedBox.shrink();
+    }
+
     return StreamBuilder<QuerySnapshot>(
       stream: _firestore
           .collection('ads')

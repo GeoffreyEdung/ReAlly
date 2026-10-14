@@ -961,6 +961,15 @@ const CreateAdSubscriptionSchema = z.object({
 export const createAdSubscription = securedCallable(
   CreateAdSubscriptionSchema,
   async (data, context) => {
+    // Feature toggle: Ad Sales is dormant during Phase 1 platform bootstrapping (requires 100+ active users)
+    const adSalesEnabled = false;
+    if (!adSalesEnabled) {
+      throw new functions.https.HttpsError(
+        "failed-precondition",
+        "Ad Sales is currently dormant during platform bootstrapping. It will be activated once the platform reaches 100+ active users."
+      );
+    }
+
     const uid = context.auth!.uid; // Ad Rep ID
     const stripe = getStripe();
 

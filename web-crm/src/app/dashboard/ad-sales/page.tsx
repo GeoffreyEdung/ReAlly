@@ -224,6 +224,32 @@ export default function AdSalesControlCenter() {
       </div>
 
       <div className="page-body">
+        {/* Phase 1 Bootstrapping Dormancy Notice */}
+        <div style={{
+          padding: '14px 18px',
+          backgroundColor: 'rgba(234, 88, 12, 0.08)',
+          border: '1px solid rgba(234, 88, 12, 0.25)',
+          borderRadius: 8,
+          marginBottom: 20,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 16
+        }}>
+          <div>
+            <div style={{ fontWeight: 600, color: 'var(--orange)', fontSize: 13, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', backgroundColor: 'var(--orange)' }}></span>
+              SYSTEM NOTICE: AD SALES ENGINE CURRENTLY DORMANT (PHASE 1 BOOTSTRAPPING)
+            </div>
+            <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
+              In-app consumer ad carousels and subscription billing are currently paused while ReAlly focuses exclusively on onboarding the initial 100+ active Allies, Brokers, and Sign Wranglers. Ad tools below remain functional for back-office preparation, packaging, and prospective sponsor proposals.
+            </div>
+          </div>
+          <span className="badge badge-yellow" style={{ whiteSpace: 'nowrap', fontSize: 11, padding: '4px 10px' }}>
+            PAUSED (100+ USERS THRESHOLD)
+          </span>
+        </div>
+
         {/* Top Metric Cards */}
         <div className="stats-grid" style={{ marginBottom: 24 }}>
           <div className="stat-card">
