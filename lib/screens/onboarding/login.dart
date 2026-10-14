@@ -14,6 +14,7 @@ import 'package:really/services/auth_service.dart';
 import 'package:really/services/notification_service.dart';
 import 'package:really/screens/onboarding/reset_password.dart';
 import 'package:really/screens/onboarding/sign_up.dart';
+import 'package:really/screens/onboarding/pending_approval_screen.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/screens/broker/bottom%20tabs/broker_buttom_tabs.dart';
 import 'package:really/screens/ally/bottom%20tabs/ally_buttom_tabs.dart';
@@ -171,15 +172,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          AuthOptionsBox(
-                            image: Images.google,
-                            boxText: 'Google',
-                            onTap: () {
-                              _loginWithGoogle(context);
-                            },
-                          ),
                           if (!kIsWeb && Platform.isIOS) ...[
-                            const SizedBox(height: 16),
                             AuthOptionsBox(
                               icon: Icons.apple,
                               boxText: 'Apple',
@@ -187,7 +180,15 @@ class _LoginScreenState extends State<LoginScreen> {
                                 _loginWithApple(context);
                               },
                             ),
+                            const SizedBox(height: 16),
                           ],
+                          AuthOptionsBox(
+                            image: Images.google,
+                            boxText: 'Google',
+                            onTap: () {
+                              _loginWithGoogle(context);
+                            },
+                          ),
                         ],
                       ),
                     ),
@@ -200,6 +201,45 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       ),
     );
+  }
+
+  void _navigateForUser(NavigatorState nav, UserType userType, Map<String, dynamic> data) {
+    final bool isApproved = data['isApproved'] ?? false;
+    final bool requiresApproval =
+        userType == UserType.ally || userType == UserType.signWrangler;
+
+    if (requiresApproval && !isApproved) {
+      nav.pushAndRemoveUntil(
+        MaterialPageRoute(
+            builder: (_) =>
+                const DesktopContainer(child: PendingApprovalScreen())),
+        (route) => false,
+      );
+      return;
+    }
+
+    if (userType == UserType.broker) {
+      nav.pushAndRemoveUntil(
+        MaterialPageRoute(
+            builder: (_) =>
+                const DesktopContainer(child: BrokerBottomTabsScreen())),
+        (route) => false,
+      );
+    } else if (userType == UserType.ally) {
+      nav.pushAndRemoveUntil(
+        MaterialPageRoute(
+            builder: (_) =>
+                const DesktopContainer(child: AllyBottomTabsScreen())),
+        (route) => false,
+      );
+    } else if (userType == UserType.signWrangler) {
+      nav.pushAndRemoveUntil(
+        MaterialPageRoute(
+            builder: (_) => const DesktopContainer(
+                child: SignWranglerBottomTabsScreen())),
+        (route) => false,
+      );
+    }
   }
 
   void _loginWithGoogle(BuildContext context) async {
@@ -257,35 +297,7 @@ class _LoginScreenState extends State<LoginScreen> {
       // Initialize notifications to save FCM token for the newly logged in user
       await NotificationService().initialize();
 
-      if (userType == UserType.broker) {
-        nav.pushAndRemoveUntil(
-          MaterialPageRoute(
-              builder: (_) =>
-                  const DesktopContainer(child: BrokerBottomTabsScreen())),
-          (route) => false,
-        );
-      } else if (userType == UserType.ally) {
-        nav.pushAndRemoveUntil(
-          MaterialPageRoute(
-              builder: (_) =>
-                  const DesktopContainer(child: AllyBottomTabsScreen())),
-          (route) => false,
-        );
-      } else if (userType == UserType.signWrangler) {
-        nav.pushAndRemoveUntil(
-          MaterialPageRoute(
-              builder: (_) => const DesktopContainer(
-                  child: SignWranglerBottomTabsScreen())),
-          (route) => false,
-        );
-      // } else if (userType == UserType.adSalesRep) {
-      //   nav.pushAndRemoveUntil(
-      //     MaterialPageRoute(
-      //         builder: (_) =>
-      //             const DesktopContainer(child: AdRepBottomTabsScreen())),
-      //     (route) => false,
-      //   );
-      }
+      _navigateForUser(nav, userType, data);
     } catch (e) {
       EasyLoading.showError("Google login failed");
     }
@@ -335,35 +347,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       await NotificationService().initialize();
 
-      if (userType == UserType.broker) {
-        nav.pushAndRemoveUntil(
-          MaterialPageRoute(
-              builder: (_) =>
-                  const DesktopContainer(child: BrokerBottomTabsScreen())),
-          (route) => false,
-        );
-      } else if (userType == UserType.ally) {
-        nav.pushAndRemoveUntil(
-          MaterialPageRoute(
-              builder: (_) =>
-                  const DesktopContainer(child: AllyBottomTabsScreen())),
-          (route) => false,
-        );
-      } else if (userType == UserType.signWrangler) {
-        nav.pushAndRemoveUntil(
-          MaterialPageRoute(
-              builder: (_) => const DesktopContainer(
-                  child: SignWranglerBottomTabsScreen())),
-          (route) => false,
-        );
-      // } else if (userType == UserType.adSalesRep) {
-      //   nav.pushAndRemoveUntil(
-      //     MaterialPageRoute(
-      //         builder: (_) =>
-      //             const DesktopContainer(child: AdRepBottomTabsScreen())),
-      //     (route) => false,
-      //   );
-      }
+      _navigateForUser(nav, userType, data);
     } on FirebaseAuthException catch (e) {
       EasyLoading.dismiss();
       if (e.code == 'operation-not-allowed') {
@@ -431,39 +415,13 @@ class _LoginScreenState extends State<LoginScreen> {
       // Initialize notifications to save FCM token for the newly logged in user
       await NotificationService().initialize();
 
-      if (userType == UserType.broker) {
-        nav.pushAndRemoveUntil(
-          MaterialPageRoute(
-              builder: (_) =>
-                  const DesktopContainer(child: BrokerBottomTabsScreen())),
-          (route) => false,
-        );
-      } else if (userType == UserType.ally) {
-        nav.pushAndRemoveUntil(
-          MaterialPageRoute(
-              builder: (_) =>
-                  const DesktopContainer(child: AllyBottomTabsScreen())),
-          (route) => false,
-        );
-      } else if (userType == UserType.signWrangler) {
-        nav.pushAndRemoveUntil(
-          MaterialPageRoute(
-              builder: (_) => const DesktopContainer(
-                  child: SignWranglerBottomTabsScreen())),
-          (route) => false,
-        );
-      // } else if (userType == UserType.adSalesRep) {
-      //   nav.pushAndRemoveUntil(
-      //     MaterialPageRoute(
-      //         builder: (_) =>
-      //             const DesktopContainer(child: AdRepBottomTabsScreen())),
-      //     (route) => false,
-      //   );
-      }
- else {
+      if (userType == UserType.none) {
         EasyLoading.showError("Invalid user type.");
         await auth.signOut();
+        return;
       }
+
+      _navigateForUser(nav, userType, userInfo);
     } on FirebaseAuthException catch (e) {
       String errorMessage = "Unable to login";
       if (e.code == 'user-not-found') {

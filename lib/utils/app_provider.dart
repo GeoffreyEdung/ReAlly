@@ -82,6 +82,8 @@ class AppProvider extends ChangeNotifier {
     propertyDescription = "";
     serviceDate = null;
     serviceTime = null;
+    signInstallDate = null;
+    signInstallTime = null;
     serviceAddress = "";
     pickupAddress = "";
     serviceTitle = "";

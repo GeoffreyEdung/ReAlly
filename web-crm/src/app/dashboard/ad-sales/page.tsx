@@ -9,7 +9,6 @@ import {
   orderBy, 
   doc, 
   updateDoc, 
-  setDoc, 
   addDoc, 
   serverTimestamp, 
   Timestamp 
@@ -55,7 +54,6 @@ export default function AdSalesControlCenter() {
   const [activeTab, setActiveTab] = useState<'inventory' | 'campaigns' | 'proposals' | 'commissions'>('inventory');
   const [ads, setAds] = useState<AdItem[]>([]);
   const [proposals, setProposals] = useState<ProposalItem[]>([]);
-  const [loading, setLoading] = useState(true);
 
   // Search & Filter
   const [searchZip, setSearchZip] = useState('37064');
@@ -81,27 +79,24 @@ export default function AdSalesControlCenter() {
   const [generatedLink, setGeneratedLink] = useState('');
 
   useEffect(() => {
-    loadData();
-  }, []);
+    async function load() {
+      try {
+        // 1. Load Ads
+        const adsSnap = await getDocs(collection(db, 'ads'));
+        const adsList = adsSnap.docs.map(d => ({ id: d.id, ...d.data() } as AdItem));
+        setAds(adsList);
 
-  async function loadData() {
-    setLoading(true);
-    try {
-      // 1. Load Ads
-      const adsSnap = await getDocs(collection(db, 'ads'));
-      const adsList = adsSnap.docs.map(d => ({ id: d.id, ...d.data() } as AdItem));
-      setAds(adsList);
-
-      // 2. Load Proposals
-      const propSnap = await getDocs(query(collection(db, 'adProposals'), orderBy('createdAt', 'desc')));
-      const propList = propSnap.docs.map(d => ({ id: d.id, ...d.data() } as ProposalItem));
-      setProposals(propList);
-    } catch (err) {
-      console.error('Failed to load ad data:', err);
-    } finally {
-      setLoading(false);
+        // 2. Load Proposals
+        const propSnap = await getDocs(query(collection(db, 'adProposals'), orderBy('createdAt', 'desc')));
+        const propList = propSnap.docs.map(d => ({ id: d.id, ...d.data() } as ProposalItem));
+        setProposals(propList);
+      } catch (err) {
+        console.error('Failed to load ad data:', err);
+      }
     }
-  }
+
+    load();
+  }, []);
 
   // PRD Section 1: Maximum 12 placements per ZIP (4 Broker, 4 Freelancer, 4 Sign Wrangler)
   const currentZipAds = useMemo(() => {
@@ -279,14 +274,14 @@ export default function AdSalesControlCenter() {
         {/* Tab Selection */}
         <div style={{ display: 'flex', gap: 10, borderBottom: '1px solid var(--border)', paddingBottom: 12, marginBottom: 20 }}>
           {[
-            { id: 'inventory', label: '🗺️ ZIP Code Inventory Matrix' },
-            { id: 'campaigns', label: `📢 Campaigns & Approvals (${ads.length})` },
-            { id: 'proposals', label: `📄 Sales Proposals (${proposals.length})` },
-            { id: 'commissions', label: '💰 10% Rep Commissions Ledger' },
+            { id: 'inventory' as const, label: '🗺️ ZIP Code Inventory Matrix' },
+            { id: 'campaigns' as const, label: `📢 Campaigns & Approvals (${ads.length})` },
+            { id: 'proposals' as const, label: `📄 Sales Proposals (${proposals.length})` },
+            { id: 'commissions' as const, label: '💰 10% Rep Commissions Ledger' },
           ].map(tab => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
+              onClick={() => setActiveTab(tab.id)}
               style={{
                 background: activeTab === tab.id ? 'var(--orange-dim)' : 'transparent',
                 border: activeTab === tab.id ? '1px solid var(--orange)' : '1px solid transparent',

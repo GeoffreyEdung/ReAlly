@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/job_map.dart';
 import 'package:really/screens/common/chat_screen.dart';
@@ -294,7 +295,18 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                       final url = (data['jobProofs'] as List)[i];
                       return ClipRRect(
                         borderRadius: BorderRadius.circular(8),
-                        child: Image.network(url, fit: BoxFit.cover),
+                        child: CachedNetworkImage(
+                          imageUrl: url,
+                          fit: BoxFit.cover,
+                          placeholder: (context, url) => Container(
+                            color: Colors.grey.withValues(alpha: 0.1),
+                            child: const Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))),
+                          ),
+                          errorWidget: (context, url, error) => Container(
+                            color: Colors.grey.withValues(alpha: 0.1),
+                            child: const Icon(Icons.broken_image, size: 20, color: Colors.grey),
+                          ),
+                        ),
                       );
                     },
                   ),

@@ -9,6 +9,7 @@ service cloud.firestore {
       return request.auth != null && (
         request.auth.token.email == 'admin@re-ally.com' ||
         request.auth.token.email == 'shane@yourreally.com' ||
+        request.auth.token.email == 'geoffrey@re-ally.com' ||
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'admin'
       );
     }

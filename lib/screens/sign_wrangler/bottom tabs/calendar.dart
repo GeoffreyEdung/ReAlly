@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:really/components/secondary/for-broker/bookings_card.dart';
@@ -73,6 +74,65 @@ class _WranglerCalendarScreenState extends State<WranglerCalendarScreen> {
     }).toList();
   }
 
+  void _showCalendarSyncDialog(BuildContext context) {
+    if (_uid == null) return;
+    final feedUrl = 'https://us-central1-really-7cf21.cloudfunctions.net/freelancerCalendarFeed?userId=$_uid';
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.sync, color: ReallyColors.primaryOrange),
+            SizedBox(width: 8),
+            Text('Calendar Sync', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Sync your scheduled ReAlly sign installations with Google Calendar, Apple Calendar, or Outlook to automatically prevent double booking with other clients.',
+              style: TextStyle(fontSize: 13),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.grey.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: SelectableText(
+                feedUrl,
+                style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Close'),
+          ),
+          ElevatedButton.icon(
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: feedUrl));
+              Navigator.pop(ctx);
+              EasyLoading.showSuccess('Calendar link copied!');
+            },
+            icon: const Icon(Icons.copy, size: 16),
+            label: const Text('Copy Link'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: ReallyColors.primaryOrange,
+              foregroundColor: Colors.white,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -105,31 +165,41 @@ class _WranglerCalendarScreenState extends State<WranglerCalendarScreen> {
                     ],
                   ),
 
-                  // Toggle Button
-                  Container(
-                    decoration: BoxDecoration(
-                      color: ReallyColors.primaryOrange.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      children: [
-                        _buildToggleButton(
-                          icon: Icons.list,
-                          isSelected: _viewMode == 0,
-                          onTap: () => setState(() => _viewMode = 0),
+                  // Actions: Sync + Toggle
+                  Row(
+                    children: [
+                      IconButton(
+                        tooltip: "Sync to External Calendar",
+                        icon: const Icon(Icons.sync, color: ReallyColors.primaryOrange),
+                        onPressed: () => _showCalendarSyncDialog(context),
+                      ),
+                      const SizedBox(width: 4),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: ReallyColors.primaryOrange.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(20),
                         ),
-                        _buildToggleButton(
-                          icon: Icons.calendar_month,
-                          isSelected: _viewMode == 1,
-                          onTap: () => setState(() => _viewMode = 1),
+                        child: Row(
+                          children: [
+                            _buildToggleButton(
+                              icon: Icons.list,
+                              isSelected: _viewMode == 0,
+                              onTap: () => setState(() => _viewMode = 0),
+                            ),
+                            _buildToggleButton(
+                              icon: Icons.calendar_month,
+                              isSelected: _viewMode == 1,
+                              onTap: () => setState(() => _viewMode = 1),
+                            ),
+                            _buildToggleButton(
+                              icon: Icons.event_busy_outlined,
+                              isSelected: _viewMode == 2,
+                              onTap: () => setState(() => _viewMode = 2),
+                            ),
+                          ],
                         ),
-                        _buildToggleButton(
-                          icon: Icons.event_busy_outlined,
-                          isSelected: _viewMode == 2,
-                          onTap: () => setState(() => _viewMode = 2),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ],
               ),

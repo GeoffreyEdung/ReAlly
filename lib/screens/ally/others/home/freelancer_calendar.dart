@@ -9,6 +9,8 @@ import 'package:really/utils/functions.dart';
 import 'package:really/screens/ally/others/home/job_pending.dart';
 import 'package:really/screens/ally/others/home/job_in_progress.dart';
 import 'package:really/utils/availability_service.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
 
 class FreelancerBookingOverviewScreen extends StatefulWidget {
   const FreelancerBookingOverviewScreen({super.key});
@@ -51,6 +53,66 @@ class _FreelancerBookingOverviewScreenState
 
       return isSameDay(bookingDate, day);
     }).toList();
+  }
+
+  void _showCalendarSyncDialog(BuildContext context) {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    final feedUrl = 'https://us-central1-really-7cf21.cloudfunctions.net/freelancerCalendarFeed?userId=$uid';
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.sync, color: ReallyColors.primaryOrange),
+            SizedBox(width: 8),
+            Text('Calendar Sync', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Sync your scheduled ReAlly gigs with Google Calendar, Apple Calendar, or Outlook to automatically prevent double booking with other clients.',
+              style: TextStyle(fontSize: 13),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.grey.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: SelectableText(
+                feedUrl,
+                style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Close'),
+          ),
+          ElevatedButton.icon(
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: feedUrl));
+              Navigator.pop(ctx);
+              EasyLoading.showSuccess('Calendar link copied!');
+            },
+            icon: const Icon(Icons.copy, size: 16),
+            label: const Text('Copy Link'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: ReallyColors.primaryOrange,
+              foregroundColor: Colors.white,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -101,26 +163,36 @@ class _FreelancerBookingOverviewScreenState
                     ],
                   ),
 
-                  // Toggle Button
-                  Container(
-                    decoration: BoxDecoration(
-                      color: ReallyColors.primaryOrange.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      children: [
-                        _buildToggleButton(
-                          icon: Icons.calendar_month,
-                          isSelected: _isCalendarView,
-                          onTap: () => setState(() => _isCalendarView = true),
+                  // Actions: Sync + Toggle
+                  Row(
+                    children: [
+                      IconButton(
+                        tooltip: "Sync to External Calendar",
+                        icon: const Icon(Icons.sync, color: ReallyColors.primaryOrange),
+                        onPressed: () => _showCalendarSyncDialog(context),
+                      ),
+                      const SizedBox(width: 4),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: ReallyColors.primaryOrange.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(20),
                         ),
-                        _buildToggleButton(
-                          icon: Icons.list,
-                          isSelected: !_isCalendarView,
-                          onTap: () => setState(() => _isCalendarView = false),
+                        child: Row(
+                          children: [
+                            _buildToggleButton(
+                              icon: Icons.calendar_month,
+                              isSelected: _isCalendarView,
+                              onTap: () => setState(() => _isCalendarView = true),
+                            ),
+                            _buildToggleButton(
+                              icon: Icons.list,
+                              isSelected: !_isCalendarView,
+                              onTap: () => setState(() => _isCalendarView = false),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ],
               ),

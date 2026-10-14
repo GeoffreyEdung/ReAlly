@@ -106,7 +106,7 @@ const UpdateProfileSchema = z.object({
 }).strict();
 
 const JoinWaitlistSchema = z.object({
-  fullName: z.string().min(2).max(100),
+  fullName: z.string().min(2).max(100).optional(),
   email: z.string().email().max(100),
   phone: z.string().max(20).optional(),
   address: z.string().max(200).optional(),
@@ -251,7 +251,7 @@ export const joinWaitlist = publicCallable(JoinWaitlistSchema, async (data, cont
   }
 
   await admin.firestore().collection("waitlist").add({
-    fullName: data.fullName,
+    fullName: data.fullName || "Applicant",
     email: emailLower,
     phone: data.phone || null,
     address: data.address || null,
@@ -299,7 +299,9 @@ const UpdateWaitlistStatusSchema = z.object({
 
 export const updateWaitlistStatus = securedCallable(UpdateWaitlistStatusSchema, async (data, context) => {
   const adminDoc = await admin.firestore().collection("users").doc(context.auth!.uid).get();
-  if (adminDoc.data()?.userType !== "admin") {
+  const callerEmail = context.auth?.token?.email?.toLowerCase();
+  const isSuperAdminEmail = callerEmail === "admin@re-ally.com" || callerEmail === "shane@yourreally.com" || callerEmail === "geoffrey@re-ally.com";
+  if (adminDoc.data()?.userType !== "admin" && !isSuperAdminEmail) {
     throw new functions.https.HttpsError("permission-denied", "Access denied.");
   }
 
@@ -315,6 +317,21 @@ export const updateWaitlistStatus = securedCallable(UpdateWaitlistStatusSchema, 
   }
 
   const updates: any = { status: data.status, updatedAt: admin.firestore.FieldValue.serverTimestamp() };
+
+  // If accepted or hired, also activate any registered app user account with this email
+  if (data.status === "accepted" || data.status === "hired") {
+    const applicantEmail = (doc.data()?.email || "").toLowerCase().trim();
+    if (applicantEmail) {
+      const userSnap = await admin.firestore()
+        .collection("users")
+        .where("email", "==", applicantEmail)
+        .limit(1)
+        .get();
+      if (!userSnap.empty) {
+        await userSnap.docs[0].ref.update({ isApproved: true });
+      }
+    }
+  }
 
   // Generate invite code if accepted
   if (data.status === "accepted") {
@@ -1285,12 +1302,20 @@ export const freelancerCalendarFeed = functions.https.onRequest(async (req, res)
       return;
     }
 
-    // Query active bookings for this freelancer
+    // Query active bookings for this freelancer (Allies)
     const bookingsSnap = await admin
       .firestore()
       .collection("bookings")
       .where("freelancerId", "==", userId)
       .where("status", "in", ["pending", "confirmed", "in_progress", "accepted"])
+      .get();
+
+    // Query active sign jobs for this user (Sign Wranglers)
+    const signJobsSnap = await admin
+      .firestore()
+      .collection("signJobs")
+      .where("wranglerId", "==", userId)
+      .where("status", "in", ["Claimed", "In Progress", "In_Progress", "pending"])
       .get();
 
     // Format iCalendar RFC 5545
@@ -1322,6 +1347,31 @@ export const freelancerCalendarFeed = functions.https.onRequest(async (req, res)
       icsLines.push(
         "BEGIN:VEVENT",
         `UID:${doc.id}@yourreally.com`,
+        `DTSTAMP:${formatDT(new Date())}`,
+        `DTSTART:${start}`,
+        `DTEND:${end}`,
+        `SUMMARY:ReAlly: ${title}`,
+        `DESCRIPTION:${desc}`,
+        `LOCATION:${location}`,
+        "STATUS:CONFIRMED",
+        "END:VEVENT"
+      );
+    });
+
+    signJobsSnap.forEach((doc) => {
+      const s = doc.data();
+      const schedDate = s.scheduledDateTime?.toDate ? s.scheduledDateTime.toDate() : (s.createdAt?.toDate ? s.createdAt.toDate() : new Date());
+      const start = formatDT(schedDate);
+      const endDate = new Date(schedDate.getTime() + 1 * 60 * 60 * 1000); // 1 hour duration default
+      const end = formatDT(endDate);
+
+      const title = `Sign Install: ${s.serviceAddress || 'Property'}`.replace(/,/g, "\\,").replace(/;/g, "\\;");
+      const location = (s.serviceAddress || "").replace(/,/g, "\\,").replace(/;/g, "\\;");
+      const desc = `ReAlly Sign Job ID: ${doc.id}\\nStatus: ${s.status}`;
+
+      icsLines.push(
+        "BEGIN:VEVENT",
+        `UID:sign_${doc.id}@yourreally.com`,
         `DTSTAMP:${formatDT(new Date())}`,
         `DTSTART:${start}`,
         `DTEND:${end}`,
