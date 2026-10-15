@@ -133,7 +133,7 @@ By checking the box, I confirm that:
       case UserType.adSalesRep:
         return adSalesRepAgreement;
       default:
-        return "";
+        return brokerAgreement;
     }
   }
 }

@@ -39,6 +39,17 @@ class _ComplianceScreenState extends State<ComplianceScreen> {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
+  String get _effectiveAgreementText {
+    if (widget.agreementText.trim().isNotEmpty) {
+      return widget.agreementText;
+    }
+    final text = ComplianceAgreements.getForType(widget.userType);
+    if (text.trim().isNotEmpty) {
+      return text;
+    }
+    return ComplianceAgreements.brokerAgreement;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -67,7 +78,7 @@ class _ComplianceScreenState extends State<ComplianceScreen> {
                 ),
                 child: SingleChildScrollView(
                   child: Text(
-                    widget.agreementText,
+                    _effectiveAgreementText,
                     style: TextStyle(
                       fontSize: 14,
                       height: 1.5,
@@ -341,6 +352,24 @@ class _ComplianceScreenState extends State<ComplianceScreen> {
           openNewScreenWithClearStack(context, const PendingApprovalScreen());
         } else {
           openSignWranglerBottomTabsScreen(context);
+        }
+      } else {
+        // Fallback for unexpected or late-resolved userType
+        final resolvedType = fromString(userDoc.data()?['userType']);
+        if (resolvedType == UserType.ally) {
+          if (!isApproved) {
+            openNewScreenWithClearStack(context, const PendingApprovalScreen());
+          } else {
+            openAllyBottomTabsScreen(context);
+          }
+        } else if (resolvedType == UserType.signWrangler) {
+          if (!isApproved) {
+            openNewScreenWithClearStack(context, const PendingApprovalScreen());
+          } else {
+            openSignWranglerBottomTabsScreen(context);
+          }
+        } else {
+          openBrokerBottomTabsScreen(context);
         }
       }
     } catch (e, stack) {

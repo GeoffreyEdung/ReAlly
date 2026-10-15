@@ -10,6 +10,7 @@ import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/auth_options.dart';
 import 'package:really/components/primary/input_field.dart';
 import 'package:really/components/constants/user_type.dart';
+import 'package:really/components/primary/select_role.dart';
 import 'package:really/services/auth_service.dart';
 import 'package:really/services/notification_service.dart';
 import 'package:really/screens/onboarding/reset_password.dart';
@@ -25,7 +26,6 @@ import 'package:really/screens/sign_wrangler/bottom%20tabs/sign_wrangler_buttom_
 // import 'package:really/screens/ad_rep/bottom%20tabs/ad_rep_bottom_tabs.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/images.dart';
-import 'package:really/components/primary/message_dialog.dart';
 import 'package:really/utils/text_validator.dart';
 import 'package:really/utils/sanitizer.dart';
 import 'package:really/components/layout/desktop_container.dart';
@@ -141,8 +141,14 @@ class _LoginScreenState extends State<LoginScreen> {
                           style: TextStyle(fontSize: 12),
                         ),
                         InkWell(
-                          onTap: () {
-                            openNewScreen(context, SignupScreen());
+                          onTap: () async {
+                            final chosenType = await showDialog<UserType>(
+                              context: context,
+                              builder: (_) => const SelectRoleDialog(),
+                            );
+                            if (chosenType == null || !context.mounted) return;
+                            context.read<AppProvider>().setUserType(chosenType);
+                            openNewScreen(context, const SignupScreen());
                           },
                           child: Text(
                             "Create account",
@@ -207,8 +213,11 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _navigateForUser(NavigatorState nav, UserType userType, Map<String, dynamic> data) {
+    if (userType == UserType.none) {
+      return;
+    }
     final bool profileCompleted = data['profileCompleted'] ?? false;
-    if (userType != UserType.none && !profileCompleted) {
+    if (!profileCompleted) {
       nav.pushAndRemoveUntil(
         MaterialPageRoute(
             builder: (_) => DesktopContainer(child: ProfileSetupScreen(userType: userType))),
@@ -298,35 +307,95 @@ class _LoginScreenState extends State<LoginScreen> {
           .get();
 
       if (!userDoc.exists) {
-        await auth.signOut();
-        await GoogleSignIn().signOut();
         EasyLoading.dismiss();
         if (!context.mounted) return;
-        showMessageDialog(
+
+        final chosenType = await showDialog<UserType>(
           context: context,
-          title: "Account Not Found",
-          message:
-              "We couldn't find an account associated with this Google profile. Please sign up first.",
-          isError: true,
+          builder: (_) => const SelectRoleDialog(),
+        );
+
+        if (chosenType == null) {
+          await auth.signOut();
+          await GoogleSignIn().signOut();
+          return;
+        }
+
+        EasyLoading.show(status: "Setting up account...");
+        final newUserData = Sanitizer.sanitizeMap({
+          "fullName": userCredential.user!.displayName ?? "User",
+          "status": "Active",
+          "email": userCredential.user!.email,
+          "userType": chosenType.name,
+          "complianceAccepted": false,
+          "emailVerified": true,
+          "createdAt": FieldValue.serverTimestamp(),
+          "photoURL": userCredential.user!.photoURL,
+        });
+
+        await firestore
+            .collection("users")
+            .doc(userCredential.user!.uid)
+            .set(newUserData);
+
+        EasyLoading.dismiss();
+        if (!mounted) return;
+
+        appProvider.setUserType(chosenType);
+        appProvider.setUserName(userCredential.user!.displayName ?? "User");
+
+        await NotificationService().initialize();
+
+        nav.pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (_) => DesktopContainer(
+                child: ProfileSetupScreen(userType: chosenType)),
+          ),
+          (route) => false,
         );
         return;
       }
 
       final data = userDoc.data()!;
-      final userType = fromString(data['userType']);
+      UserType userType = fromString(data['userType']);
+
+      if (userType == UserType.none) {
+        EasyLoading.dismiss();
+        if (!context.mounted) return;
+
+        final chosenType = await showDialog<UserType>(
+          context: context,
+          builder: (_) => const SelectRoleDialog(),
+        );
+
+        if (chosenType == null) {
+          await auth.signOut();
+          await GoogleSignIn().signOut();
+          return;
+        }
+
+        userType = chosenType;
+        await firestore.collection("users").doc(userCredential.user!.uid).set({
+          "userType": userType.name,
+        }, SetOptions(merge: true));
+        data['userType'] = userType.name;
+        EasyLoading.show();
+      }
+
       final userName = data["fullName"];
 
       EasyLoading.dismiss();
       if (!mounted) return;
 
       appProvider.setUserType(userType);
-      appProvider.setUserName(userName);
+      appProvider.setUserName(userName ?? "");
       
       // Initialize notifications to save FCM token for the newly logged in user
       await NotificationService().initialize();
 
       _navigateForUser(nav, userType, data);
     } catch (e) {
+      EasyLoading.dismiss();
       EasyLoading.showError("Google login failed");
     }
   }
@@ -350,21 +419,86 @@ class _LoginScreenState extends State<LoginScreen> {
           .get();
 
       if (!userDoc.exists) {
-        await auth.signOut();
         EasyLoading.dismiss();
         if (!context.mounted) return;
-        showMessageDialog(
+
+        final chosenType = await showDialog<UserType>(
           context: context,
-          title: "Account Not Found",
-          message:
-              "We couldn't find an account associated with this Apple ID. Please sign up first.",
-          isError: true,
+          builder: (_) => const SelectRoleDialog(),
+        );
+
+        if (chosenType == null) {
+          await auth.signOut();
+          return;
+        }
+
+        EasyLoading.show(status: "Setting up account...");
+        String displayName = authResult.fullName ?? "";
+        if (displayName.isEmpty) {
+          displayName = userCredential.user?.displayName ?? "";
+        }
+        if (displayName.isEmpty) {
+          displayName = "ReAlly Member";
+        }
+
+        final newUserData = Sanitizer.sanitizeMap({
+          "fullName": displayName,
+          "status": "Active",
+          "email": userCredential.user?.email ?? authResult.email ?? "",
+          "userType": chosenType.name,
+          "complianceAccepted": false,
+          "emailVerified": true,
+          "createdAt": FieldValue.serverTimestamp(),
+        });
+
+        await firestore
+            .collection("users")
+            .doc(userCredential.user!.uid)
+            .set(newUserData);
+
+        EasyLoading.dismiss();
+        if (!mounted) return;
+
+        appProvider.setUserType(chosenType);
+        appProvider.setUserName(displayName);
+
+        await NotificationService().initialize();
+
+        nav.pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (_) => DesktopContainer(
+                child: ProfileSetupScreen(userType: chosenType)),
+          ),
+          (route) => false,
         );
         return;
       }
 
       final data = userDoc.data()!;
-      final userType = fromString(data['userType']);
+      UserType userType = fromString(data['userType']);
+
+      if (userType == UserType.none) {
+        EasyLoading.dismiss();
+        if (!context.mounted) return;
+
+        final chosenType = await showDialog<UserType>(
+          context: context,
+          builder: (_) => const SelectRoleDialog(),
+        );
+
+        if (chosenType == null) {
+          await auth.signOut();
+          return;
+        }
+
+        userType = chosenType;
+        await firestore.collection("users").doc(userCredential.user!.uid).set({
+          "userType": userType.name,
+        }, SetOptions(merge: true));
+        data['userType'] = userType.name;
+        EasyLoading.show();
+      }
+
       final userName = data["fullName"] ?? authResult.fullName ?? "User";
 
       EasyLoading.dismiss();
@@ -444,9 +578,22 @@ class _LoginScreenState extends State<LoginScreen> {
       await NotificationService().initialize();
 
       if (userType == UserType.none) {
-        EasyLoading.showError("Invalid user type.");
-        await auth.signOut();
-        return;
+        EasyLoading.dismiss();
+        if (!context.mounted) return;
+        final chosenType = await showDialog<UserType>(
+          context: context,
+          builder: (_) => const SelectRoleDialog(),
+        );
+        if (chosenType == null) {
+          await auth.signOut();
+          return;
+        }
+        userType = chosenType;
+        await firestore.collection("users").doc(auth.currentUser!.uid).set({
+          "userType": userType.name,
+        }, SetOptions(merge: true));
+        userInfo['userType'] = userType.name;
+        appProvider.setUserType(userType);
       }
 
       _navigateForUser(nav, userType, userInfo);

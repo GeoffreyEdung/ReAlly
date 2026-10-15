@@ -105,7 +105,35 @@ export default function WaitlistPage() {
       setActiveAllies(a);
       setActiveWranglers(w);
 
-      const combined = [...waitlistData, ...leadsData].map(entry => {
+      // 3. Deduplicate and merge waitlist and leads by normalized email
+      const entryMap = new Map<string, WaitlistEntry>();
+
+      for (const entry of waitlistData) {
+        const key = entry.email ? entry.email.toLowerCase().trim() : entry.id;
+        entryMap.set(key, entry);
+      }
+
+      for (const lead of leadsData) {
+        const key = lead.email ? lead.email.toLowerCase().trim() : lead.id;
+        if (entryMap.has(key)) {
+          const existing = entryMap.get(key)!;
+          entryMap.set(key, {
+            ...lead,
+            ...existing,
+            phone: existing.phone || lead.phone,
+            address: existing.address || lead.address,
+            fullName: (existing.fullName && existing.fullName !== 'New Applicant') ? existing.fullName : (lead.fullName || existing.fullName),
+            driversLicenseURL: existing.driversLicenseURL || lead.driversLicenseURL,
+            insuranceDocURL: existing.insuranceDocURL || lead.insuranceDocURL,
+            portfolioUrl: existing.portfolioUrl || lead.portfolioUrl,
+            status: (existing.status && existing.status !== 'pending') ? existing.status : (lead.status || existing.status || 'pending'),
+          });
+        } else {
+          entryMap.set(key, lead);
+        }
+      }
+
+      const combined = Array.from(entryMap.values()).map(entry => {
         const emailKey = entry.email?.toLowerCase().trim() || '';
         const appUser = userMap[emailKey];
         if (appUser) {
@@ -166,13 +194,28 @@ export default function WaitlistPage() {
     return result;
   }, [entries, search, statusFilter]);
 
+  const openMailto = (url: string) => {
+    try {
+      const a = document.createElement('a');
+      a.href = url;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        if (document.body.contains(a)) document.body.removeChild(a);
+      }, 500);
+    } catch (_) {
+      window.location.href = url;
+    }
+  };
+
   const triggerInReviewEmail = (email: string, name: string, role: string) => {
     const roleLabel = role === 'ally' ? 'Ally' : 'Sign Wrangler';
     const subject = encodeURIComponent(`Action Required: Complete Your ReAlly ${roleLabel} Application`);
     const body = encodeURIComponent(
       `Hi ${name || 'there'},\n\nThank you for your interest in joining ReAlly as a ${roleLabel}! We are actively reviewing applications for your market.\n\nWe have one more step before we can finalize your onboarding. Please download the ReAlly app and complete your profile setup:\n\n• TestFlight (iOS): https://testflight.apple.com/join/2DtUnunyE\n• Google Play (Android): https://play.google.com/store/apps/details?id=com.re_ally.app\n\nInside the app, you will be prompted to:\n1. Upload a clear profile photo\n2. Provide your Driver's License details\n3. Upload your vehicle insurance verification\n\nOnce submitted, we will review your details directly in the admin portal and activate your account.\n\nIf you have any questions, reply to this email or reach us at support@yourreally.com.\n\nBest regards,\nThe ReAlly Team`
     );
-    window.open(`mailto:${email}?subject=${subject}&body=${body}`, '_blank');
+    openMailto(`mailto:${email}?subject=${subject}&body=${body}`);
   };
 
   const triggerAcceptedEmail = (email: string, name: string, role: string, hasAppAccount?: boolean) => {
@@ -185,7 +228,7 @@ export default function WaitlistPage() {
       bodyText = `Hi ${name || 'there'},\n\nGreat news, your application to join ReAlly as a ${roleLabel} has been officially approved!\n\nYou can now log in to the app and set up your account using the links below:\n\n• TestFlight (iOS): https://testflight.apple.com/join/2DtUnunyE\n• Google Play (Android): https://play.google.com/store/apps/details?id=com.re_ally.app\n\nOnce you are inside the app, complete your profile setup and you will have immediate access to the platform.\n\nIf you have any questions, feel free to reach out to our support team at support@yourreally.com.\n\nWelcome to the team!\nThe ReAlly Team`;
     }
     const body = encodeURIComponent(bodyText);
-    window.open(`mailto:${email}?subject=${subject}&body=${body}`, '_blank');
+    openMailto(`mailto:${email}?subject=${subject}&body=${body}`);
   };
 
   const updateStatus = async (id: string, role: string, newStatus: string, applicantEmail?: string, applicantName?: string, hasAppAccount?: boolean) => {
@@ -206,6 +249,13 @@ export default function WaitlistPage() {
       }
     }
 
+    // Launch mailto synchronously within user click event so browser pop-up blockers never block it!
+    if (newStatus === 'in_review' && applicantEmail) {
+      triggerInReviewEmail(applicantEmail, applicantName || '', role);
+    } else if (newStatus === 'accepted' && applicantEmail) {
+      triggerAcceptedEmail(applicantEmail, applicantName || '', role, hasAppAccount);
+    }
+
     setActionLoading(id);
     try {
       const updateFn = httpsCallable(functions, 'updateWaitlistStatus');
@@ -213,17 +263,9 @@ export default function WaitlistPage() {
       
       // Update local state
       setEntries(prev => prev.map(e => e.id === id ? { ...e, status: newStatus, isApproved: newStatus === 'accepted' || newStatus === 'hired' } : e));
-      if (newStatus === 'in_review') {
-        if (applicantEmail) {
-          triggerInReviewEmail(applicantEmail, applicantName || '', role);
-        }
-      } else if (newStatus === 'accepted') {
+      if (newStatus === 'accepted') {
         if (role === 'ally') setActiveAllies(a => a + 1);
         if (role === 'signWrangler') setActiveWranglers(w => w + 1);
-        // Automatically open a pre-drafted welcome email to the applicant
-        if (applicantEmail) {
-          triggerAcceptedEmail(applicantEmail, applicantName || '', role, hasAppAccount);
-        }
       }
     } catch (e: any) {
       alert(`Error updating status: ${e.message}`);
@@ -433,6 +475,52 @@ export default function WaitlistPage() {
                           <option value="declined">Rejected</option>
                         </select>
                         {actionLoading === e.id && <div style={{ fontSize: 11, color: 'var(--orange)', marginTop: 4 }}>Saving...</div>}
+                        {e.status === 'in_review' && e.email && (
+                          <div style={{ marginTop: 6 }}>
+                            <button
+                              type="button"
+                              onClick={() => triggerInReviewEmail(e.email!, e.fullName || '', e.userType || '')}
+                              style={{
+                                background: 'rgba(255,107,0,0.12)',
+                                border: '1px solid rgba(255,107,0,0.3)',
+                                color: 'var(--orange)',
+                                fontSize: 11,
+                                padding: '3px 8px',
+                                borderRadius: 4,
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4,
+                                fontWeight: 500
+                              }}
+                            >
+                              ✉️ Launch Email
+                            </button>
+                          </div>
+                        )}
+                        {e.status === 'accepted' && e.email && (
+                          <div style={{ marginTop: 6 }}>
+                            <button
+                              type="button"
+                              onClick={() => triggerAcceptedEmail(e.email!, e.fullName || '', e.userType || '', !!e.appUserId)}
+                              style={{
+                                background: 'rgba(59,130,246,0.12)',
+                                border: '1px solid rgba(59,130,246,0.3)',
+                                color: 'var(--blue)',
+                                fontSize: 11,
+                                padding: '3px 8px',
+                                borderRadius: 4,
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4,
+                                fontWeight: 500
+                              }}
+                            >
+                              ✉️ Launch Email
+                            </button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   );

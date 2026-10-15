@@ -353,6 +353,24 @@ export const updateWaitlistStatus = securedCallable(UpdateWaitlistStatusSchema, 
   }
 
   await docRef.update(updates);
+
+  // Sync status to any matching entry in the sibling collection (leads or waitlist)
+  const applicantEmail = (doc.data()?.email || "").toLowerCase().trim();
+  if (applicantEmail) {
+    const siblingCollection = isLead ? "waitlist" : "leads";
+    const siblingSnap = await admin.firestore()
+      .collection(siblingCollection)
+      .where("email", "==", applicantEmail)
+      .limit(1)
+      .get();
+    if (!siblingSnap.empty) {
+      await siblingSnap.docs[0].ref.update({
+        status: data.status,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+    }
+  }
+
   return { success: true };
 });
 
@@ -437,16 +455,41 @@ export const onUserCreated = functions.firestore
         return;
       }
 
-      // 3. Auto-funnel: This user signed up directly in the app (not via the landing site).
-      //    Create a waitlist entry for them so they appear in the CRM Application Queue
-      //    for the admin to review, even if they didn't apply through the website.
-      const existingEntrySnap = await admin.firestore()
+      // 3. Auto-funnel: Check if an entry already exists in waitlist OR leads
+      const existingWaitlistSnap = await admin.firestore()
         .collection("waitlist")
         .where("email", "==", emailLower)
         .limit(1)
         .get();
 
-      if (existingEntrySnap.empty) {
+      const existingLeadSnap = await admin.firestore()
+        .collection("leads")
+        .where("email", "==", emailLower)
+        .limit(1)
+        .get();
+
+      if (!existingLeadSnap.empty) {
+        // Link to existing lead from landing site instead of creating duplicate!
+        const leadDoc = existingLeadSnap.docs[0];
+        await leadDoc.ref.update({
+          firebaseUID: snapshot.id,
+          appRegistered: true,
+          fullName: data.fullName || data.firstName || leadDoc.data()?.name || "Applicant",
+          phone: data.phone || leadDoc.data()?.phone || null,
+          userType: role,
+        });
+      } else if (!existingWaitlistSnap.empty) {
+        // Link to existing waitlist doc
+        const waitlistDoc = existingWaitlistSnap.docs[0];
+        await waitlistDoc.ref.update({
+          firebaseUID: snapshot.id,
+          appRegistered: true,
+          fullName: data.fullName || data.firstName || waitlistDoc.data()?.fullName || "Applicant",
+          phone: data.phone || waitlistDoc.data()?.phone || null,
+          userType: role,
+        });
+      } else {
+        // Only create a new waitlist entry if neither exists!
         await admin.firestore().collection("waitlist").add({
           fullName: data.fullName || data.firstName || "New Applicant",
           email: emailLower,

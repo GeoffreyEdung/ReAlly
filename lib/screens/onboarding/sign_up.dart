@@ -11,6 +11,7 @@ import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/auth_options.dart';
 import 'package:really/components/primary/input_field.dart';
 import 'package:really/components/constants/user_type.dart';
+import 'package:really/components/primary/select_role.dart';
 import 'package:really/screens/onboarding/email_verification_screen.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/components/primary/message_dialog.dart';
@@ -233,10 +234,15 @@ class _SignupScreenState extends State<SignupScreen> {
 
   void _signUpWithGoogle(BuildContext context) async {
     FocusScope.of(context).unfocus();
-    final selectedUserType = context.read<AppProvider>().userType;
+    UserType selectedUserType = context.read<AppProvider>().userType;
     if (selectedUserType == UserType.none) {
-      EasyLoading.showError("Please select a role before signing up");
-      return;
+      final chosen = await showDialog<UserType>(
+        context: context,
+        builder: (_) => const SelectRoleDialog(),
+      );
+      if (chosen == null || !context.mounted) return;
+      context.read<AppProvider>().setUserType(chosen);
+      selectedUserType = chosen;
     }
 
     try {
@@ -315,9 +321,27 @@ class _SignupScreenState extends State<SignupScreen> {
     }
   }
 
-  void _navigateExistingUser(NavigatorState nav, UserType userType, Map<String, dynamic> data) {
+  void _navigateExistingUser(NavigatorState nav, UserType userType, Map<String, dynamic> data) async {
+    if (userType == UserType.none) {
+      final chosen = await showDialog<UserType>(
+        context: nav.context,
+        builder: (_) => const SelectRoleDialog(),
+      );
+      if (chosen == null) return;
+      userType = chosen;
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid != null) {
+        await FirebaseFirestore.instance.collection("users").doc(uid).set({
+          "userType": userType.name,
+        }, SetOptions(merge: true));
+      }
+      if (mounted) {
+        context.read<AppProvider>().setUserType(userType);
+      }
+    }
+
     final bool profileCompleted = data['profileCompleted'] ?? false;
-    if (userType != UserType.none && !profileCompleted) {
+    if (!profileCompleted) {
       nav.pushAndRemoveUntil(
         MaterialPageRoute(
             builder: (_) => DesktopContainer(child: ProfileSetupScreen(userType: userType))),
@@ -383,10 +407,15 @@ class _SignupScreenState extends State<SignupScreen> {
     FocusScope.of(context).unfocus();
     final appProvider = context.read<AppProvider>();
     final nav = Navigator.of(context);
-    final selectedUserType = appProvider.userType;
+    UserType selectedUserType = appProvider.userType;
     if (selectedUserType == UserType.none) {
-      EasyLoading.showError("Please select a role before signing up");
-      return;
+      final chosen = await showDialog<UserType>(
+        context: context,
+        builder: (_) => const SelectRoleDialog(),
+      );
+      if (chosen == null || !context.mounted) return;
+      appProvider.setUserType(chosen);
+      selectedUserType = chosen;
     }
 
     try {
@@ -465,10 +494,15 @@ class _SignupScreenState extends State<SignupScreen> {
 
   void signUp(BuildContext context) async {
     FocusScope.of(context).unfocus();
-    final selectedUserType = context.read<AppProvider>().userType;
+    UserType selectedUserType = context.read<AppProvider>().userType;
     if (selectedUserType == UserType.none) {
-      EasyLoading.showError("Please select a role before signing up");
-      return;
+      final chosen = await showDialog<UserType>(
+        context: context,
+        builder: (_) => const SelectRoleDialog(),
+      );
+      if (chosen == null || !context.mounted) return;
+      context.read<AppProvider>().setUserType(chosen);
+      selectedUserType = chosen;
     }
 
     if (isInValid(fullNameController) ||
