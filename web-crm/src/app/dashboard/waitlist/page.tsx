@@ -57,16 +57,18 @@ export default function WaitlistPage() {
         getDocs(query(collection(db, 'waitlist'), orderBy('requestedAt', 'desc'))),
         getDocs(query(collection(db, 'leads'), orderBy('createdAt', 'desc')))
       ]);
-      const waitlistData = waitlistSnap.docs.map(d => {
-        const data = d.data();
-        return {
-          id: d.id,
-          ...data,
-          driversLicenseURL: data.driversLicenseURL || (data.driversLicense && String(data.driversLicense).startsWith('http') ? data.driversLicense : undefined),
-          insuranceDocURL: data.insuranceDocURL || data.insuranceURL,
-          portfolioUrl: data.portfolioUrl || data.portfolio,
-        } as WaitlistEntry;
-      });
+      const waitlistData = waitlistSnap.docs
+        .map(d => {
+          const data = d.data();
+          return {
+            id: d.id,
+            ...data,
+            driversLicenseURL: data.driversLicenseURL || (data.driversLicense && String(data.driversLicense).startsWith('http') ? data.driversLicense : undefined),
+            insuranceDocURL: data.insuranceDocURL || data.insuranceURL,
+            portfolioUrl: data.portfolioUrl || data.portfolio,
+          } as WaitlistEntry;
+        })
+        .filter(d => (d as any).source !== 'app_signup');
       
       const leadsData = leadsSnap.docs
         .map(d => {
@@ -137,10 +139,17 @@ export default function WaitlistPage() {
         const emailKey = entry.email?.toLowerCase().trim() || '';
         const appUser = userMap[emailKey];
         if (appUser) {
+          const realName = (appUser.fullName && appUser.fullName !== 'ReAlly Member' && appUser.fullName !== 'User')
+            ? appUser.fullName
+            : (entry.fullName && entry.fullName !== 'ReAlly Member' && entry.fullName !== 'User')
+              ? entry.fullName
+              : (appUser.fullName || entry.fullName || 'Applicant');
+
           return {
             ...entry,
+            fullName: realName,
             appUserId: appUser.id,
-            photoURL: appUser.photoURL,
+            photoURL: appUser.photoURL || entry.photoURL,
             driversLicenseURL: entry.driversLicenseURL || appUser.driversLicenseURL || (appUser.driversLicense && String(appUser.driversLicense).startsWith('http') ? appUser.driversLicense : undefined),
             insuranceDocURL: entry.insuranceDocURL || appUser.insuranceDocURL || appUser.insuranceURL,
             isApproved: appUser.isApproved,
@@ -218,15 +227,10 @@ export default function WaitlistPage() {
     openMailto(`mailto:${email}?subject=${subject}&body=${body}`);
   };
 
-  const triggerAcceptedEmail = (email: string, name: string, role: string, hasAppAccount?: boolean) => {
+  const triggerAcceptedEmail = (email: string, name: string, role: string) => {
     const roleLabel = role === 'ally' ? 'Ally' : 'Sign Wrangler';
     const subject = encodeURIComponent(`You're In! Welcome to ReAlly as a ${roleLabel}`);
-    let bodyText = '';
-    if (hasAppAccount) {
-      bodyText = `Hi ${name || 'there'},\n\nGreat news! Your application and compliance verification to join ReAlly as a ${roleLabel} have been officially approved!\n\nYour account is now fully active. You can open the ReAlly app right now to start claiming jobs and accepting bookings.\n\nIf you have any questions or need anything as you get started, feel free to reach out to our support team at support@yourreally.com.\n\nWelcome to the team!\nThe ReAlly Team`;
-    } else {
-      bodyText = `Hi ${name || 'there'},\n\nGreat news, your application to join ReAlly as a ${roleLabel} has been officially approved!\n\nYou can now log in to the app and set up your account using the links below:\n\n• TestFlight (iOS): https://testflight.apple.com/join/2DtUnunyE\n• Google Play (Android): https://play.google.com/store/apps/details?id=com.re_ally.app\n\nOnce you are inside the app, complete your profile setup and you will have immediate access to the platform.\n\nIf you have any questions, feel free to reach out to our support team at support@yourreally.com.\n\nWelcome to the team!\nThe ReAlly Team`;
-    }
+    const bodyText = `Hi ${name || 'there'},\n\nGreat news! Your application to join ReAlly as a ${roleLabel} has been officially approved!\n\nYour account is now active. You can open the ReAlly app right now to view open jobs and start accepting assignments.\n\nIf you have any questions or need anything as you get started, feel free to reach out to our support team at support@yourreally.com.\n\nWelcome to the team!\nThe ReAlly Team`;
     const body = encodeURIComponent(bodyText);
     openMailto(`mailto:${email}?subject=${subject}&body=${body}`);
   };
@@ -253,7 +257,7 @@ export default function WaitlistPage() {
     if (newStatus === 'in_review' && applicantEmail) {
       triggerInReviewEmail(applicantEmail, applicantName || '', role);
     } else if (newStatus === 'accepted' && applicantEmail) {
-      triggerAcceptedEmail(applicantEmail, applicantName || '', role, hasAppAccount);
+      triggerAcceptedEmail(applicantEmail, applicantName || '', role);
     }
 
     setActionLoading(id);
@@ -502,7 +506,7 @@ export default function WaitlistPage() {
                           <div style={{ marginTop: 6 }}>
                             <button
                               type="button"
-                              onClick={() => triggerAcceptedEmail(e.email!, e.fullName || '', e.userType || '', !!e.appUserId)}
+                              onClick={() => triggerAcceptedEmail(e.email!, e.fullName || '', e.userType || '')}
                               style={{
                                 background: 'rgba(59,130,246,0.12)',
                                 border: '1px solid rgba(59,130,246,0.3)',

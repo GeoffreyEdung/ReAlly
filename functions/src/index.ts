@@ -488,19 +488,10 @@ export const onUserCreated = functions.firestore
           phone: data.phone || waitlistDoc.data()?.phone || null,
           userType: role,
         });
-      } else {
-        // Only create a new waitlist entry if neither exists!
-        await admin.firestore().collection("waitlist").add({
-          fullName: data.fullName || data.firstName || "New Applicant",
-          email: emailLower,
-          phone: data.phone || null,
-          userType: role,
-          status: "pending",
-          source: "app_signup",
-          firebaseUID: snapshot.id,
-          requestedAt: admin.firestore.FieldValue.serverTimestamp(),
-        });
       }
+      // Note: Direct mobile app signups that did not apply through the website
+      // or join a capacity waitlist belong exclusively in the users collection
+      // and are managed via User Management. No synthetic waitlist entry is created.
     }
   });
 
