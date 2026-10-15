@@ -97,5 +97,69 @@ class ChatService {
       }
     }
   }
+
+  /// Reports objectionable content or an abusive user to ReAlly moderation (Apple Guideline 1.2).
+  Future<void> reportContent({
+    required String reporterId,
+    required String reporterName,
+    required String reportedUserId,
+    required String reportedUserName,
+    required String jobId,
+    required String reason,
+    String? details,
+    String collection = 'bookings',
+  }) async {
+    final Map<String, dynamic> reportData = Sanitizer.sanitizeMap({
+      'reporterId': reporterId,
+      'reporterName': reporterName,
+      'reportedUserId': reportedUserId,
+      'reportedUserName': reportedUserName,
+      'jobId': jobId,
+      'collection': collection,
+      'reason': reason,
+      'details': details ?? '',
+      'status': 'pending',
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+
+    await _firestore.collection('reports').add(reportData);
+  }
+
+  /// Blocks another user (Apple Guideline 1.2).
+  Future<void> blockUser({
+    required String currentUserId,
+    required String blockedUserId,
+  }) async {
+    if (currentUserId.isEmpty || blockedUserId.isEmpty) return;
+    await _firestore.collection('users').doc(currentUserId).update({
+      'blockedUsers': FieldValue.arrayUnion([blockedUserId]),
+    });
+  }
+
+  /// Unblocks a previously blocked user.
+  Future<void> unblockUser({
+    required String currentUserId,
+    required String blockedUserId,
+  }) async {
+    if (currentUserId.isEmpty || blockedUserId.isEmpty) return;
+    await _firestore.collection('users').doc(currentUserId).update({
+      'blockedUsers': FieldValue.arrayRemove([blockedUserId]),
+    });
+  }
+
+  /// Stream of user IDs blocked by [currentUserId].
+  Stream<List<String>> getBlockedUsers(String currentUserId) {
+    if (currentUserId.isEmpty) return Stream.value([]);
+    return _firestore
+        .collection('users')
+        .doc(currentUserId)
+        .snapshots()
+        .map((snapshot) {
+      if (!snapshot.exists) return [];
+      final data = snapshot.data();
+      final list = data?['blockedUsers'] as List<dynamic>? ?? [];
+      return list.map((e) => e.toString()).toList();
+    });
+  }
 }
 

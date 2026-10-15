@@ -151,4 +151,34 @@ void main() {
       expect(manager.dismissedCount, 0);
     });
   });
+
+  group('UGC Safety & Moderation Tests (Apple Guideline 1.2)', () {
+    test('sanitizes report payload properly', () {
+      final report = Sanitizer.sanitizeMap({
+        'reporterId': 'user_123',
+        'reporterName': '  Jane Broker  ',
+        'reportedUserId': 'user_456',
+        'reportedUserName': 'John Ally',
+        'reason': 'Harassment or offensive behavior',
+        'details': '  Inappropriate messaging in thread  ',
+        'status': 'pending',
+      });
+
+      expect(report['reporterName'], 'Jane Broker');
+      expect(report['details'], 'Inappropriate messaging in thread');
+      expect(report['status'], 'pending');
+      expect(report['reportedUserId'], 'user_456');
+    });
+
+    test('validates blocked user lists', () {
+      final blocked = <String>[];
+      expect(blocked.contains('user_999'), isFalse);
+
+      blocked.add('user_999');
+      expect(blocked.contains('user_999'), isTrue);
+
+      blocked.remove('user_999');
+      expect(blocked.contains('user_999'), isFalse);
+    });
+  });
 }

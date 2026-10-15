@@ -283,6 +283,7 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                             ChatScreen(
                               jobId: inquiryId,
                               otherPartyName: fullName,
+                              receiverId: allyId,
                             ));
                       } catch (e) {
                         EasyLoading.dismiss();

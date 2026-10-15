@@ -32,7 +32,8 @@ service cloud.firestore {
              // FCM push token and notification preference flags written by the Flutter app
              (!('fcmToken' in data) || data.fcmToken is string && data.fcmToken.size() <= 500) &&
              (!('notificationsEnabled' in data) || data.notificationsEnabled is bool) &&
-             (!('jobNotificationsEnabled' in data) || data.jobNotificationsEnabled is bool);
+             (!('jobNotificationsEnabled' in data) || data.jobNotificationsEnabled is bool) &&
+             (!('blockedUsers' in data) || data.blockedUsers is list);
     }
 
     // Helper: Validate booking schema to prevent NoSQL injection or arbitrary fields
@@ -175,6 +176,12 @@ service cloud.firestore {
     // Leads are created securely via the submitLead Firebase Function (which validates and rate limits).
     // Only the admin can read, update, or delete leads.
     match /leads/{leadId} {
+      allow read, update, delete: if isAdmin();
+    }
+
+    // --- REPORTS (User-Generated Content & Abuse Reports - Apple Guideline 1.2) ---
+    match /reports/{reportId} {
+      allow create: if request.auth != null && request.resource.data.reporterId == request.auth.uid;
       allow read, update, delete: if isAdmin();
     }
 
