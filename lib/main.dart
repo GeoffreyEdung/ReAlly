@@ -327,7 +327,7 @@ class _HomeRouterState extends State<_HomeRouter> {
       agreementText = ComplianceAgreements.signWranglerAgreement;
       requiresDocuments = true;
     } else {
-      agreementText = '';
+      agreementText = ComplianceAgreements.brokerAgreement;
     }
 
     return DesktopContainer(
