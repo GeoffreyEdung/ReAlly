@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
-const ALLOWED_ADMINS = ['shane@yourreally.com', 'admin@re-ally.com'];
+const ALLOWED_ADMINS = ['shane@yourreally.com', 'admin@re-ally.com', 'geoffrey@re-ally.com'];
 
 // Simple in-memory rate limiter for serverless instances
 const rateLimitMap = new Map<string, { count: number; timestamp: number }>();

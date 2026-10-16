@@ -224,7 +224,7 @@ export default function WaitlistPage() {
     const body = encodeURIComponent(
       `Hi ${name || 'there'},\n\nThank you for your interest in joining ReAlly as a ${roleLabel}! We are actively reviewing applications for your market.\n\nWe have one more step before we can finalize your onboarding. Please download the ReAlly app and complete your profile setup:\n\n• TestFlight (iOS): https://testflight.apple.com/join/2DtUnunyE\n• Google Play (Android): https://play.google.com/store/apps/details?id=com.re_ally.app\n\nInside the app, you will be prompted to:\n1. Upload a clear profile photo\n2. Provide your Driver's License details\n3. Upload your vehicle insurance verification\n\nOnce submitted, we will review your details directly in the admin portal and activate your account.\n\nIf you have any questions, reply to this email or reach us at support@yourreally.com.\n\nBest regards,\nThe ReAlly Team`
     );
-    openMailto(`mailto:${email}?subject=${subject}&body=${body}`);
+    openMailto(`mailto:${email}?cc=shane@yourreally.com&subject=${subject}&body=${body}`);
   };
 
   const triggerAcceptedEmail = (email: string, name: string, role: string) => {
@@ -232,7 +232,7 @@ export default function WaitlistPage() {
     const subject = encodeURIComponent(`You're In! Welcome to ReAlly as a ${roleLabel}`);
     const bodyText = `Hi ${name || 'there'},\n\nGreat news! Your application to join ReAlly as a ${roleLabel} has been officially approved!\n\nYour account is now active. You can open the ReAlly app right now to view open jobs and start accepting assignments.\n\nIf you have any questions or need anything as you get started, feel free to reach out to our support team at support@yourreally.com.\n\nWelcome to the team!\nThe ReAlly Team`;
     const body = encodeURIComponent(bodyText);
-    openMailto(`mailto:${email}?subject=${subject}&body=${body}`);
+    openMailto(`mailto:${email}?cc=shane@yourreally.com&subject=${subject}&body=${body}`);
   };
 
   const updateStatus = async (id: string, role: string, newStatus: string, applicantEmail?: string, applicantName?: string, hasAppAccount?: boolean) => {

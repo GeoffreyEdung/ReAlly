@@ -1322,12 +1322,14 @@ export const cancelSignJob = securedCallable(CancelSignJobSchema, async (data, c
 // Enables freelancers to sync their ReAlly appointments directly into Google Calendar,
 // Apple Calendar, or Outlook to prevent double booking.
 export const freelancerCalendarFeed = functions.https.onRequest(async (req, res) => {
-  const userId = req.query.userId as string;
+  const rawUserId = req.query.userId;
 
-  if (!userId) {
-    res.status(400).send("Missing required userId parameter");
+  if (!rawUserId || typeof rawUserId !== "string" || !/^[a-zA-Z0-9_-]{20,128}$/.test(rawUserId.trim())) {
+    res.status(400).send("Invalid or missing userId parameter");
     return;
   }
+
+  const userId = rawUserId.trim();
 
   try {
     const userDoc = await admin.firestore().collection("users").doc(userId).get();
@@ -1366,6 +1368,8 @@ export const freelancerCalendarFeed = functions.https.onRequest(async (req, res)
     const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
     const formatDT = (d: Date) =>
       `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
+    const sanitizeText = (str: string) =>
+      (str || "").replace(/\r?\n|\r/g, " ").replace(/,/g, "\\,").replace(/;/g, "\\;");
 
     bookingsSnap.forEach((doc) => {
       const b = doc.data();
@@ -1374,9 +1378,9 @@ export const freelancerCalendarFeed = functions.https.onRequest(async (req, res)
       const endDate = new Date(serviceDate.getTime() + 2 * 60 * 60 * 1000); // 2 hour duration default
       const end = formatDT(endDate);
 
-      const title = (b.serviceTitle || "Real Estate Gig").replace(/,/g, "\\,").replace(/;/g, "\\;");
-      const location = (b.propertyAddress || b.serviceAddress || "").replace(/,/g, "\\,").replace(/;/g, "\\;");
-      const desc = `ReAlly Booking ID: ${doc.id}\\nService: ${title}\\nStatus: ${b.status}`;
+      const title = sanitizeText(b.serviceTitle || "Real Estate Gig");
+      const location = sanitizeText(b.propertyAddress || b.serviceAddress || "");
+      const desc = sanitizeText(`ReAlly Booking ID: ${doc.id} - Service: ${b.serviceTitle || "Gig"} - Status: ${b.status}`);
 
       icsLines.push(
         "BEGIN:VEVENT",
@@ -1399,9 +1403,9 @@ export const freelancerCalendarFeed = functions.https.onRequest(async (req, res)
       const endDate = new Date(schedDate.getTime() + 1 * 60 * 60 * 1000); // 1 hour duration default
       const end = formatDT(endDate);
 
-      const title = `Sign Install: ${s.serviceAddress || 'Property'}`.replace(/,/g, "\\,").replace(/;/g, "\\;");
-      const location = (s.serviceAddress || "").replace(/,/g, "\\,").replace(/;/g, "\\;");
-      const desc = `ReAlly Sign Job ID: ${doc.id}\\nStatus: ${s.status}`;
+      const title = sanitizeText(`Sign Install: ${s.serviceAddress || 'Property'}`);
+      const location = sanitizeText(s.serviceAddress || "");
+      const desc = sanitizeText(`ReAlly Sign Job ID: ${doc.id} - Status: ${s.status}`);
 
       icsLines.push(
         "BEGIN:VEVENT",
@@ -1421,6 +1425,7 @@ export const freelancerCalendarFeed = functions.https.onRequest(async (req, res)
 
     res.setHeader("Content-Type", "text/calendar; charset=utf-8");
     res.setHeader("Content-Disposition", `attachment; filename="really-schedule-${userId}.ics"`);
+    res.setHeader("Cache-Control", "private, max-age=300");
     res.status(200).send(icsLines.join("\r\n"));
   } catch (err: any) {
     console.error("Error generating freelancer calendar feed:", err);

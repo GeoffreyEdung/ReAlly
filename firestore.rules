@@ -233,7 +233,7 @@ service cloud.firestore {
         isAdmin() || 
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'adSalesRep'
       );
-      allow update: if true;
+      allow update: if request.auth != null && isAdmin();
       allow delete: if isAdmin();
     }
 

@@ -7,28 +7,36 @@ service firebase.storage {
         firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.userType == 'admin';
     }
 
+    // Helper: Validate file size and content type (allowing file deletions)
+    function isValidFile(maxSizeMb, typeRegex) {
+      return request.resource == null || (
+        request.resource.size < maxSizeMb * 1024 * 1024 &&
+        request.resource.contentType.matches(typeRegex)
+      );
+    }
+
     // Allow users to manage their own folders
     match /users/{userId}/{allPaths=**} {
       allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow write: if request.auth != null && request.auth.uid == userId && isValidFile(25, '(image/.*|application/pdf)');
     }
     
     // Inventory items
     match /inventory/{userId}/{allPaths=**} {
       allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow write: if request.auth != null && request.auth.uid == userId && isValidFile(20, 'image/.*');
     }
 
     // Portfolio items
     match /portfolio/{userId}/{allPaths=**} {
       allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow write: if request.auth != null && request.auth.uid == userId && isValidFile(30, '(image/.*|video/.*)');
     }
 
     // Job Uploads (Proofs) — path includes the uploader's own UID for a simple auth check
     match /job_uploads/{userId}/{allPaths=**} {
       allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow write: if request.auth != null && request.auth.uid == userId && isValidFile(30, '(image/.*|video/.*)');
     }
 
     // Chat image uploads
@@ -44,13 +52,13 @@ service firebase.storage {
           firestore.get(/databases/(default)/documents/signJobs/$(jobId)).data.brokerId == request.auth.uid
         )) ||
         isAdmin()
-      );
+      ) && isValidFile(20, '(image/.*|application/pdf)');
     }
 
     // Compliance documents (Private)
     match /compliance/{userId}/{allPaths=**} {
       allow read: if request.auth != null && (request.auth.uid == userId || isAdmin());
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow write: if request.auth != null && request.auth.uid == userId && isValidFile(20, '(image/.*|application/pdf)');
     }
 
     // Public/Shared assets
@@ -59,10 +67,10 @@ service firebase.storage {
       allow write: if request.auth != null && isAdmin();
     }
 
-    // Ad creatives (logos and banners for sponsor self-service portal)
+    // Ad creatives (restricted to admin - ad sales dormant until 100 users)
     match /ads/{allPaths=**} {
       allow read: if true;
-      allow write: if true;
+      allow write: if request.auth != null && isAdmin() && isValidFile(25, 'image/.*');
     }
   }
 }
