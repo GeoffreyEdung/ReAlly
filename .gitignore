@@ -45,6 +45,9 @@ build_log*.txt
 *.log
 # Secrets
 dart-defines.env
+key.properties
+*.jks
+*.keystore
 
 # web-crm (Next.js)
 web-crm/.next/
