@@ -9,6 +9,9 @@ export const metadata: Metadata = {
     icon: '/really-icon.png',
     apple: '/really-icon.png',
   },
+  verification: {
+    google: 'sAFVVxAbbBYQr_Ub5Sfq3Xf_smgMjPf2TitCNNt1s_A',
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
