@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, where, orderBy, limit, Timestamp } from 'firebase/firestore';
 import { format } from 'date-fns';
+import { ClipboardList } from 'lucide-react';
 
 interface Stats {
   totalUsers: number;
@@ -148,7 +149,7 @@ export default function DashboardPage() {
           </div>
           {recentBookings.length === 0 ? (
             <div className="empty-state">
-              <div className="empty-icon">📋</div>
+              <div className="empty-icon" style={{ display: 'flex', justifyContent: 'center', color: 'var(--text-muted)' }}><ClipboardList size={38} /></div>
               <p>No bookings yet</p>
             </div>
           ) : (

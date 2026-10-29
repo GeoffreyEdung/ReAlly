@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo } from 'react';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, orderBy, Timestamp, doc, updateDoc } from 'firebase/firestore';
 import { format } from 'date-fns';
+import { Search, CalendarDays } from 'lucide-react';
 
 interface Booking {
   id: string;
@@ -97,7 +98,7 @@ export default function BookingsPage() {
       <div className="page-body">
         <div className="filter-bar">
           <div className="search-box">
-            <span style={{ color: 'var(--text-muted)' }}>🔍</span>
+            <span style={{ color: 'var(--text-muted)', display: 'flex', alignItems: 'center' }}><Search size={14} /></span>
             <input
               placeholder="Search by broker, ally, or booking ID…"
               value={search}
@@ -118,7 +119,7 @@ export default function BookingsPage() {
           {loading ? (
             <div className="empty-state"><div className="spinner" style={{ width: 28, height: 28, margin: '0 auto' }} /></div>
           ) : filtered.length === 0 ? (
-            <div className="empty-state"><div className="empty-icon">📋</div><p>No bookings found</p></div>
+            <div className="empty-state"><div className="empty-icon" style={{ display: 'flex', justifyContent: 'center', color: 'var(--text-muted)' }}><CalendarDays size={38} /></div><p>No bookings found</p></div>
           ) : (
             <div className="table-responsive">
             <table>

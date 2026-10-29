@@ -9,6 +9,9 @@ import {
   query, orderBy, Timestamp, serverTimestamp
 } from 'firebase/firestore';
 import { format } from 'date-fns';
+import { 
+  Search, User, Check, Clock, X, XCircle, AlertTriangle, CheckCircle2, ExternalLink 
+} from 'lucide-react';
 
 interface AppUser {
   id: string;
@@ -139,7 +142,7 @@ export default function UsersPage() {
       <div className="page-body">
         <div className="filter-bar">
           <div className="search-box">
-            <span style={{ color: 'var(--text-muted)' }}>🔍</span>
+            <span style={{ color: 'var(--text-muted)', display: 'flex', alignItems: 'center' }}><Search size={14} /></span>
             <input
               placeholder="Search by name or email…"
               value={search}
@@ -164,7 +167,7 @@ export default function UsersPage() {
           {loading ? (
             <div className="empty-state"><div className="spinner" style={{ width: 28, height: 28, margin: '0 auto' }} /></div>
           ) : filtered.length === 0 ? (
-            <div className="empty-state"><div className="empty-icon">👤</div><p>No users found</p></div>
+            <div className="empty-state"><div className="empty-icon" style={{ display: 'flex', justifyContent: 'center', color: 'var(--text-muted)' }}><User size={38} /></div><p>No users found</p></div>
           ) : (
             <div className="table-responsive">
             <table style={{ minWidth: 900 }}>
@@ -217,9 +220,9 @@ export default function UsersPage() {
                         {!needsApproval ? (
                           <span className="badge badge-blue">Auto</span>
                         ) : u.isApproved ? (
-                          <span className="badge badge-green">✓ Approved</span>
+                          <span className="badge badge-green" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Check size={12} strokeWidth={2.5} /> Approved</span>
                         ) : (
-                          <span className="badge badge-yellow">⏳ Pending</span>
+                          <span className="badge badge-yellow" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Clock size={12} strokeWidth={2.2} /> Pending</span>
                         )}
                       </td>
                       <td style={{ color: 'var(--text-muted)', fontSize: 13, whiteSpace: 'nowrap' }}>
@@ -268,8 +271,9 @@ export default function UsersPage() {
           <div className="card" style={{ width: '100%', maxWidth: 500, padding: 32, position: 'relative', maxHeight: '90vh', overflowY: 'auto' }}>
             <button 
               onClick={() => setSelectedUser(null)}
-              style={{ position: 'absolute', top: 20, right: 24, fontSize: 18, color: 'var(--text-muted)' }}
-            >✕</button>
+              style={{ position: 'absolute', top: 20, right: 24, background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex', padding: 4 }}
+              title="Close"
+            ><X size={18} /></button>
             <h3 style={{ marginTop: 0, marginBottom: 16 }}>User Profile</h3>
             
             <div style={{ marginBottom: 20, padding: 16, background: 'var(--bg-elevated)', borderRadius: 8, border: '1px solid var(--border-bright)' }}>
@@ -288,7 +292,9 @@ export default function UsersPage() {
                    
                   <img src={selectedUser.photoURL} alt="Profile" style={{ width: 64, height: 64, borderRadius: '50%', objectFit: 'cover' }} />
                 ) : (
-                  <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'var(--bg-hover)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, color: 'var(--text-muted)' }}>👤</div>
+                  <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'var(--bg-hover)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
+                    <User size={28} />
+                  </div>
                 )}
                 
                 <div style={{ flex: 1 }}>
@@ -329,7 +335,7 @@ export default function UsersPage() {
                           background: isExpired ? 'rgba(239,68,68,0.15)' : isSoon ? 'rgba(245,158,11,0.15)' : 'rgba(34,197,94,0.15)',
                           color: isExpired ? 'var(--red)' : isSoon ? '#d97706' : 'var(--green)',
                         }}>
-                          {isExpired ? '❌ EXPIRED' : isSoon ? '⚠️ Expiring Soon' : '✅ Valid'} — {format(exp, 'MM/dd/yyyy')}
+                          {isExpired ? <><XCircle size={13} /> EXPIRED</> : isSoon ? <><AlertTriangle size={13} /> Expiring Soon</> : <><CheckCircle2 size={13} /> Valid</>} — {format(exp, 'MM/dd/yyyy')}
                         </div>
                       );
                     })()}
@@ -363,7 +369,7 @@ export default function UsersPage() {
                             background: isExpired ? 'rgba(239,68,68,0.15)' : isSoon ? 'rgba(245,158,11,0.15)' : 'rgba(34,197,94,0.15)',
                             color: isExpired ? 'var(--red)' : isSoon ? '#d97706' : 'var(--green)',
                           }}>
-                            {isExpired ? '❌ EXPIRED' : isSoon ? '⚠️ Expiring Soon' : '✅ Valid'} — {format(exp, 'MM/dd/yyyy')}
+                            {isExpired ? <><XCircle size={13} /> EXPIRED</> : isSoon ? <><AlertTriangle size={13} /> Expiring Soon</> : <><CheckCircle2 size={13} /> Valid</>} — {format(exp, 'MM/dd/yyyy')}
                           </div>
                         );
                       })()}
@@ -392,8 +398,8 @@ export default function UsersPage() {
                       {selectedUser.videoReel && (
                         <div style={{ marginTop: 16 }}>
                           <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 8 }}>Video Reel</div>
-                          <a href={selectedUser.videoReel} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm" style={{ color: 'var(--blue)', paddingLeft: 0 }}>
-                            🔗 {selectedUser.videoReel}
+                          <a href={selectedUser.videoReel} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm" style={{ color: 'var(--blue)', paddingLeft: 0, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                            <ExternalLink size={13} /> {selectedUser.videoReel}
                           </a>
                         </div>
                       )}

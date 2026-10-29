@@ -6,6 +6,10 @@ import { db, functions } from '@/lib/firebase';
 import { collection, getDocs, doc, getDoc, deleteDoc, query, orderBy, Timestamp } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { format } from 'date-fns';
+import { 
+  Search, Mail, CheckCircle2, UserCheck, Eye, Trash2, 
+  Smartphone, FileText, ShieldCheck, ExternalLink, X, ClipboardList 
+} from 'lucide-react';
 
 interface WaitlistEntry {
   id: string;
@@ -390,7 +394,7 @@ export default function WaitlistPage() {
 
         <div className="filter-bar">
           <div className="search-box">
-            <span style={{ color: 'var(--text-muted)' }}>🔍</span>
+            <span style={{ color: 'var(--text-muted)', display: 'flex', alignItems: 'center' }}><Search size={14} /></span>
             <input
               placeholder="Search by name, email, or location…"
               value={search}
@@ -412,7 +416,7 @@ export default function WaitlistPage() {
           {loading ? (
             <div className="empty-state"><div className="spinner" style={{ width: 28, height: 28, margin: '0 auto' }} /></div>
           ) : filtered.length === 0 ? (
-            <div className="empty-state"><div className="empty-icon">📝</div><p>No applications found</p></div>
+            <div className="empty-state"><div className="empty-icon" style={{ display: 'flex', justifyContent: 'center', color: 'var(--text-muted)' }}><ClipboardList size={38} /></div><p>No applications found</p></div>
           ) : (
             <div className="table-responsive">
             <table>
@@ -464,8 +468,8 @@ export default function WaitlistPage() {
                       <td>
                         <div style={{ fontSize: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
                           {e.appUserId ? (
-                            <div style={{ color: 'var(--purple)', fontSize: 11, fontWeight: 600 }}>
-                              📱 App Account: {e.isApproved ? 'Approved' : 'Pending Review'}
+                            <div style={{ color: 'var(--purple)', fontSize: 11, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                              <Smartphone size={12} /> App Account: {e.isApproved ? 'Approved' : 'Pending Review'}
                             </div>
                           ) : (
                             <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>
@@ -475,22 +479,22 @@ export default function WaitlistPage() {
 
                           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
                             {e.driversLicenseURL ? (
-                              <a href={e.driversLicenseURL} target="_blank" rel="noreferrer" style={{ color: 'var(--blue)', fontSize: 11, textDecoration: 'underline' }}>
-                                📄 DL Attached
+                              <a href={e.driversLicenseURL} target="_blank" rel="noreferrer" style={{ color: 'var(--blue)', fontSize: 11, textDecoration: 'underline', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                                <FileText size={12} /> DL Attached
                               </a>
                             ) : e.driversLicense ? (
                               <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>DL: {e.driversLicense}</span>
                             ) : null}
 
                             {e.insuranceDocURL && (
-                              <a href={e.insuranceDocURL} target="_blank" rel="noreferrer" style={{ color: 'var(--green)', fontSize: 11, textDecoration: 'underline' }}>
-                                🛡️ Insurance
+                              <a href={e.insuranceDocURL} target="_blank" rel="noreferrer" style={{ color: 'var(--green)', fontSize: 11, textDecoration: 'underline', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                                <ShieldCheck size={12} /> Insurance
                               </a>
                             )}
 
                             {e.portfolioUrl && (
-                              <a href={e.portfolioUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--orange)', fontSize: 11, textDecoration: 'underline' }}>
-                                🔗 Portfolio
+                              <a href={e.portfolioUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--orange)', fontSize: 11, textDecoration: 'underline', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                                <ExternalLink size={12} /> Portfolio
                               </a>
                             )}
                           </div>
@@ -528,12 +532,12 @@ export default function WaitlistPage() {
                                 cursor: 'pointer',
                                 display: 'inline-flex',
                                 alignItems: 'center',
-                                gap: 4,
+                                gap: 5,
                                 whiteSpace: 'nowrap'
                               }}
                               title="Opens invitation email requesting documents and moves status to In Review"
                             >
-                              ✉️ Send Invite
+                              <Mail size={12} strokeWidth={2.2} /> Send Invite
                             </button>
                           )}
 
@@ -553,12 +557,12 @@ export default function WaitlistPage() {
                                 cursor: 'pointer',
                                 display: 'inline-flex',
                                 alignItems: 'center',
-                                gap: 4,
+                                gap: 5,
                                 whiteSpace: 'nowrap'
                               }}
                               title="Accepts applicant and opens Welcome & App Download email"
                             >
-                              ✅ Accept & Queue
+                              <CheckCircle2 size={12} strokeWidth={2.2} /> Accept & Queue
                             </button>
                           )}
 
@@ -578,12 +582,12 @@ export default function WaitlistPage() {
                                 cursor: 'pointer',
                                 display: 'inline-flex',
                                 alignItems: 'center',
-                                gap: 4,
+                                gap: 5,
                                 whiteSpace: 'nowrap'
                               }}
                               title="Marks applicant as officially Hired (they move out of the active queue)"
                             >
-                              🎉 Mark Hired
+                              <UserCheck size={12} strokeWidth={2.2} /> Mark Hired
                             </button>
                           )}
 
@@ -601,11 +605,11 @@ export default function WaitlistPage() {
                               cursor: 'pointer',
                               display: 'inline-flex',
                               alignItems: 'center',
-                              gap: 3
+                              gap: 4
                             }}
                             title="View Full Profile & Submitted Documents"
                           >
-                            👁️ View
+                            <Eye size={12} /> View
                           </button>
 
                           {/* Quick Delete / Remove Button */}
@@ -620,11 +624,14 @@ export default function WaitlistPage() {
                               fontSize: 11,
                               padding: '5px 8px',
                               borderRadius: 6,
-                              cursor: 'pointer'
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center'
                             }}
                             title="Permanently remove application (e.g. wrong role or duplicate submission)"
                           >
-                            🗑️
+                            <Trash2 size={12} />
                           </button>
                         </div>
                       </td>
@@ -698,9 +705,10 @@ export default function WaitlistPage() {
               <button 
                 type="button" 
                 onClick={() => setSelectedApplicant(null)} 
-                style={{ background: 'transparent', border: 'none', color: 'var(--text-muted, #94a3b8)', fontSize: 20, cursor: 'pointer' }}
+                style={{ background: 'transparent', border: 'none', color: 'var(--text-muted, #94a3b8)', cursor: 'pointer', display: 'flex', alignItems: 'center', padding: 4 }}
+                title="Close"
               >
-                ✕
+                <X size={20} />
               </button>
             </div>
 
@@ -718,8 +726,8 @@ export default function WaitlistPage() {
                 Status: {STATUS_LABELS[selectedApplicant.status || 'pending'] || selectedApplicant.status}
               </span>
               {selectedApplicant.appUserId && (
-                <span className="badge badge-purple" style={{ background: 'rgba(168,85,247,0.15)', color: '#a855f7', border: '1px solid rgba(168,85,247,0.3)' }}>
-                  📱 App User: {selectedApplicant.isApproved ? 'Approved' : 'Pending Review'}
+                <span className="badge badge-purple" style={{ background: 'rgba(168,85,247,0.15)', color: '#a855f7', border: '1px solid rgba(168,85,247,0.3)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <Smartphone size={12} /> App User: {selectedApplicant.isApproved ? 'Approved' : 'Pending Review'}
                 </span>
               )}
             </div>
@@ -772,8 +780,8 @@ export default function WaitlistPage() {
                   )}
                 </div>
                 {selectedApplicant.insuranceDocURL ? (
-                  <div style={{ fontSize: 13, color: 'var(--green, #10b981)' }}>
-                    ✅ Insurance document is on file. Click above to view/verify.
+                  <div style={{ fontSize: 13, color: 'var(--green, #10b981)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <ShieldCheck size={16} /> Insurance document is on file. Click above to view/verify.
                   </div>
                 ) : (
                   <div style={{ fontSize: 12, color: 'var(--text-muted, #94a3b8)' }}>No insurance document submitted yet.</div>
@@ -784,8 +792,8 @@ export default function WaitlistPage() {
               {selectedApplicant.portfolioUrl && (
                 <div style={{ background: 'var(--bg-hover, rgba(255,255,255,0.04))', padding: 14, borderRadius: 8 }}>
                   <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted, #94a3b8)', textTransform: 'uppercase', marginBottom: 6 }}>Portfolio / Work Samples</div>
-                  <a href={selectedApplicant.portfolioUrl} target="_blank" rel="noreferrer" style={{ fontSize: 13, color: 'var(--blue, #3b82f6)', textDecoration: 'underline', wordBreak: 'break-all' }}>
-                    🔗 {selectedApplicant.portfolioUrl}
+                  <a href={selectedApplicant.portfolioUrl} target="_blank" rel="noreferrer" style={{ fontSize: 13, color: 'var(--blue, #3b82f6)', textDecoration: 'underline', wordBreak: 'break-all', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <ExternalLink size={13} /> {selectedApplicant.portfolioUrl}
                   </a>
                 </div>
               )}
@@ -804,10 +812,13 @@ export default function WaitlistPage() {
                   borderRadius: 6,
                   fontSize: 12,
                   fontWeight: 600,
-                  cursor: 'pointer'
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6
                 }}
               >
-                🗑️ Remove Applicant
+                <Trash2 size={13} /> Remove Applicant
               </button>
 
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -839,10 +850,13 @@ export default function WaitlistPage() {
                       borderRadius: 6,
                       fontSize: 12,
                       fontWeight: 600,
-                      cursor: 'pointer'
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6
                     }}
                   >
-                    ✉️ Send Invite & Move to In Review
+                    <Mail size={13} /> Send Invite & Move to In Review
                   </button>
                 )}
 
@@ -858,10 +872,13 @@ export default function WaitlistPage() {
                         padding: '7px 12px',
                         borderRadius: 6,
                         fontSize: 12,
-                        cursor: 'pointer'
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5
                       }}
                     >
-                      ✉️ Re-send Invite
+                      <Mail size={13} /> Re-send Invite
                     </button>
                     <button
                       type="button"
@@ -874,10 +891,13 @@ export default function WaitlistPage() {
                         borderRadius: 6,
                         fontSize: 12,
                         fontWeight: 600,
-                        cursor: 'pointer'
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6
                       }}
                     >
-                      ✅ Accept & Send Queue Email
+                      <CheckCircle2 size={13} /> Accept & Send Queue Email
                     </button>
                   </>
                 )}
@@ -894,10 +914,13 @@ export default function WaitlistPage() {
                       borderRadius: 6,
                       fontSize: 12,
                       fontWeight: 600,
-                      cursor: 'pointer'
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6
                     }}
                   >
-                    🎉 Mark as Hired
+                    <UserCheck size={13} /> Mark as Hired
                   </button>
                 )}
               </div>

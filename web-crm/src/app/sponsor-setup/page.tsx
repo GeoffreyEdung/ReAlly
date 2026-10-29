@@ -4,6 +4,7 @@ import { Suspense, useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { CheckCircle2, MapPin, Eye, CreditCard, Smartphone, Building2, X } from 'lucide-react';
 
 interface ProposalData {
   businessName?: string;
@@ -140,16 +141,18 @@ function SponsorSetupContent() {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-base)', padding: 24 }}>
         <div style={{ maxWidth: 560, width: '100%', background: 'var(--bg-surface)', border: '1px solid var(--border-bright)', borderRadius: 'var(--radius)', padding: 40, textAlign: 'center' }}>
-          <div style={{ fontSize: 54, marginBottom: 16 }}>🎉</div>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
+            <CheckCircle2 size={54} color="var(--orange)" />
+          </div>
           <h2 style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 12 }}>Ad Creative Submitted!</h2>
           <p style={{ color: 'var(--text-secondary)', fontSize: 15, lineHeight: 1.6, marginBottom: 28 }}>
             Thank you, <strong>{businessName}</strong>! Your advertising placement has been successfully submitted to the ReAlly team for creative review.
           </p>
           <div style={{ background: 'var(--bg-elevated)', borderRadius: 12, padding: 18, border: '1px solid var(--border)', textAlign: 'left', marginBottom: 28 }}>
             <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 6 }}>Campaign Summary:</div>
-            <div style={{ fontSize: 14, color: 'var(--text-primary)', marginBottom: 4 }}>📍 <strong>Target ZIP:</strong> {proposal?.zipCodes?.join(', ') || '37064'}</div>
-            <div style={{ fontSize: 14, color: 'var(--text-primary)', marginBottom: 4 }}>👀 <strong>App View:</strong> {proposal?.consumerViews?.map(v => v === 'broker' ? 'Broker View' : v === 'freelancer' ? 'Freelancer View' : 'Sign Wrangler View').join(', ') || 'Broker View'}</div>
-            <div style={{ fontSize: 14, color: 'var(--text-primary)' }}>💳 <strong>Agreed Rate:</strong> ${proposal?.monthlyPrice || 150}/mo (15-second rotation)</div>
+            <div style={{ fontSize: 14, color: 'var(--text-primary)', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 6 }}><MapPin size={15} color="var(--orange)" /> <strong>Target ZIP:</strong> {proposal?.zipCodes?.join(', ') || '37064'}</div>
+            <div style={{ fontSize: 14, color: 'var(--text-primary)', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 6 }}><Eye size={15} color="var(--blue)" /> <strong>App View:</strong> {proposal?.consumerViews?.map(v => v === 'broker' ? 'Broker View' : v === 'freelancer' ? 'Freelancer View' : 'Sign Wrangler View').join(', ') || 'Broker View'}</div>
+            <div style={{ fontSize: 14, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}><CreditCard size={15} color="var(--green)" /> <strong>Agreed Rate:</strong> ${proposal?.monthlyPrice || 150}/mo (15-second rotation)</div>
           </div>
           <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>
             You will receive an email confirmation once your placement is approved and activated. Questions? Reach out to support@yourreally.com.
@@ -348,7 +351,9 @@ function SponsorSetupContent() {
 
               {/* LIVE MOBILE PREVIEW */}
               <div style={{ marginTop: 12 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--orange)', marginBottom: 8 }}>📱 Live In-App Banner Preview:</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--orange)', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Smartphone size={14} /> Live In-App Banner Preview:
+                </div>
                 <div style={{
                   background: '#12141A',
                   border: '1px solid var(--border-bright)',
@@ -373,7 +378,7 @@ function SponsorSetupContent() {
                     {imagePreview || imageUrl ? (
                       <img src={imagePreview || imageUrl} alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     ) : (
-                      <span style={{ fontSize: 22 }}>🏢</span>
+                      <Building2 size={24} color="var(--text-muted)" />
                     )}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
@@ -389,8 +394,8 @@ function SponsorSetupContent() {
                       {description || 'Your brief promotional tagline will be highlighted here.'}
                     </div>
                   </div>
-                  <div style={{ color: 'var(--text-muted)', fontSize: 14, padding: 4, cursor: 'pointer' }} title="Dismiss button">
-                    ✕
+                  <div style={{ color: 'var(--text-muted)', display: 'flex', padding: 4, cursor: 'pointer' }} title="Dismiss button">
+                    <X size={14} />
                   </div>
                 </div>
               </div>
@@ -466,7 +471,7 @@ function SponsorSetupContent() {
                   disabled={submitting}
                   style={{ background: 'var(--orange)', color: '#fff', border: 'none', padding: '14px 28px', borderRadius: 8, fontWeight: 700, cursor: 'pointer', opacity: submitting ? 0.7 : 1 }}
                 >
-                  {submitting ? 'Submitting Creative...' : 'Submit Ad for Review 🎉'}
+                  {submitting ? 'Submitting Creative...' : 'Submit Ad for Review'}
                 </button>
               </div>
             </div>

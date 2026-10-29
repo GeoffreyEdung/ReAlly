@@ -3,11 +3,12 @@
 import { useState } from 'react';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { Home, Camera, SignpostBig, Check, AlertCircle } from 'lucide-react';
 
 const ROLES = [
-  { id: 'broker',      label: 'Broker',    icon: '🏠' },
-  { id: 'ally',        label: 'Ally',      icon: '📸' },
-  { id: 'signWrangler',label: 'Wrangler',  icon: '🪧' },
+  { id: 'broker',       label: 'Broker',   Icon: Home },
+  { id: 'ally',         label: 'Ally',     Icon: Camera },
+  { id: 'signWrangler', label: 'Wrangler', Icon: SignpostBig },
 ];
 
 export default function LeadCaptureForm() {
@@ -51,7 +52,9 @@ export default function LeadCaptureForm() {
   if (success) {
     return (
       <div className="lead-success">
-        <div className="lead-success-icon">✓</div>
+        <div className="lead-success-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Check size={36} color="var(--green)" />
+        </div>
         <h3 className="lead-success-title">You&apos;re on the list!</h3>
         <p className="lead-success-sub">
           Thanks for your interest in bringing ReAlly to your area.<br />
@@ -63,7 +66,11 @@ export default function LeadCaptureForm() {
 
   return (
     <form onSubmit={handleSubmit}>
-      {error && <div className="error-msg">⚠ {error}</div>}
+      {error && (
+        <div className="error-msg" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <AlertCircle size={15} /> {error}
+        </div>
+      )}
 
       <p className="form-label" style={{ marginBottom: 12 }}>I am interested in joining as: <span style={{ color: 'var(--orange)' }}>*</span></p>
       <div className="lead-role-grid">
@@ -77,7 +84,9 @@ export default function LeadCaptureForm() {
               onChange={() => toggleRole(role.id)}
             />
             <label htmlFor={`role-${role.id}`} className="role-checkbox-label">
-              <span className="role-checkbox-icon">{role.icon}</span>
+              <span className="role-checkbox-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <role.Icon size={18} />
+              </span>
               {role.label}
             </label>
           </div>

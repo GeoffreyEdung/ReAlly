@@ -435,7 +435,7 @@ nav.scrolled {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.6rem;
+  color: var(--orange);
   margin-bottom: 1.5rem;
   border: 1px solid rgba(255, 107, 0, 0.2);
   transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
@@ -443,8 +443,16 @@ nav.scrolled {
 
 .feature-card:hover .icon-box {
   background: var(--orange);
+  color: #ffffff;
   box-shadow: 0 8px 24px var(--orange-glow);
   transform: scale(1.1) rotate(2deg);
+}
+
+.icon-box svg {
+  width: 26px;
+  height: 26px;
+  stroke: currentColor;
+  transition: stroke 0.3s ease;
 }
 
 .feature-card h3 {
@@ -485,7 +493,9 @@ nav.scrolled {
 }
 
 .role-card-icon {
-  font-size: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   margin-bottom: 1.2rem;
   transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -584,7 +594,10 @@ nav.scrolled {
 }
 
 .role-check-icon {
-  font-size: 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 6px;
 }
 
 .form-grid {

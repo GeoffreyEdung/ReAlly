@@ -13,6 +13,7 @@ import {
   serverTimestamp, 
   Timestamp 
 } from 'firebase/firestore';
+import { MousePointerClick, X, Building2 } from 'lucide-react';
 
 interface AdItem {
   id: string;
@@ -493,7 +494,9 @@ export default function AdSalesControlCenter() {
                             {ad.imageUrl ? (
                               <img src={ad.imageUrl} alt="Logo" style={{ width: 34, height: 34, borderRadius: 6, objectFit: 'cover' }} />
                             ) : (
-                              <div style={{ width: 34, height: 34, borderRadius: 6, background: 'var(--bg-elevated)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>🏢</div>
+                              <div style={{ width: 34, height: 34, borderRadius: 6, background: 'var(--bg-elevated)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <Building2 size={18} color="var(--text-muted)" />
+                              </div>
                             )}
                             <div>
                               <div style={{ fontWeight: 600, fontSize: 13.5 }}>{ad.businessName || ad.title || 'Untitled Ad'}</div>
@@ -514,7 +517,9 @@ export default function AdSalesControlCenter() {
                           </span>
                         </td>
                         <td style={{ fontSize: 12 }}>
-                          <div>👆 {ad.clicks || 0} Clicks</div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                            <MousePointerClick size={13} /> {ad.clicks || 0} Clicks
+                          </div>
                         </td>
                         <td>
                           <div style={{ display: 'flex', gap: 8 }}>
@@ -646,7 +651,7 @@ export default function AdSalesControlCenter() {
       {isProposalModalOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(5,6,8,0.85)', backdropFilter: 'blur(5px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
           <div className="card" style={{ width: '100%', maxWidth: 520, padding: 28, position: 'relative' }}>
-            <button onClick={() => setIsProposalModalOpen(false)} style={{ position: 'absolute', top: 20, right: 20, fontSize: 18, color: 'var(--text-muted)' }}>✕</button>
+            <button onClick={() => setIsProposalModalOpen(false)} style={{ position: 'absolute', top: 20, right: 20, background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex', padding: 4 }}><X size={18} /></button>
             <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 6 }}>Create Advertising Proposal</h2>
             <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 20 }}>
               Build an agreed proposal for a prospective sponsor within admin pricing limits ($50 - $500/mo).
@@ -721,7 +726,7 @@ export default function AdSalesControlCenter() {
       {previewAd && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(5,6,8,0.85)', backdropFilter: 'blur(5px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
           <div className="card" style={{ width: '100%', maxWidth: 460, padding: 24, position: 'relative' }}>
-            <button onClick={() => setPreviewAd(null)} style={{ position: 'absolute', top: 16, right: 16, fontSize: 18, color: 'var(--text-muted)' }}>✕</button>
+            <button onClick={() => setPreviewAd(null)} style={{ position: 'absolute', top: 16, right: 16, background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex', padding: 4 }}><X size={18} /></button>
             <h3 style={{ fontSize: 16, fontWeight: 800, marginBottom: 12 }}>Live Mobile Ad Rendering</h3>
             <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 16 }}>
               Targeting: ZIP {previewAd.zipCode} • {previewAd.consumerView || 'broker'} view • 15s cycle
@@ -732,7 +737,7 @@ export default function AdSalesControlCenter() {
                 {previewAd.imageUrl ? (
                   <img src={previewAd.imageUrl} alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 ) : (
-                  <span>🏢</span>
+                  <Building2 size={24} color="var(--text-muted)" />
                 )}
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
@@ -748,7 +753,7 @@ export default function AdSalesControlCenter() {
                   {previewAd.description || 'Local real estate services in your area'}
                 </div>
               </div>
-              <div style={{ color: 'var(--text-muted)', fontSize: 14 }}>✕</div>
+              <div style={{ color: 'var(--text-muted)', display: 'flex' }}><X size={14} /></div>
             </div>
 
             <div style={{ marginTop: 20, textAlign: 'right' }}>

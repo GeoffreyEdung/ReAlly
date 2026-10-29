@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
+import { Lock, ShieldAlert, AlertTriangle } from 'lucide-react';
 
 export default function AdminLoginPage() {
   const { login } = useAuth();
@@ -37,7 +38,9 @@ export default function AdminLoginPage() {
 
         {/* Header */}
         <div className="admin-login-header">
-          <div className="admin-login-icon">🔐</div>
+          <div className="admin-login-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Lock size={28} color="var(--orange)" />
+          </div>
           <div className="admin-login-badge">INTERNAL ACCESS ONLY</div>
           <h1 className="admin-login-title">ReAlly CRM</h1>
           <p className="admin-login-subtitle">
@@ -47,12 +50,17 @@ export default function AdminLoginPage() {
         </div>
 
         {/* Warning bar */}
-        <div className="admin-security-warning">
-          ⚠ This portal is restricted to ReAlly administrators. Unauthorised access attempts are recorded.
+        <div className="admin-security-warning" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <ShieldAlert size={16} style={{ flexShrink: 0 }} />
+          <span>This portal is restricted to ReAlly administrators. Unauthorised access attempts are recorded.</span>
         </div>
 
         {/* Form */}
-        {error && <div className="error-msg">⊘ {error}</div>}
+        {error && (
+          <div className="error-msg" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <AlertTriangle size={15} /> {error}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
