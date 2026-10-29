@@ -201,14 +201,130 @@ nav.scrolled {
   animation: fadeUp 0.9s 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.hero-cta {
+/* ── Segmented Hero CTAs ── */
+.hero-cta-wrapper {
   display: flex;
-  gap: 1.2rem;
-  flex-wrap: wrap;
+  align-items: stretch;
   justify-content: center;
+  gap: 1.25rem;
+  max-width: 940px;
+  margin: 0 auto;
   opacity: 0;
   transform: translateY(20px);
   animation: fadeUp 0.9s 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hero-cta-box {
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(14px);
+  border-radius: 20px;
+  padding: 1.35rem 1.75rem;
+  text-align: left;
+  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.hero-cta-box:hover {
+  border-color: rgba(255, 107, 0, 0.35);
+  transform: translateY(-3px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+
+.broker-cta-box {
+  border-color: rgba(255, 107, 0, 0.25);
+}
+
+.provider-cta-box {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.hero-cta-header {
+  margin-bottom: 1.1rem;
+}
+
+.hero-cta-tag {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--orange);
+  background: var(--orange-dim);
+  border: 1px solid rgba(255, 107, 0, 0.25);
+  padding: 0.22rem 0.7rem;
+  border-radius: 50px;
+  margin-bottom: 0.4rem;
+}
+
+.hero-cta-tag.provider-tag {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.25);
+}
+
+.hero-cta-hint {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.hero-cta-buttons {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.hero-cta-buttons .btn {
+  padding: 0.75rem 1.4rem;
+  font-size: 0.88rem;
+}
+
+.hero-cta-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  color: var(--muted);
+  padding: 0 0.2rem;
+}
+
+.hero-cta-divider span {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid var(--border);
+  padding: 0.4rem 0.65rem;
+  border-radius: 50%;
+}
+
+@media (max-width: 840px) {
+  .hero-cta-wrapper {
+    flex-direction: column;
+    gap: 1rem;
+    max-width: 500px;
+    width: 100%;
+  }
+
+  .hero-cta-box {
+    width: 100%;
+    text-align: center;
+    padding: 1.25rem 1.4rem;
+  }
+
+  .hero-cta-buttons {
+    justify-content: center;
+  }
+
+  .hero-cta-divider {
+    margin: -0.25rem 0;
+  }
 }
 
 /* ── Stats Bar ── */
