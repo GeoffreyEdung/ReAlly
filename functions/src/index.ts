@@ -1196,7 +1196,7 @@ export const checkDocumentExpiry = functions.pubsub
       .get();
 
     const batch = db.batch();
-    const notifications: Promise<void>[] = [];
+    const notifications: Promise<unknown>[] = [];
 
     snapshot.forEach((doc) => {
       const data = doc.data();
@@ -1234,7 +1234,7 @@ export const checkDocumentExpiry = functions.pubsub
               },
               data: { type: "account_suspended" },
               apns: { payload: { aps: { sound: "default", badge: 1 } } },
-            }).then(() => {}).catch(console.error)
+            }).catch(console.error)
           );
         }
       } else {
@@ -1253,7 +1253,7 @@ export const checkDocumentExpiry = functions.pubsub
               },
               data: { type: "document_expiry_warning" },
               apns: { payload: { aps: { sound: "default" } } },
-            }).then(() => {}).catch(console.error)
+            }).catch(console.error)
           );
         }
       }
