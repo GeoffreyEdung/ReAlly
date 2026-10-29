@@ -59,9 +59,11 @@
   <div class="return-card">
     <div class="return-icon">✅</div>
     <h1>Setup Complete!</h1>
-    <p>Your payment account has been successfully set up. You can now close this tab and return to the ReAlly app.</p>
-    <!-- Some mobile browsers don't allow JS to close the tab, so we just instruct the user -->
-    <a href="#" class="return-button" onclick="window.close(); return false;">Close Window</a>
+    <p>Your payment account has been successfully set up. You can now return to the ReAlly app.</p>
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <a href="really://" class="return-button">Open ReAlly App</a>
+      <a href="#" style="color: #64748b; font-size: 13px; text-decoration: underline;" onclick="window.close(); return false;">Close this window</a>
+    </div>
   </div>
 </body>
 </html>

@@ -374,6 +374,48 @@ export const updateWaitlistStatus = securedCallable(UpdateWaitlistStatusSchema, 
   return { success: true };
 });
 
+const DeleteWaitlistEntrySchema = z.object({
+  waitlistId: z.string().min(1),
+}).strict();
+
+export const deleteWaitlistEntry = securedCallable(DeleteWaitlistEntrySchema, async (data, context) => {
+  const adminDoc = await admin.firestore().collection("users").doc(context.auth!.uid).get();
+  const callerEmail = context.auth?.token?.email?.toLowerCase();
+  const isSuperAdminEmail = callerEmail === "admin@re-ally.com" || callerEmail === "shane@yourreally.com" || callerEmail === "geoffrey@re-ally.com";
+  if (adminDoc.data()?.userType !== "admin" && !isSuperAdminEmail) {
+    throw new functions.https.HttpsError("permission-denied", "Access denied.");
+  }
+
+  let docRef = admin.firestore().collection("waitlist").doc(data.waitlistId);
+  let doc = await docRef.get();
+  let isLead = false;
+
+  if (!doc.exists) {
+    docRef = admin.firestore().collection("leads").doc(data.waitlistId);
+    doc = await docRef.get();
+    isLead = true;
+  }
+
+  if (doc.exists) {
+    const applicantEmail = (doc.data()?.email || "").toLowerCase().trim();
+    await docRef.delete();
+
+    if (applicantEmail) {
+      const siblingCollection = isLead ? "waitlist" : "leads";
+      const siblingSnap = await admin.firestore()
+        .collection(siblingCollection)
+        .where("email", "==", applicantEmail)
+        .limit(1)
+        .get();
+      if (!siblingSnap.empty) {
+        await siblingSnap.docs[0].ref.delete();
+      }
+    }
+  }
+
+  return { success: true };
+});
+
 const ValidateInviteCodeSchema = z.object({
   code: z.string(),
 }).strict();
@@ -653,6 +695,11 @@ export const checkConnectStatus = securedCallable(
       // Update Firestore so the client knows
       await userDocRef.set({ stripeConnectSetupComplete: isSetupComplete }, { merge: true });
 
+      if (isSetupComplete && userData.stripeAccountId) {
+        // Auto-release any payouts that were held while the freelancer was setting up Stripe
+        processPendingTransfers(uid, userData.stripeAccountId).catch((e: any) => console.error("Pending transfer release error:", e));
+      }
+
       return { isSetupComplete };
     } catch (error: any) {
       const stripeMsg = error?.raw?.message || error?.message || "";
@@ -888,6 +935,78 @@ export const deleteInactiveUsers = functions.pubsub.schedule("every 24 hours").o
 // ─────────────────────────────────────────────────────────────
 
 /**
+ * Automatically releases pending payouts to a freelancer once they finish Stripe Connect setup.
+ */
+async function processPendingTransfers(userId: string, stripeAccountId: string): Promise<void> {
+  const stripe = getStripe();
+  const db = admin.firestore();
+
+  try {
+    // 1. Pending Ally bookings
+    const pendingBookings = await db.collection("bookings")
+      .where("freelancerId", "==", userId)
+      .where("payoutStatus", "==", "Pending_Connect")
+      .get();
+
+    for (const doc of pendingBookings.docs) {
+      const data = doc.data();
+      if (data.status?.toLowerCase() === "completed" && data.payoutAmount) {
+        try {
+          const transfer = await stripe.transfers.create({
+            amount: Math.round(data.payoutAmount * 100),
+            currency: "usd",
+            destination: stripeAccountId,
+            metadata: { bookingId: doc.id, type: "regular_booking" }
+          }, {
+            idempotencyKey: `transfer_booking_${doc.id}`
+          });
+
+          await doc.ref.update({
+            payoutStatus: "Transferred",
+            stripeTransferId: transfer.id
+          });
+          console.log(`Auto-released pending transfer of $${data.payoutAmount} for booking ${doc.id}`);
+        } catch (err: any) {
+          console.error(`Failed auto-transfer for booking ${doc.id}:`, err);
+        }
+      }
+    }
+
+    // 2. Pending Sign Jobs
+    const pendingJobs = await db.collection("signJobs")
+      .where("wranglerId", "==", userId)
+      .where("payoutStatus", "==", "Pending_Connect")
+      .get();
+
+    for (const doc of pendingJobs.docs) {
+      const data = doc.data();
+      if (data.status?.toLowerCase() === "completed" && data.wranglerPayout) {
+        try {
+          const transfer = await stripe.transfers.create({
+            amount: Math.round(data.wranglerPayout * 100),
+            currency: "usd",
+            destination: stripeAccountId,
+            metadata: { jobId: doc.id, type: "sign_job" }
+          }, {
+            idempotencyKey: `transfer_signjob_${doc.id}`
+          });
+
+          await doc.ref.update({
+            payoutStatus: "Transferred",
+            stripeTransferId: transfer.id
+          });
+          console.log(`Auto-released pending transfer of $${data.wranglerPayout} for signJob ${doc.id}`);
+        } catch (err: any) {
+          console.error(`Failed auto-transfer for signJob ${doc.id}:`, err);
+        }
+      }
+    }
+  } catch (outerErr: any) {
+    console.error(`Error in processPendingTransfers for user ${userId}:`, outerErr);
+  }
+}
+
+/**
  * Triggered when a Broker approves a regular Photographer/Ally booking.
  * Transfers the freelancer's cut to their Stripe Connect account.
  */
@@ -897,7 +1016,10 @@ export const onBookingCompleted = functions.firestore
     const before = change.before.data();
     const after = change.after.data();
 
-    if (before.status !== "Completed" && after.status === "Completed") {
+    const wasCompleted = before.status?.toLowerCase() === "completed";
+    const isCompleted = after.status?.toLowerCase() === "completed";
+
+    if (!wasCompleted && isCompleted) {
       const payoutAmount = after.payoutAmount;
       const freelancerId = after.freelancerId;
 
@@ -916,7 +1038,10 @@ export const onBookingCompleted = functions.firestore
         const userData = userDoc.data();
 
         if (!userData || !userData.stripeAccountId) {
-          console.error(`Freelancer ${freelancerId} does not have a Stripe Connect account.`);
+          console.warn(`Freelancer ${freelancerId} does not have a Stripe Connect account yet. Marking payoutStatus as Pending_Connect.`);
+          await change.after.ref.update({
+            payoutStatus: "Pending_Connect"
+          });
           return;
         }
 
@@ -928,6 +1053,8 @@ export const onBookingCompleted = functions.firestore
           currency: "usd",
           destination: userData.stripeAccountId,
           metadata: { bookingId: context.params.bookingId, type: "regular_booking" }
+        }, {
+          idempotencyKey: `transfer_booking_${context.params.bookingId}`
         });
 
         await change.after.ref.update({
@@ -936,8 +1063,12 @@ export const onBookingCompleted = functions.firestore
         });
 
         console.log(`Successfully transferred $${payoutAmount} to ${freelancerId} for booking ${context.params.bookingId}`);
-      } catch (err) {
+      } catch (err: any) {
         console.error(`Failed to transfer funds for booking ${context.params.bookingId}:`, err);
+        await change.after.ref.update({
+          payoutStatus: "Failed",
+          payoutError: err?.message || "Transfer failed"
+        });
       }
     }
   });
@@ -952,7 +1083,10 @@ export const onSignJobCompleted = functions.firestore
     const before = change.before.data();
     const after = change.after.data();
 
-    if (before.status !== "Completed" && after.status === "Completed") {
+    const wasCompleted = before.status?.toLowerCase() === "completed";
+    const isCompleted = after.status?.toLowerCase() === "completed";
+
+    if (!wasCompleted && isCompleted) {
       const wranglerPayout = after.wranglerPayout;
       const wranglerId = after.wranglerId;
 
@@ -971,7 +1105,10 @@ export const onSignJobCompleted = functions.firestore
         const userData = userDoc.data();
 
         if (!userData || !userData.stripeAccountId) {
-          console.error(`Wrangler ${wranglerId} does not have a Stripe Connect account.`);
+          console.warn(`Wrangler ${wranglerId} does not have a Stripe Connect account yet. Marking payoutStatus as Pending_Connect.`);
+          await change.after.ref.update({
+            payoutStatus: "Pending_Connect"
+          });
           return;
         }
 
@@ -983,6 +1120,8 @@ export const onSignJobCompleted = functions.firestore
           currency: "usd",
           destination: userData.stripeAccountId,
           metadata: { jobId: context.params.jobId, type: "sign_job" }
+        }, {
+          idempotencyKey: `transfer_signjob_${context.params.jobId}`
         });
 
         await change.after.ref.update({
@@ -991,8 +1130,12 @@ export const onSignJobCompleted = functions.firestore
         });
 
         console.log(`Successfully transferred $${wranglerPayout} to ${wranglerId} for signJob ${context.params.jobId}`);
-      } catch (err) {
+      } catch (err: any) {
         console.error(`Failed to transfer funds for signJob ${context.params.jobId}:`, err);
+        await change.after.ref.update({
+          payoutStatus: "Failed",
+          payoutError: err?.message || "Transfer failed"
+        });
       }
     }
   });
@@ -1297,13 +1440,14 @@ export const cancelSignJob = securedCallable(CancelSignJobSchema, async (data, c
   }
 
   // 3. Issue Stripe Refund if there is a payment intent (i.e. it was a paid installation)
-  if (jobData.paymentIntentId) {
+  const paymentIntentId = jobData.paymentIntentId || jobData.stripePaymentIntent;
+  if (paymentIntentId) {
     try {
       await stripe.refunds.create({
-        payment_intent: jobData.paymentIntentId,
+        payment_intent: paymentIntentId,
         reason: 'requested_by_customer'
       });
-      console.log(`Successfully refunded payment ${jobData.paymentIntentId} for canceled job ${data.jobId}`);
+      console.log(`Successfully refunded payment ${paymentIntentId} for canceled job ${data.jobId}`);
     } catch (err: any) {
       console.error(`Failed to refund payment for job ${data.jobId}:`, err);
       // We don't throw here, we still want to let them delete the job, but we should log it.

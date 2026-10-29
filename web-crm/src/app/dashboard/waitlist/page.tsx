@@ -3,7 +3,7 @@
 
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { db, functions } from '@/lib/firebase';
-import { collection, getDocs, doc, getDoc, query, orderBy, Timestamp } from 'firebase/firestore';
+import { collection, getDocs, doc, getDoc, deleteDoc, query, orderBy, Timestamp } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { format } from 'date-fns';
 
@@ -27,7 +27,7 @@ interface WaitlistEntry {
 }
 
 const ROLE_LABELS: Record<string, string> = {
-  ally: 'Ally', signWrangler: 'Wrangler'
+  ally: 'Ally (Freelancer)', signWrangler: 'Sign Wrangler'
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -44,6 +44,7 @@ export default function WaitlistPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('active');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [selectedApplicant, setSelectedApplicant] = useState<WaitlistEntry | null>(null);
   
   const [activeBrokers, setActiveBrokers] = useState(0);
   const [activeAllies, setActiveAllies] = useState(0);
@@ -164,7 +165,7 @@ export default function WaitlistPage() {
 
       setEntries(combined);
 
-      // 3. Load Ratio Settings
+      // 4. Load Ratio Settings
       const pSnap = await getDoc(doc(db, 'settings', 'platform'));
       if (pSnap.exists()) {
         const pData = pSnap.data();
@@ -182,7 +183,6 @@ export default function WaitlistPage() {
     }
   }, []);
 
-   
   useEffect(() => { loadData(); }, [loadData]);
 
   const filtered = useMemo(() => {
@@ -203,41 +203,83 @@ export default function WaitlistPage() {
     return result;
   }, [entries, search, statusFilter]);
 
+  // Senior Engineer Fix: Hidden iframe prevents mailto from closing or navigating away from CRM tab!
   const openMailto = (url: string) => {
     try {
-      const a = document.createElement('a');
-      a.href = url;
-      a.style.display = 'none';
-      document.body.appendChild(a);
-      a.click();
+      const iframe = document.createElement('iframe');
+      iframe.style.display = 'none';
+      document.body.appendChild(iframe);
+      iframe.src = url;
       setTimeout(() => {
-        if (document.body.contains(a)) document.body.removeChild(a);
-      }, 500);
+        if (document.body.contains(iframe)) {
+          document.body.removeChild(iframe);
+        }
+      }, 2000);
     } catch (_) {
-      window.location.href = url;
+      window.open(url, '_blank');
     }
   };
 
-  const triggerInReviewEmail = (email: string, name: string, role: string) => {
+  // Step 1 Email: tailored for Freelancer (Ally) vs Sign Wrangler
+  const triggerInviteEmail = (email: string, name: string, role: string) => {
+    const firstName = (name || '').trim().split(' ')[0] || 'there';
+    
+    if (role === 'signWrangler') {
+      const subject = encodeURIComponent('Next Steps: Complete Your ReAlly Sign Wrangler Application');
+      const body = encodeURIComponent(
+        `Hi ${firstName},\n\n` +
+        `Thanks for your interest in joining ReAlly as a Sign Wrangler! To help us complete your application, please reply with the following information:\n\n` +
+        `• Full name and best contact number\n` +
+        `• Driver's License (Photo ID)\n` +
+        `• Vehicle year, make, and model (truck, SUV, or suitable vehicle for post installation)\n` +
+        `• Proof of current auto liability insurance\n` +
+        `• Service areas and zip codes you cover\n\n` +
+        `Once we receive your information, we’ll review your application and follow up with next steps.\n\n` +
+        `We appreciate your interest in ReAlly and look forward to partnering with you!\n\n` +
+        `The ReAlly Team\nYour Business Deserves an Ally.`
+      );
+      openMailto(`mailto:${email}?cc=shane@yourreally.com&subject=${subject}&body=${body}`);
+    } else {
+      // Freelancer / Ally (Shane's ChatGPT copy requesting portfolio/examples)
+      const subject = encodeURIComponent('Next Steps: Complete Your ReAlly Application');
+      const body = encodeURIComponent(
+        `Hi ${firstName},\n\n` +
+        `Thanks for your interest in joining ReAlly! To help us complete your application, please reply with the following information:\n\n` +
+        `• Full name and best contact number\n` +
+        `• Photo ID\n` +
+        `• Vehicle year, make, and model (if applicable)\n` +
+        `• Proof of current auto insurance (if driving is required)\n` +
+        `• Services you offer and areas you serve\n` +
+        `• Link to your portfolio, website, social media, or examples of your work\n\n` +
+        `Once we receive your information, we’ll review your application and follow up with next steps.\n\n` +
+        `We appreciate your interest in ReAlly and look forward to helping your business grow!\n\n` +
+        `The ReAlly Team\nYour Business Deserves an Ally.`
+      );
+      openMailto(`mailto:${email}?cc=shane@yourreally.com&subject=${subject}&body=${body}`);
+    }
+  };
+
+  // Step 2 Email: Accepted & In Queue
+  const triggerAcceptedEmail = (email: string, name: string, role: string) => {
+    const firstName = (name || '').trim().split(' ')[0] || 'there';
     const roleLabel = role === 'ally' ? 'Ally' : 'Sign Wrangler';
-    const subject = encodeURIComponent(`Action Required: Complete Your ReAlly ${roleLabel} Application`);
+    const subject = encodeURIComponent(`You're In! Welcome to ReAlly as a ${roleLabel}`);
     const body = encodeURIComponent(
-      `Hi ${name || 'there'},\n\nThank you for your interest in joining ReAlly as a ${roleLabel}! We are actively reviewing applications for your market.\n\nWe have one more step before we can finalize your onboarding. Please download the ReAlly app and complete your profile setup:\n\n• App Store (iOS): https://apps.apple.com/app/id6770837816\n• Google Play (Android): https://play.google.com/store/apps/details?id=com.re_ally.app\n\nInside the app, you will be prompted to:\n1. Upload a clear profile photo\n2. Provide your Driver's License details\n3. Upload your vehicle insurance verification\n\nOnce submitted, we will review your details directly in the admin portal and activate your account.\n\nIf you have any questions, reply to this email or reach us at support@yourreally.com.\n\nBest regards,\nThe ReAlly Team`
+      `Hi ${firstName},\n\n` +
+      `Great news! Your application to join ReAlly as a ${roleLabel} has been officially approved!\n\n` +
+      `You can now download the app and get started:\n` +
+      `• App Store (iOS): https://apps.apple.com/app/id6770837816\n` +
+      `• Google Play (Android): https://play.google.com/store/apps/details?id=com.re_ally.app\n\n` +
+      `Your account is now ready to receive assignments and view open jobs in your market.\n\n` +
+      `If you have any questions or need anything as you get started, feel free to reach out to our support team at support@yourreally.com.\n\n` +
+      `Welcome to the team!\n` +
+      `The ReAlly Team\nYour Business Deserves an Ally.`
     );
     openMailto(`mailto:${email}?cc=shane@yourreally.com&subject=${subject}&body=${body}`);
   };
 
-  const triggerAcceptedEmail = (email: string, name: string, role: string) => {
-    const roleLabel = role === 'ally' ? 'Ally' : 'Sign Wrangler';
-    const subject = encodeURIComponent(`You're In! Welcome to ReAlly as a ${roleLabel}`);
-    const bodyText = `Hi ${name || 'there'},\n\nGreat news! Your application to join ReAlly as a ${roleLabel} has been officially approved!\n\nYour account is now active. You can open the ReAlly app right now to view open jobs and start accepting assignments.\n\nIf you have any questions or need anything as you get started, feel free to reach out to our support team at support@yourreally.com.\n\nWelcome to the team!\nThe ReAlly Team`;
-    const body = encodeURIComponent(bodyText);
-    openMailto(`mailto:${email}?cc=shane@yourreally.com&subject=${subject}&body=${body}`);
-  };
-
-  const updateStatus = async (id: string, role: string, newStatus: string, applicantEmail?: string, applicantName?: string, hasAppAccount?: boolean) => {
+  const updateStatus = async (id: string, role: string, newStatus: string, applicantEmail?: string, applicantName?: string, launchEmail: boolean = false) => {
     if (newStatus === 'accepted' && ratios.enforce) {
-      // Check limits
       if (role === 'ally') {
         const limit = Math.floor(activeBrokers / ratios.ally);
         if (activeAllies >= limit) {
@@ -253,11 +295,12 @@ export default function WaitlistPage() {
       }
     }
 
-    // Launch mailto synchronously within user click event so browser pop-up blockers never block it!
-    if (newStatus === 'in_review' && applicantEmail) {
-      triggerInReviewEmail(applicantEmail, applicantName || '', role);
-    } else if (newStatus === 'accepted' && applicantEmail) {
-      triggerAcceptedEmail(applicantEmail, applicantName || '', role);
+    if (launchEmail && applicantEmail) {
+      if (newStatus === 'in_review') {
+        triggerInviteEmail(applicantEmail, applicantName || '', role);
+      } else if (newStatus === 'accepted') {
+        triggerAcceptedEmail(applicantEmail, applicantName || '', role);
+      }
     }
 
     setActionLoading(id);
@@ -265,14 +308,49 @@ export default function WaitlistPage() {
       const updateFn = httpsCallable(functions, 'updateWaitlistStatus');
       await updateFn({ waitlistId: id, status: newStatus });
       
-      // Update local state
       setEntries(prev => prev.map(e => e.id === id ? { ...e, status: newStatus, isApproved: newStatus === 'accepted' || newStatus === 'hired' } : e));
+      if (selectedApplicant?.id === id) {
+        setSelectedApplicant(prev => prev ? { ...prev, status: newStatus, isApproved: newStatus === 'accepted' || newStatus === 'hired' } : null);
+      }
+
       if (newStatus === 'accepted') {
         if (role === 'ally') setActiveAllies(a => a + 1);
         if (role === 'signWrangler') setActiveWranglers(w => w + 1);
       }
     } catch (e: any) {
       alert(`Error updating status: ${e.message}`);
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const deleteApplicant = async (entry: WaitlistEntry) => {
+    const name = entry.fullName || entry.email || 'this applicant';
+    const confirmDelete = window.confirm(
+      `Are you sure you want to permanently delete the application for ${name}?\n\n` +
+      `This removes them from the application queue (useful for accidental submissions or duplicate entries). This cannot be undone.`
+    );
+    if (!confirmDelete) return;
+
+    setActionLoading(entry.id);
+    try {
+      try {
+        const deleteFn = httpsCallable(functions, 'deleteWaitlistEntry');
+        await deleteFn({ waitlistId: entry.id });
+      } catch (_) {
+        // Direct client fallback
+        await Promise.allSettled([
+          deleteDoc(doc(db, 'waitlist', entry.id)),
+          deleteDoc(doc(db, 'leads', entry.id)),
+        ]);
+      }
+
+      setEntries(prev => prev.filter(e => e.id !== entry.id));
+      if (selectedApplicant?.id === entry.id) {
+        setSelectedApplicant(null);
+      }
+    } catch (e: any) {
+      alert(`Error deleting applicant: ${e.message}`);
     } finally {
       setActionLoading(null);
     }
@@ -320,12 +398,12 @@ export default function WaitlistPage() {
             />
           </div>
           <select className="filter-select" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
-            <option value="active">Active Applications</option>
-            <option value="all">All (Includes Hired/Rejected)</option>
+            <option value="active">Active Applications (Needs Action)</option>
+            <option value="all">All (Includes Hired & Rejected)</option>
             <option value="pending">Needs Reviewed</option>
-            <option value="in_review">In Review</option>
+            <option value="in_review">In Review (Waiting on Docs)</option>
             <option value="accepted">Accepted & In Queue</option>
-            <option value="hired">Hired</option>
+            <option value="hired">Hired (Completed)</option>
             <option value="declined">Rejected</option>
           </select>
         </div>
@@ -342,15 +420,20 @@ export default function WaitlistPage() {
                 <tr>
                   <th>Applicant</th>
                   <th>Role</th>
-                  <th>Details</th>
+                  <th>Documents & Info</th>
                   <th>Status</th>
                   <th>Applied On</th>
-                  <th>Action</th>
+                  <th style={{ textAlign: 'right' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.map(e => {
-                  const name = e.fullName || 'No Name';
+                  const name = e.fullName || 'Applicant';
+                  const isCurrentPending = e.status === 'pending';
+                  const isCurrentInReview = e.status === 'in_review';
+                  const isCurrentAccepted = e.status === 'accepted';
+                  const isCurrentHired = e.status === 'hired';
+
                   return (
                     <tr key={e.id}>
                       <td>
@@ -359,10 +442,10 @@ export default function WaitlistPage() {
                             <img 
                               src={e.photoURL} 
                               alt={name} 
-                              style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-bright)' }} 
+                              style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-bright)' }} 
                             />
                           ) : (
-                            <div style={{ width: 34, height: 34, borderRadius: '50%', background: 'var(--bg-hover)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)' }}>
+                            <div style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--bg-hover)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)' }}>
                               {name.charAt(0).toUpperCase()}
                             </div>
                           )}
@@ -375,80 +458,42 @@ export default function WaitlistPage() {
                       </td>
                       <td>
                         <span className={`badge ${e.userType === 'ally' ? 'badge-orange' : 'badge-green'}`}>
-                          {ROLE_LABELS[e.userType || ''] || e.userType}
+                          {e.userType === 'ally' ? 'Ally' : 'Wrangler'}
                         </span>
                       </td>
                       <td>
-                        <div style={{ fontSize: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                          {e.appUserId && (
-                            <div style={{ marginBottom: 2 }}>
-                              <a 
-                                href={`/dashboard/users`} 
-                                style={{ 
-                                  display: 'inline-flex', 
-                                  alignItems: 'center', 
-                                  gap: 4, 
-                                  fontSize: 11, 
-                                  color: 'var(--purple)', 
-                                  fontWeight: 600, 
-                                  textDecoration: 'underline' 
-                                }}
-                              >
-                                📱 Registered App Account ({e.isApproved ? 'Approved' : 'Pending Review'})
-                              </a>
+                        <div style={{ fontSize: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                          {e.appUserId ? (
+                            <div style={{ color: 'var(--purple)', fontSize: 11, fontWeight: 600 }}>
+                              📱 App Account: {e.isApproved ? 'Approved' : 'Pending Review'}
+                            </div>
+                          ) : (
+                            <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>
+                              No app account yet
                             </div>
                           )}
-                          {e.address && <div><span style={{ color: 'var(--text-muted)' }}>Addr:</span> {e.address}</div>}
-                          {e.driversLicense && !e.driversLicenseURL && (
-                            <div><span style={{ color: 'var(--text-muted)' }}>DL#:</span> {e.driversLicense}</div>
-                          )}
-                          {e.driversLicenseURL && (
-                            <div>
-                              <a 
-                                href={e.driversLicenseURL} 
-                                target="_blank" 
-                                rel="noreferrer" 
-                                style={{ 
-                                  display: 'inline-flex', 
-                                  alignItems: 'center', 
-                                  gap: 4, 
-                                  fontSize: 11, 
-                                  color: 'var(--blue)', 
-                                  fontWeight: 500,
-                                  textDecoration: 'underline' 
-                                }}
-                              >
-                                📄 View Driver&apos;s License
+
+                          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
+                            {e.driversLicenseURL ? (
+                              <a href={e.driversLicenseURL} target="_blank" rel="noreferrer" style={{ color: 'var(--blue)', fontSize: 11, textDecoration: 'underline' }}>
+                                📄 DL Attached
                               </a>
-                            </div>
-                          )}
-                          {e.insuranceDocURL && (
-                            <div>
-                              <a 
-                                href={e.insuranceDocURL} 
-                                target="_blank" 
-                                rel="noreferrer" 
-                                style={{ 
-                                  display: 'inline-flex', 
-                                  alignItems: 'center', 
-                                  gap: 4, 
-                                  fontSize: 11, 
-                                  color: 'var(--green)', 
-                                  fontWeight: 500,
-                                  textDecoration: 'underline' 
-                                }}
-                              >
-                                🛡️ View Insurance
+                            ) : e.driversLicense ? (
+                              <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>DL: {e.driversLicense}</span>
+                            ) : null}
+
+                            {e.insuranceDocURL && (
+                              <a href={e.insuranceDocURL} target="_blank" rel="noreferrer" style={{ color: 'var(--green)', fontSize: 11, textDecoration: 'underline' }}>
+                                🛡️ Insurance
                               </a>
-                            </div>
-                          )}
-                          {e.portfolioUrl && (
-                            <div>
-                              <a href={e.portfolioUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--blue)', textDecoration: 'underline' }}>
-                                🔗 Portfolio Link
+                            )}
+
+                            {e.portfolioUrl && (
+                              <a href={e.portfolioUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--orange)', fontSize: 11, textDecoration: 'underline' }}>
+                                🔗 Portfolio
                               </a>
-                            </div>
-                          )}
+                            )}
+                          </div>
                         </div>
                       </td>
                       <td>
@@ -462,69 +507,126 @@ export default function WaitlistPage() {
                         </span>
                       </td>
                       <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>
-                        {e.requestedAt instanceof Timestamp ? format(e.requestedAt.toDate(), 'MMM d, yyyy') : 'No date'}
+                        {e.requestedAt instanceof Timestamp ? format(e.requestedAt.toDate(), 'MMM d, yyyy') : 'Recently'}
                       </td>
                       <td>
-                        <select 
-                          className="admin-input" 
-                          style={{ padding: '6px 12px', fontSize: 12, minWidth: 140 }}
-                          value={e.status || 'pending'}
-                          disabled={actionLoading === e.id}
-                          onChange={(ev) => updateStatus(e.id, e.userType || '', ev.target.value, e.email, e.fullName, !!e.appUserId)}
-                        >
-                          <option value="pending">Needs Reviewed</option>
-                          <option value="in_review">In Review</option>
-                          <option value="accepted">Accepted & In Queue</option>
-                          <option value="hired">Hired</option>
-                          <option value="declined">Rejected</option>
-                        </select>
-                        {actionLoading === e.id && <div style={{ fontSize: 11, color: 'var(--orange)', marginTop: 4 }}>Saving...</div>}
-                        {e.status === 'in_review' && e.email && (
-                          <div style={{ marginTop: 6 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
+                          {/* Step-by-Step Natural Workflow Action Button */}
+                          {isCurrentPending && (
                             <button
                               type="button"
-                              onClick={() => triggerInReviewEmail(e.email!, e.fullName || '', e.userType || '')}
+                              disabled={actionLoading === e.id}
+                              onClick={() => updateStatus(e.id, e.userType || '', 'in_review', e.email, e.fullName, true)}
                               style={{
-                                background: 'rgba(255,107,0,0.12)',
-                                border: '1px solid rgba(255,107,0,0.3)',
-                                color: 'var(--orange)',
+                                background: 'linear-gradient(135deg, #f59e0b, #d97706)',
+                                border: 'none',
+                                color: 'white',
                                 fontSize: 11,
-                                padding: '3px 8px',
-                                borderRadius: 4,
+                                fontWeight: 600,
+                                padding: '5px 10px',
+                                borderRadius: 6,
                                 cursor: 'pointer',
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: 4,
-                                fontWeight: 500
+                                whiteSpace: 'nowrap'
                               }}
+                              title="Opens invitation email requesting documents and moves status to In Review"
                             >
-                              ✉️ Launch Email
+                              ✉️ Send Invite
                             </button>
-                          </div>
-                        )}
-                        {e.status === 'accepted' && e.email && (
-                          <div style={{ marginTop: 6 }}>
+                          )}
+
+                          {isCurrentInReview && (
                             <button
                               type="button"
-                              onClick={() => triggerAcceptedEmail(e.email!, e.fullName || '', e.userType || '')}
+                              disabled={actionLoading === e.id}
+                              onClick={() => updateStatus(e.id, e.userType || '', 'accepted', e.email, e.fullName, true)}
                               style={{
-                                background: 'rgba(59,130,246,0.12)',
-                                border: '1px solid rgba(59,130,246,0.3)',
-                                color: 'var(--blue)',
+                                background: 'linear-gradient(135deg, #3b82f6, #2563eb)',
+                                border: 'none',
+                                color: 'white',
                                 fontSize: 11,
-                                padding: '3px 8px',
-                                borderRadius: 4,
+                                fontWeight: 600,
+                                padding: '5px 10px',
+                                borderRadius: 6,
                                 cursor: 'pointer',
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: 4,
-                                fontWeight: 500
+                                whiteSpace: 'nowrap'
                               }}
+                              title="Accepts applicant and opens Welcome & App Download email"
                             >
-                              ✉️ Launch Email
+                              ✅ Accept & Queue
                             </button>
-                          </div>
-                        )}
+                          )}
+
+                          {isCurrentAccepted && (
+                            <button
+                              type="button"
+                              disabled={actionLoading === e.id}
+                              onClick={() => updateStatus(e.id, e.userType || '', 'hired', e.email, e.fullName, false)}
+                              style={{
+                                background: 'linear-gradient(135deg, #10b981, #059669)',
+                                border: 'none',
+                                color: 'white',
+                                fontSize: 11,
+                                fontWeight: 600,
+                                padding: '5px 10px',
+                                borderRadius: 6,
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4,
+                                whiteSpace: 'nowrap'
+                              }}
+                              title="Marks applicant as officially Hired (they move out of the active queue)"
+                            >
+                              🎉 Mark Hired
+                            </button>
+                          )}
+
+                          {/* View Profile & Docs Modal Trigger */}
+                          <button
+                            type="button"
+                            onClick={() => setSelectedApplicant(e)}
+                            style={{
+                              background: 'var(--bg-hover)',
+                              border: '1px solid var(--border-bright)',
+                              color: 'var(--text-primary)',
+                              fontSize: 11,
+                              padding: '5px 8px',
+                              borderRadius: 6,
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 3
+                            }}
+                            title="View Full Profile & Submitted Documents"
+                          >
+                            👁️ View
+                          </button>
+
+                          {/* Quick Delete / Remove Button */}
+                          <button
+                            type="button"
+                            disabled={actionLoading === e.id}
+                            onClick={() => deleteApplicant(e)}
+                            style={{
+                              background: 'transparent',
+                              border: '1px solid rgba(239, 68, 68, 0.3)',
+                              color: 'var(--red)',
+                              fontSize: 11,
+                              padding: '5px 8px',
+                              borderRadius: 6,
+                              cursor: 'pointer'
+                            }}
+                            title="Permanently remove application (e.g. wrong role or duplicate submission)"
+                          >
+                            🗑️
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -535,6 +637,274 @@ export default function WaitlistPage() {
           )}
         </div>
       </div>
+
+      {/* ─────────────────────────────────────────────────────────────
+          IN-WINDOW APPLICANT PROFILE & DOCUMENTS MODAL
+          ───────────────────────────────────────────────────────────── */}
+      {selectedApplicant && (
+        <div 
+          className="modal-overlay" 
+          style={{ 
+            position: 'fixed', 
+            top: 0, 
+            left: 0, 
+            right: 0, 
+            bottom: 0, 
+            background: 'rgba(0,0,0,0.65)', 
+            backdropFilter: 'blur(4px)', 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'center', 
+            zIndex: 9999, 
+            padding: 20 
+          }}
+          onClick={() => setSelectedApplicant(null)}
+        >
+          <div 
+            className="modal-card" 
+            style={{ 
+              background: 'var(--bg-card, #1e293b)', 
+              color: 'var(--text-primary, #f8fafc)',
+              borderRadius: 14, 
+              width: '100%', 
+              maxWidth: 620, 
+              maxHeight: '90vh', 
+              overflowY: 'auto', 
+              boxShadow: '0 20px 25px -5px rgba(0,0,0,0.4)', 
+              border: '1px solid var(--border-bright, rgba(255,255,255,0.1))',
+              padding: 24 
+            }}
+            onClick={ev => ev.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-bright, rgba(255,255,255,0.1))', paddingBottom: 16, marginBottom: 20 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                {selectedApplicant.photoURL ? (
+                  <img 
+                    src={selectedApplicant.photoURL} 
+                    alt={selectedApplicant.fullName || 'Applicant'} 
+                    style={{ width: 48, height: 48, borderRadius: '50%', objectFit: 'cover' }} 
+                  />
+                ) : (
+                  <div style={{ width: 48, height: 48, borderRadius: '50%', background: 'var(--orange, #ff6b00)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, fontWeight: 700 }}>
+                    {(selectedApplicant.fullName || 'A').charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <div>
+                  <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>{selectedApplicant.fullName || 'Applicant'}</h3>
+                  <div style={{ fontSize: 13, color: 'var(--text-muted, #94a3b8)', marginTop: 2 }}>{selectedApplicant.email}</div>
+                </div>
+              </div>
+              <button 
+                type="button" 
+                onClick={() => setSelectedApplicant(null)} 
+                style={{ background: 'transparent', border: 'none', color: 'var(--text-muted, #94a3b8)', fontSize: 20, cursor: 'pointer' }}
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Quick Badges */}
+            <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap', alignItems: 'center' }}>
+              <span className={`badge ${selectedApplicant.userType === 'ally' ? 'badge-orange' : 'badge-green'}`}>
+                Role: {selectedApplicant.userType === 'ally' ? 'Ally (Freelancer)' : 'Sign Wrangler'}
+              </span>
+              <span className={`badge ${
+                selectedApplicant.status === 'pending' ? 'badge-yellow' : 
+                selectedApplicant.status === 'in_review' ? 'badge-orange' : 
+                selectedApplicant.status === 'accepted' ? 'badge-blue' : 
+                selectedApplicant.status === 'hired' ? 'badge-green' : 'badge-red'
+              }`}>
+                Status: {STATUS_LABELS[selectedApplicant.status || 'pending'] || selectedApplicant.status}
+              </span>
+              {selectedApplicant.appUserId && (
+                <span className="badge badge-purple" style={{ background: 'rgba(168,85,247,0.15)', color: '#a855f7', border: '1px solid rgba(168,85,247,0.3)' }}>
+                  📱 App User: {selectedApplicant.isApproved ? 'Approved' : 'Pending Review'}
+                </span>
+              )}
+            </div>
+
+            {/* Applicant Details & Documents */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              {/* Contact & Location */}
+              <div style={{ background: 'var(--bg-hover, rgba(255,255,255,0.04))', padding: 14, borderRadius: 8 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted, #94a3b8)', textTransform: 'uppercase', marginBottom: 8 }}>Contact & Coverage</div>
+                <div style={{ fontSize: 13, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div><strong>Phone:</strong> {selectedApplicant.phone || 'Not provided'}</div>
+                  <div><strong>Address / Zip:</strong> {selectedApplicant.address || 'Not provided'}</div>
+                  <div><strong>Applied On:</strong> {selectedApplicant.requestedAt instanceof Timestamp ? format(selectedApplicant.requestedAt.toDate(), 'MMMM d, yyyy') : 'Recently'}</div>
+                </div>
+              </div>
+
+              {/* Driver's License */}
+              <div style={{ background: 'var(--bg-hover, rgba(255,255,255,0.04))', padding: 14, borderRadius: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted, #94a3b8)', textTransform: 'uppercase' }}>Driver&apos;s License (Photo ID)</div>
+                  {selectedApplicant.driversLicenseURL && (
+                    <a href={selectedApplicant.driversLicenseURL} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: 'var(--blue, #3b82f6)', textDecoration: 'underline' }}>
+                      Open Full Document ↗
+                    </a>
+                  )}
+                </div>
+                {selectedApplicant.driversLicenseURL ? (
+                  <div>
+                    <img 
+                      src={selectedApplicant.driversLicenseURL} 
+                      alt="Driver's License" 
+                      style={{ maxHeight: 180, maxWidth: '100%', borderRadius: 8, objectFit: 'contain', border: '1px solid var(--border-bright, rgba(255,255,255,0.1))' }} 
+                    />
+                  </div>
+                ) : selectedApplicant.driversLicense ? (
+                  <div style={{ fontSize: 13 }}>DL Number: <code>{selectedApplicant.driversLicense}</code> (Image not uploaded yet)</div>
+                ) : (
+                  <div style={{ fontSize: 12, color: 'var(--text-muted, #94a3b8)' }}>No Driver&apos;s License submitted yet.</div>
+                )}
+              </div>
+
+              {/* Insurance */}
+              <div style={{ background: 'var(--bg-hover, rgba(255,255,255,0.04))', padding: 14, borderRadius: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted, #94a3b8)', textTransform: 'uppercase' }}>Auto / Liability Insurance</div>
+                  {selectedApplicant.insuranceDocURL && (
+                    <a href={selectedApplicant.insuranceDocURL} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: 'var(--green, #10b981)', textDecoration: 'underline' }}>
+                      Open Insurance Document ↗
+                    </a>
+                  )}
+                </div>
+                {selectedApplicant.insuranceDocURL ? (
+                  <div style={{ fontSize: 13, color: 'var(--green, #10b981)' }}>
+                    ✅ Insurance document is on file. Click above to view/verify.
+                  </div>
+                ) : (
+                  <div style={{ fontSize: 12, color: 'var(--text-muted, #94a3b8)' }}>No insurance document submitted yet.</div>
+                )}
+              </div>
+
+              {/* Portfolio / Website */}
+              {selectedApplicant.portfolioUrl && (
+                <div style={{ background: 'var(--bg-hover, rgba(255,255,255,0.04))', padding: 14, borderRadius: 8 }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted, #94a3b8)', textTransform: 'uppercase', marginBottom: 6 }}>Portfolio / Work Samples</div>
+                  <a href={selectedApplicant.portfolioUrl} target="_blank" rel="noreferrer" style={{ fontSize: 13, color: 'var(--blue, #3b82f6)', textDecoration: 'underline', wordBreak: 'break-all' }}>
+                    🔗 {selectedApplicant.portfolioUrl}
+                  </a>
+                </div>
+              )}
+            </div>
+
+            {/* Modal Actions */}
+            <div style={{ borderTop: '1px solid var(--border-bright, rgba(255,255,255,0.1))', marginTop: 24, paddingTop: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+              <button
+                type="button"
+                onClick={() => deleteApplicant(selectedApplicant)}
+                style={{
+                  background: 'transparent',
+                  border: '1px solid rgba(239, 68, 68, 0.4)',
+                  color: 'var(--red, #ef4444)',
+                  padding: '7px 12px',
+                  borderRadius: 6,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer'
+                }}
+              >
+                🗑️ Remove Applicant
+              </button>
+
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <button
+                  type="button"
+                  onClick={() => updateStatus(selectedApplicant.id, selectedApplicant.userType || '', 'declined', selectedApplicant.email, selectedApplicant.fullName, false)}
+                  style={{
+                    background: 'var(--bg-hover, rgba(255,255,255,0.08))',
+                    border: '1px solid var(--border-bright, rgba(255,255,255,0.15))',
+                    color: 'var(--text-muted, #94a3b8)',
+                    padding: '7px 14px',
+                    borderRadius: 6,
+                    fontSize: 12,
+                    cursor: 'pointer'
+                  }}
+                >
+                  Reject
+                </button>
+
+                {selectedApplicant.status === 'pending' && (
+                  <button
+                    type="button"
+                    onClick={() => updateStatus(selectedApplicant.id, selectedApplicant.userType || '', 'in_review', selectedApplicant.email, selectedApplicant.fullName, true)}
+                    style={{
+                      background: 'linear-gradient(135deg, #f59e0b, #d97706)',
+                      border: 'none',
+                      color: 'white',
+                      padding: '7px 16px',
+                      borderRadius: 6,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    ✉️ Send Invite & Move to In Review
+                  </button>
+                )}
+
+                {selectedApplicant.status === 'in_review' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => triggerInviteEmail(selectedApplicant.email || '', selectedApplicant.fullName || '', selectedApplicant.userType || '')}
+                      style={{
+                        background: 'transparent',
+                        border: '1px solid var(--orange, #ff6b00)',
+                        color: 'var(--orange, #ff6b00)',
+                        padding: '7px 12px',
+                        borderRadius: 6,
+                        fontSize: 12,
+                        cursor: 'pointer'
+                      }}
+                    >
+                      ✉️ Re-send Invite
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateStatus(selectedApplicant.id, selectedApplicant.userType || '', 'accepted', selectedApplicant.email, selectedApplicant.fullName, true)}
+                      style={{
+                        background: 'linear-gradient(135deg, #3b82f6, #2563eb)',
+                        border: 'none',
+                        color: 'white',
+                        padding: '7px 16px',
+                        borderRadius: 6,
+                        fontSize: 12,
+                        fontWeight: 600,
+                        cursor: 'pointer'
+                      }}
+                    >
+                      ✅ Accept & Send Queue Email
+                    </button>
+                  </>
+                )}
+
+                {selectedApplicant.status === 'accepted' && (
+                  <button
+                    type="button"
+                    onClick={() => updateStatus(selectedApplicant.id, selectedApplicant.userType || '', 'hired', selectedApplicant.email, selectedApplicant.fullName, false)}
+                    style={{
+                      background: 'linear-gradient(135deg, #10b981, #059669)',
+                      border: 'none',
+                      color: 'white',
+                      padding: '7px 16px',
+                      borderRadius: 6,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    🎉 Mark as Hired
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

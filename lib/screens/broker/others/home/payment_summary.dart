@@ -230,7 +230,8 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
           "isInstall": true,
           "status": "pending_acceptance",
           "paymentStatus": "Paid",
-          "stripePaymentIntent": paymentResult.paymentIntentId,
+          "paymentIntentId": paymentIntentId,
+          "stripePaymentIntent": paymentIntentId,
           "propertyId": provider.propertyId,
           "createdAt": FieldValue.serverTimestamp(),
           "lastMessage": "Payment confirmed. Awaiting your acceptance.",
@@ -261,7 +262,8 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
           "propertyId": provider.propertyId,
           "status": "Awaiting Approval",
           "paymentStatus": "Paid",
-          "stripePaymentIntent": paymentResult.paymentIntentId,
+          "paymentIntentId": paymentIntentId,
+          "stripePaymentIntent": paymentIntentId,
           "serviceDateTime": fullDateTime,
           if (signInstallDt != null) "signInstallDateTime": Timestamp.fromDate(signInstallDt),
           "serviceAddress": provider.serviceAddress,
@@ -300,6 +302,8 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
             "isInstall": true,
             "status": "open", // This makes it visible on the Wrangler job board
             "paymentStatus": "Paid",
+            "paymentIntentId": paymentIntentId,
+            "stripePaymentIntent": paymentIntentId,
             "propertyId": provider.propertyId,
             "createdAt": FieldValue.serverTimestamp(),
           }));

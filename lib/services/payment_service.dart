@@ -26,6 +26,10 @@ class StripePaymentService {
 
   StripePaymentService._internal();
 
+  String? _lastPaymentIntentId;
+
+  String? get lastPaymentIntentId => _lastPaymentIntentId;
+
   Future<String?> initPaymentSheet({
     required String email,
     required double amount,
@@ -59,6 +63,7 @@ class StripePaymentService {
 
       final data = result.data as Map<dynamic, dynamic>;
       final String paymentIntentId = data['paymentIntentId'] ?? '';
+      _lastPaymentIntentId = paymentIntentId;
 
       await Stripe.instance.initPaymentSheet(
         paymentSheetParameters: SetupPaymentSheetParameters(
@@ -132,15 +137,30 @@ class StripePaymentService {
     try {
       await Stripe.instance.presentPaymentSheet();
       EasyLoading.showSuccess('Payment Successful!');
-      return ValidatePaymentResult(success: true, message: 'Success');
+      return ValidatePaymentResult(
+        success: true,
+        message: 'Success',
+        paymentIntentId: _lastPaymentIntentId,
+      );
     } on StripeException catch (e) {
       if (e.error.code == FailureCode.Canceled) {
-        return ValidatePaymentResult(success: false, message: 'Cancelled');
+        return ValidatePaymentResult(
+          success: false,
+          message: 'Cancelled',
+          paymentIntentId: _lastPaymentIntentId,
+        );
       }
       return ValidatePaymentResult(
-          success: false, message: e.error.localizedMessage);
+        success: false,
+        message: e.error.localizedMessage,
+        paymentIntentId: _lastPaymentIntentId,
+      );
     } catch (e) {
-      return ValidatePaymentResult(success: false, message: '$e');
+      return ValidatePaymentResult(
+        success: false,
+        message: '$e',
+        paymentIntentId: _lastPaymentIntentId,
+      );
     }
   }
 }
