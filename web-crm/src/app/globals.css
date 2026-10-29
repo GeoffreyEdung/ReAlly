@@ -1,8 +1,10 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
+  --font-family:   'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
   --bg-base:       #050608;
   --bg-surface:    rgba(18, 20, 26, 0.6);
   --bg-elevated:   rgba(26, 29, 39, 0.7);
@@ -40,7 +42,7 @@
 /* ── Typography & Base ── */
 html, body { 
   height: 100%; 
-  font-family: 'Inter', sans-serif; 
+  font-family: var(--font-family); 
   background: var(--bg-base); 
   color: var(--text-primary); 
   -webkit-font-smoothing: antialiased; 
@@ -383,7 +385,7 @@ td strong { color: var(--text-primary); font-weight: 600; }
   margin-bottom: 28px;
 }
 .admin-input {
-  font-family: 'Inter', sans-serif !important;
+  font-family: inherit !important;
   font-size: 15px !important; font-weight: 500;
   padding: 14px 16px !important;
   border-radius: var(--radius-sm) !important;

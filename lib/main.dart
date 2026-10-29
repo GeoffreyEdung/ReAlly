@@ -142,7 +142,7 @@ class _HomeRouterState extends State<_HomeRouter> {
     super.initState();
     _loadUser();
   }
-   
+
   void _loadUser() {
     setState(() {
       _userFuture = FirebaseFirestore.instance
@@ -217,7 +217,8 @@ class _HomeRouterState extends State<_HomeRouter> {
                 children: [
                   CircularProgressIndicator(),
                   SizedBox(height: 20),
-                  Text("Setting up your profile...", style: TextStyle(fontSize: 14)),
+                  Text("Setting up your profile...",
+                      style: TextStyle(fontSize: 14)),
                 ],
               ),
             ),
@@ -249,7 +250,8 @@ class _HomeRouterState extends State<_HomeRouter> {
           return const DesktopContainer(
             child: Scaffold(
               body: Center(
-                child: Text("Invalid account type. Please sign up with a valid role."),
+                child: Text(
+                    "Invalid account type. Please sign up with a valid role."),
               ),
             ),
           );
@@ -259,7 +261,8 @@ class _HomeRouterState extends State<_HomeRouter> {
           if (mounted) {
             final appProvider = context.read<AppProvider>();
             appProvider.setUserType(userType);
-            final String name = (data['fullName'] ?? data['firstName'] ?? '').toString();
+            final String name =
+                (data['fullName'] ?? data['firstName'] ?? '').toString();
             if (name.isNotEmpty) appProvider.setUserName(name);
 
             // Extract zip code for geo-targeted ads (commented out - ad sales inactive)
