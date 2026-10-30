@@ -351,11 +351,11 @@
 
                 <div class="form-grid">
                     <div class="form-field">
-                        <label for="lead-name">Full Name *</label>
+                        <label for="lead-name">Full Name</label>
                         <input id="lead-name" type="text" placeholder="Jane Smith" autocomplete="name">
                     </div>
                     <div class="form-field">
-                        <label for="lead-email">Email Address *</label>
+                        <label for="lead-email">Email Address</label>
                         <input id="lead-email" type="email" placeholder="jane@example.com" autocomplete="email">
                     </div>
                     <div class="form-field">
@@ -363,7 +363,7 @@
                         <input id="lead-phone" type="tel" placeholder="(555) 000-0000" autocomplete="tel">
                     </div>
                     <div class="form-field">
-                        <label for="lead-zip">Zip Code / City *</label>
+                        <label for="lead-zip">Zip Code / City</label>
                         <input id="lead-zip" type="text" placeholder="Nashville, TN">
                     </div>
                 </div>
@@ -427,6 +427,13 @@
         </div>
         <button class="cookie-btn" onclick="acceptCookies()">Accept</button>
     </div>
+
+    <!-- ── Back to Top Button ── -->
+    <button id="back-to-top" class="back-to-top" type="button" aria-label="Back to top" onclick="scrollToTop()" title="Back to top">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
 
     <!-- ── Firebase SDK (modular, client-side) ── -->
     <script type="module">
@@ -508,10 +515,22 @@
 
     <!-- ── UI Scripts ── -->
     <script>
-        // Navbar scroll effect
+        // Navbar and Back-to-Top scroll effect (passive listener for optimal 60fps performance)
+        const navbar = document.getElementById('navbar');
+        const backToTopBtn = document.getElementById('back-to-top');
+
         window.addEventListener('scroll', () => {
-            document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 50);
-        });
+            const scrollPos = window.scrollY;
+            if (navbar) navbar.classList.toggle('scrolled', scrollPos > 50);
+            if (backToTopBtn) backToTopBtn.classList.toggle('visible', scrollPos > 350);
+        }, { passive: true });
+
+        function scrollToTop() {
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+        }
 
         // Scroll reveal
         const observer = new IntersectionObserver((entries) => {
