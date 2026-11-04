@@ -32,6 +32,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 
   File? _image;
   final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _brokerageController = TextEditingController();
   final TextEditingController _licenseController = TextEditingController();
   final TextEditingController _aboutController = TextEditingController();
@@ -46,6 +47,18 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     _loadExistingProfile();
   }
 
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _phoneController.dispose();
+    _brokerageController.dispose();
+    _licenseController.dispose();
+    _aboutController.dispose();
+    _vehicleMakeController.dispose();
+    _licensePlateController.dispose();
+    super.dispose();
+  }
+
   void _loadExistingProfile() async {
     final uid = _auth.currentUser?.uid;
     if (uid == null) return;
@@ -53,11 +66,15 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       final doc = await _firestore.collection('users').doc(uid).get();
       if (doc.exists && mounted) {
         final existing = (doc.data()?['fullName'] ?? '').toString().trim();
-        if (existing.isNotEmpty && existing != 'ReAlly Member' && existing != 'User') {
-          setState(() {
+        final existingPhone = (doc.data()?['phone'] ?? '').toString().trim();
+        setState(() {
+          if (existing.isNotEmpty && existing != 'ReAlly Member' && existing != 'User') {
             _nameController.text = existing;
-          });
-        }
+          }
+          if (existingPhone.isNotEmpty) {
+            _phoneController.text = existingPhone;
+          }
+        });
       }
     } catch (_) {}
   }
@@ -134,6 +151,13 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                   hintText: "Enter your full name",
                 ),
 
+                InputField(
+                  controller: _phoneController,
+                  fieldName: "Phone Number (Private)",
+                  hintText: "(555) 000-0000",
+                  keyboardType: TextInputType.phone,
+                ),
+
                 if (isBroker) ...[
                   InputField(
                     controller: _brokerageController,
@@ -201,6 +225,13 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       return;
     }
 
+    final String enteredPhone = _phoneController.text.trim();
+    final String cleanPhone = enteredPhone.replaceAll(RegExp(r'[^0-9]'), '');
+    if (cleanPhone.length < 10) {
+      EasyLoading.showError("A valid 10-digit phone number is required");
+      return;
+    }
+
     // 1. Validation
     if (_image == null) {
       EasyLoading.showError("A profile photo is required");
@@ -242,6 +273,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       // 3. Update User Document
       final profileData = {
         'fullName': enteredName,
+        'phone': enteredPhone,
         'photoURL': photoURL,
         'about': _aboutController.text.trim(),
         'profileCompleted': true,

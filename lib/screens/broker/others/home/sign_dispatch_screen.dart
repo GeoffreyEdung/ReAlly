@@ -11,6 +11,7 @@ import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/sanitizer.dart';
 import 'package:really/utils/pricing_calculator.dart';
+import 'package:really/utils/location_service.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:really/services/payment_service.dart';
@@ -31,7 +32,102 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
   final TextEditingController pickupAddressController = TextEditingController();
   final TextEditingController dropoffAddressController = TextEditingController();
   final TextEditingController notesController = TextEditingController();
+  final FocusNode _pickupFocusNode = FocusNode();
+  final FocusNode _dropoffFocusNode = FocusNode();
+
   bool _isPosting = false;
+  double _customSignPrice = PricingCalculator.signServiceCharge;
+  bool _reAllyInstalled = true; // default true for removals
+  double _distanceMiles = 0.0;
+  double _distanceFee = 0.0;
+  bool _isCalculatingDistance = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBrokerCustomPricing();
+    _pickupFocusNode.addListener(() {
+      if (!_pickupFocusNode.hasFocus) {
+        _calculateDistanceFee();
+      }
+    });
+    _dropoffFocusNode.addListener(() {
+      if (!_dropoffFocusNode.hasFocus) {
+        _calculateDistanceFee();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    pickupAddressController.dispose();
+    dropoffAddressController.dispose();
+    notesController.dispose();
+    _pickupFocusNode.dispose();
+    _dropoffFocusNode.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadBrokerCustomPricing() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    try {
+      final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+      if (doc.exists && mounted) {
+        final customRate = doc.data()?['customSignPrice'];
+        if (customRate != null && (customRate is num) && customRate > 0) {
+          setState(() {
+            _customSignPrice = customRate.toDouble();
+          });
+        }
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _calculateDistanceFee() async {
+    final pickup = pickupAddressController.text.trim();
+    final dropoff = dropoffAddressController.text.trim();
+    if (pickup.isEmpty || dropoff.isEmpty) {
+      if (mounted && (_distanceMiles != 0.0 || _distanceFee != 0.0)) {
+        setState(() {
+          _distanceMiles = 0.0;
+          _distanceFee = 0.0;
+        });
+      }
+      return;
+    }
+
+    setState(() => _isCalculatingDistance = true);
+    try {
+      final service = LocationService();
+      final p1 = await service.getCoordinatesFromAddress(pickup);
+      final p2 = await service.getCoordinatesFromAddress(dropoff);
+      if (p1 != null && p2 != null) {
+        final miles = service.calculateDistanceInMiles(p1, p2);
+        final fee = PricingCalculator.calculateDistanceSurcharge(miles);
+        if (mounted) {
+          setState(() {
+            _distanceMiles = miles;
+            _distanceFee = fee;
+            _isCalculatingDistance = false;
+          });
+          return;
+        }
+      }
+    } catch (_) {}
+    if (mounted) {
+      setState(() => _isCalculatingDistance = false);
+    }
+  }
+
+  double get _baseCharge {
+    if (widget.isInstall) {
+      return _customSignPrice;
+    }
+    return _reAllyInstalled ? 0.00 : _customSignPrice;
+  }
+
+  double get _totalCharge => _baseCharge + _distanceFee;
 
   // Opens Google Maps to validate the typed address visually
   Future<void> _previewAddressOnMap() async {
@@ -57,7 +153,7 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
     if (user == null) return;
 
     setState(() => _isPosting = true);
-    EasyLoading.show(status: 'Posting job...');
+    EasyLoading.show(status: 'Calculating transit & verifying...');
 
     try {
       final provider = context.read<AppProvider>();
@@ -79,16 +175,19 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
         0,
       );
 
-      final double charge = widget.isInstall
-          ? PricingCalculator.signServiceCharge
-          : 0.00; // pickup is free if we installed
+      // Verify distance surcharge before charging
+      await _calculateDistanceFee();
 
-      final double wranglerPayout =
-          PricingCalculator.calculateWranglerPayout(isInstall: widget.isInstall);
+      final double charge = _totalCharge;
+      final double basePayout = (widget.isInstall || !_reAllyInstalled)
+          ? PricingCalculator.calculateWranglerPayout(isInstall: true)
+          : PricingCalculator.calculateWranglerPayout(isInstall: false);
+      // Allocate distance fee directly to wrangler payout to compensate for transit
+      final double wranglerPayout = basePayout + _distanceFee;
 
       String? paymentIntentId;
 
-      if (widget.isInstall) {
+      if (charge > 0) {
         if (user.email == null) {
           EasyLoading.dismiss();
           EasyLoading.showError("You must have an email to process payment.");
@@ -96,6 +195,7 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
           return;
         }
 
+        EasyLoading.show(status: 'Initializing payment...');
         paymentIntentId = await StripePaymentService().initPaymentSheet(
           email: user.email!,
           amount: charge,
@@ -117,18 +217,26 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
         EasyLoading.show(status: 'Posting job...');
       }
 
+      final String jobTypeTitle = widget.isInstall
+          ? 'Sign Installation'
+          : (_reAllyInstalled ? 'Sign Removal' : 'Standalone Sign Removal');
+
       final newJobRef = await FirebaseFirestore.instance.collection('signJobs').add(
             Sanitizer.sanitizeMap({
               'brokerId': user.uid,
               'brokerName': provider.userName,
               'brokerageName': brokerageName,
               'isInstall': widget.isInstall,
-              'jobType': widget.isInstall ? 'Sign Installation' : 'Sign Removal',
+              'reAllyInstalled': widget.isInstall ? true : _reAllyInstalled,
+              'jobType': jobTypeTitle,
               'pickupAddress': pickupAddressController.text.trim(),
               'dropoffAddress': dropoffAddressController.text.trim(),
               'notes': notesController.text.trim(),
               'scheduledDateTime': fullDateTime,
               'charge': charge,
+              'baseCharge': _baseCharge,
+              'distanceFee': _distanceFee,
+              'distanceMiles': _distanceMiles,
               'wranglerPayout': wranglerPayout,
               'paymentIntentId': paymentIntentId ?? '',
               'wranglerId': '',
@@ -145,7 +253,6 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
           .get();
 
       for (final doc in wranglers.docs) {
-        // Respect the wrangler's notification preference (default on)
         final bool notificationsOn = doc.data()['jobNotificationsEnabled'] ?? true;
         if (!notificationsOn) continue;
 
@@ -153,7 +260,7 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
           userId: doc.id,
           title: '📍 New Sign Job Available',
           message:
-              '${widget.isInstall ? 'Installation' : 'Removal'} at ${widget.isInstall ? dropoffAddressController.text.trim() : pickupAddressController.text.trim()}. Tap to claim.',
+              '$jobTypeTitle at ${widget.isInstall ? dropoffAddressController.text.trim() : pickupAddressController.text.trim()}. Tap to claim.',
           type: 'new_sign_job',
           bookingId: newJobRef.id,
         );
@@ -167,7 +274,9 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
         context: context,
         successMessage: widget.isInstall
             ? 'Sign installation job posted!\nAny available Wrangler will claim and confirm it.'
-            : 'Sign removal job posted!\nA Wrangler will pick it up shortly.',
+            : (_reAllyInstalled
+                ? 'Sign removal job posted!\nA Wrangler will pick it up shortly.'
+                : 'Standalone sign removal job posted!\nA Wrangler will pick up and return the sign.'),
         onTap: () => openBrokerBottomTabsScreen(context),
       );
     } catch (e) {
@@ -182,9 +291,6 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
   Widget build(BuildContext context) {
     final bool isInstall = widget.isInstall;
     final String jobLabel = isInstall ? 'Sign Installation' : 'Sign Removal';
-    final String chargeLabel = isInstall
-        ? '\$${PricingCalculator.signServiceCharge.toStringAsFixed(2)}'
-        : 'FREE';
 
     return Scaffold(
       appBar: AppBar(
@@ -228,7 +334,7 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
                     Text(
                       isInstall
                           ? 'Post the date and location. Available Sign Wranglers will see the job and claim it. You\'ll be notified when a Wrangler accepts.'
-                          : 'Sign removal is FREE as long as ReAlly handled the original installation. Post the location and a Wrangler will handle pickup.',
+                          : 'Sign removal is complimentary when ReAlly handled the original installation. For non-ReAlly or standalone signs, a standard service fee applies.',
                       style: TextStyle(
                         fontSize: 13,
                         color: ReallyColors.deepBlue.withValues(alpha: 0.8),
@@ -238,31 +344,186 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 30),
+              const SizedBox(height: 24),
 
-              // Charge
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Service Charge',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: Theme.of(context).colorScheme.onSurface,
+              // Removal Type Selector (only for Removals)
+              if (!isInstall) ...[
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: _reAllyInstalled ? ReallyColors.deepBlue : ReallyColors.primaryOrange,
+                      width: 1.5,
                     ),
                   ),
-                  Text(
-                    chargeLabel,
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: isInstall
-                          ? ReallyColors.primaryOrange
-                          : Colors.green,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Was this sign installed through ReAlly?',
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 6),
+                      InkWell(
+                        onTap: () => setState(() => _reAllyInstalled = true),
+                        borderRadius: BorderRadius.circular(8),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                          child: Row(
+                            children: [
+                              Icon(
+                                _reAllyInstalled ? Icons.radio_button_checked : Icons.radio_button_off,
+                                color: _reAllyInstalled ? ReallyColors.deepBlue : Colors.grey,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 10),
+                              const Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('Yes, ReAlly installed this sign', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                                    SizedBox(height: 2),
+                                    Text('Complimentary bundled removal (\$0.00)', style: TextStyle(fontSize: 12, color: Colors.green)),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const Divider(height: 12),
+                      InkWell(
+                        onTap: () => setState(() => _reAllyInstalled = false),
+                        borderRadius: BorderRadius.circular(8),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                          child: Row(
+                            children: [
+                              Icon(
+                                !_reAllyInstalled ? Icons.radio_button_checked : Icons.radio_button_off,
+                                color: !_reAllyInstalled ? ReallyColors.primaryOrange : Colors.grey,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text('No, another company or agent installed it', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Standalone removal & return (\$${_customSignPrice.toStringAsFixed(2)})',
+                                      style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
+                const SizedBox(height: 24),
+              ],
+
+              // Cost Summary Card
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: ReallyColors.softBlueGrey, width: 0.5),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          isInstall
+                              ? 'Sign Installation Service'
+                              : (_reAllyInstalled ? 'Bundled Sign Removal' : 'Standalone Sign Removal'),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
+                        ),
+                        Text(
+                          _baseCharge == 0.0 ? 'FREE' : '\$${_baseCharge.toStringAsFixed(2)}',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: _baseCharge == 0.0 ? Colors.green : Theme.of(context).colorScheme.onSurface,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (_distanceFee > 0 || _isCalculatingDistance) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.route, size: 14, color: ReallyColors.primaryOrange),
+                              const SizedBox(width: 4),
+                              Text(
+                                _isCalculatingDistance
+                                    ? 'Calculating transit distance...'
+                                    : 'Distance Surcharge (${_distanceMiles.toStringAsFixed(1)} mi)',
+                                style: const TextStyle(fontSize: 12, color: ReallyColors.primaryOrange, fontWeight: FontWeight.w500),
+                              ),
+                            ],
+                          ),
+                          _isCalculatingDistance
+                              ? const SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: ReallyColors.primaryOrange),
+                                )
+                              : Text(
+                                  '+\$${_distanceFee.toStringAsFixed(2)}',
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    color: ReallyColors.primaryOrange,
+                                  ),
+                                ),
+                        ],
+                      ),
+                      if (!_isCalculatingDistance) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          'Standard coverage is 25 miles. Overages are billed at \$${PricingCalculator.distanceSurchargePerMile.toStringAsFixed(2)}/mile.',
+                          style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                        ),
+                      ],
+                    ],
+                    const Divider(height: 20),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Total Due',
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        ),
+                        Text(
+                          _totalCharge == 0.0 ? 'FREE' : '\$${_totalCharge.toStringAsFixed(2)}',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: _totalCharge == 0.0 ? Colors.green : ReallyColors.primaryOrange,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 30),
 
@@ -330,6 +591,7 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
                 label: 'Pickup Address',
                 hintText: 'Where should the sign be picked up from?',
                 controller: pickupAddressController,
+                focusNode: _pickupFocusNode,
                 maxLines: 2,
               ),
               const SizedBox(height: 16),
@@ -337,6 +599,7 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
                 label: widget.isInstall ? 'Install / Dropoff Address' : 'Return Address',
                 hintText: widget.isInstall ? 'Where will the sign be installed?' : 'Where should the sign be returned?',
                 controller: dropoffAddressController,
+                focusNode: _dropoffFocusNode,
                 maxLines: 2,
               ),
               const SizedBox(height: 6),

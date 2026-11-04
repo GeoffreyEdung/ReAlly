@@ -24,6 +24,7 @@ interface AppUser {
   isApproved?: boolean;
   createdAt?: Timestamp;
   customFeePercentage?: number | null;
+  customSignPrice?: number | null;
   phone?: string;
   serviceAddress?: string;
   serviceRadius?: number;
@@ -66,6 +67,7 @@ export default function UsersPage() {
 
   const [selectedUser, setSelectedUser] = useState<AppUser | null>(null);
   const [feePercent, setFeePercent] = useState<string>('');
+  const [customSignCharge, setCustomSignCharge] = useState<string>('');
 
   const fetchUsers = useCallback(async () => {
     try {
@@ -115,14 +117,22 @@ export default function UsersPage() {
   const openEditModal = (u: AppUser) => {
     setSelectedUser(u);
     setFeePercent(u.customFeePercentage ? (u.customFeePercentage * 100).toString() : '');
+    setCustomSignCharge(u.customSignPrice ? u.customSignPrice.toString() : '');
   };
 
   const saveCustomFee = async () => {
     if (!selectedUser) return;
     setActionLoading('saving_fee');
-    const val = parseFloat(feePercent) / 100;
+    const feeVal = parseFloat(feePercent) / 100;
+    const signVal = parseFloat(customSignCharge);
     try {
-      const updates = isNaN(val) ? { customFeePercentage: null } : { customFeePercentage: val };
+      const updates: Record<string, any> = {};
+      if (selectedUser.userType === 'ally') {
+        updates.customFeePercentage = isNaN(feeVal) ? null : feeVal;
+      }
+      if (selectedUser.userType === 'broker') {
+        updates.customSignPrice = isNaN(signVal) ? null : signVal;
+      }
       await updateDoc(doc(db, 'users', selectedUser.id), updates);
       setUsers(prev => prev.map(u => u.id === selectedUser.id ? { ...u, ...updates } : u));
       setSelectedUser(null);
@@ -214,7 +224,16 @@ export default function UsersPage() {
                           </div>
                         </div>
                       </td>
-                      <td style={{ whiteSpace: 'nowrap' }}><span className={`badge ${roleBadge(u.userType || '')}`}>{ROLE_LABELS[u.userType || ''] || u.userType}</span></td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        <span className={`badge ${roleBadge(u.userType || '')}`}>{ROLE_LABELS[u.userType || ''] || u.userType}</span>
+                        {u.customSignPrice && (
+                          <div style={{ marginTop: 4 }}>
+                            <span className="badge" style={{ background: 'rgba(168,85,247,0.15)', color: '#c084fc', border: '1px solid rgba(168,85,247,0.3)', fontSize: 10, padding: '2px 6px' }}>
+                              ${u.customSignPrice.toFixed(2)} Sign Rate
+                            </span>
+                          </div>
+                        )}
+                      </td>
                       <td style={{ color: 'var(--text-muted)', fontSize: 13 }}>{u.email || 'No email'}</td>
                       <td style={{ whiteSpace: 'nowrap' }}>
                         {!needsApproval ? (
@@ -422,6 +441,23 @@ export default function UsersPage() {
                 />
                 <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 6, lineHeight: 1.4 }}>
                   Leave blank to use the global platform split. Enter a number (like 15) to override the split for this specific user.
+                </p>
+              </div>
+            )}
+
+            {selectedUser.userType === 'broker' && (
+              <div style={{ marginBottom: 24 }}>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 8, textTransform: 'uppercase' }}>Custom Sign Service Charge ($)</label>
+                <input 
+                  type="number"
+                  placeholder="e.g. 59 (Standard platform fee is $49)"
+                  className="admin-input"
+                  style={{ width: '100%' }}
+                  value={customSignCharge}
+                  onChange={e => setCustomSignCharge(e.target.value)}
+                />
+                <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 6, lineHeight: 1.4 }}>
+                  Leave blank to use the standard $49.00 fee. Enter 59 for Partner Media Teams and Freelancers booking signs through this Broker account.
                 </p>
               </div>
             )}

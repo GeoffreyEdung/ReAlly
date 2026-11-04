@@ -19,6 +19,7 @@ service cloud.firestore {
       return (!('firstName' in data) || data.firstName is string && data.firstName.size() <= 100) &&
              (!('lastName' in data) || data.lastName is string && data.lastName.size() <= 100) &&
              (!('email' in data) || data.email is string && data.email.size() <= 255) &&
+             (!('phone' in data) || data.phone is string && data.phone.size() <= 30) &&
              (!('bio' in data) || data.bio is string && data.bio.size() <= 2000) &&
              (!('brokerageName' in data) || data.brokerageName is string && data.brokerageName.size() <= 150) &&
              (!('fullName' in data) || data.fullName is string && data.fullName.size() <= 100) &&
@@ -26,9 +27,14 @@ service cloud.firestore {
              (!('licenseNumber' in data) || data.licenseNumber is string && data.licenseNumber.size() <= 50) &&
              // photoURL can be a long Google CDN URL — 2000 chars to match URL max length
              (!('photoURL' in data) || data.photoURL is string && data.photoURL.size() <= 2000) &&
+             (!('vehicleMake' in data) || data.vehicleMake is string && data.vehicleMake.size() <= 100) &&
              (!('vehicleMakeModel' in data) || data.vehicleMakeModel is string && data.vehicleMakeModel.size() <= 100) &&
              (!('licensePlate' in data) || data.licensePlate is string && data.licensePlate.size() <= 50) &&
              (!('selfieUrl' in data) || data.selfieUrl is string && data.selfieUrl.size() <= 2000) &&
+             (!('profileCompleted' in data) || data.profileCompleted is bool) &&
+             (!('customSignPrice' in data) || data.customSignPrice is number) &&
+             (!('customFeePercentage' in data) || data.customFeePercentage is number) &&
+             (!('isApproved' in data) || data.isApproved is bool) &&
              // FCM push token and notification preference flags written by the Flutter app
              (!('fcmToken' in data) || data.fcmToken is string && data.fcmToken.size() <= 500) &&
              (!('notificationsEnabled' in data) || data.notificationsEnabled is bool) &&

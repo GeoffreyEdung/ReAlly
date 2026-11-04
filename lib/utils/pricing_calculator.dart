@@ -113,6 +113,17 @@ class PricingCalculator {
     return isInstall ? wranglerInstallPayout : wranglerPickupPayout;
   }
 
+  // Distance surcharge thresholds
+  static const double baseCoverageRadiusMiles = 25.0;
+  static const double distanceSurchargePerMile = 1.50;
+
+  /// Calculate distance surcharge for trips exceeding standard coverage radius (25 miles)
+  static double calculateDistanceSurcharge(double distanceInMiles) {
+    if (distanceInMiles <= baseCoverageRadiusMiles) return 0.0;
+    final excessMiles = distanceInMiles - baseCoverageRadiusMiles;
+    return excessMiles * distanceSurchargePerMile;
+  }
+
   /// Get fee percentage display text
   static String getFeePercentageText(bool isMyAlly) {
     return isMyAlly

@@ -8,6 +8,9 @@
     "start": "next start",
     "lint": "eslint"
   },
+  "engines": {
+    "node": "22"
+  },
   "dependencies": {
     "chart.js": "^4.5.1",
     "date-fns": "^4.4.0",

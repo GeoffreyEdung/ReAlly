@@ -3,7 +3,7 @@
 
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { db, functions } from '@/lib/firebase';
-import { collection, getDocs, doc, getDoc, deleteDoc, query, orderBy, Timestamp } from 'firebase/firestore';
+import { collection, getDocs, doc, getDoc, updateDoc, deleteDoc, query, orderBy, Timestamp } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { format } from 'date-fns';
 import { 
@@ -139,6 +139,35 @@ export default function WaitlistPage() {
           entryMap.set(key, lead);
         }
       }
+
+      // 3b. Add direct mobile app signups (like Gio) who registered directly in the app
+      usersSnap.forEach(d => {
+        const u = d.data();
+        if (u.userType === 'ally' || u.userType === 'signWrangler') {
+          const key = u.email ? u.email.toLowerCase().trim() : d.id;
+          if (!entryMap.has(key)) {
+            entryMap.set(key, {
+              id: d.id,
+              fullName: (u.fullName && u.fullName !== 'ReAlly Member' && u.fullName !== 'User')
+                ? u.fullName
+                : `${u.firstName || ''} ${u.lastName || ''}`.trim() || 'Applicant',
+              email: u.email,
+              phone: u.phone,
+              address: u.serviceAddress || u.address || u.zip,
+              driversLicense: u.driversLicense,
+              driversLicenseURL: u.driversLicenseURL || (u.driversLicense && String(u.driversLicense).startsWith('http') ? u.driversLicense : undefined),
+              insuranceDocURL: u.insuranceDocURL || u.insuranceURL,
+              portfolioUrl: (u.portfolio && Array.isArray(u.portfolio) && u.portfolio.length > 0) ? u.portfolio[0] : (u.portfolioUrl || u.portfolio),
+              photoURL: u.photoURL,
+              appUserId: d.id,
+              isApproved: u.isApproved ?? false,
+              userType: u.userType,
+              status: u.isApproved ? 'hired' : 'in_review',
+              requestedAt: u.createdAt || Timestamp.now()
+            });
+          }
+        }
+      });
 
       const combined = Array.from(entryMap.values()).map(entry => {
         const emailKey = entry.email?.toLowerCase().trim() || '';
@@ -309,8 +338,25 @@ export default function WaitlistPage() {
 
     setActionLoading(id);
     try {
-      const updateFn = httpsCallable(functions, 'updateWaitlistStatus');
-      await updateFn({ waitlistId: id, status: newStatus });
+      try {
+        const updateFn = httpsCallable(functions, 'updateWaitlistStatus');
+        await updateFn({ waitlistId: id, status: newStatus });
+      } catch (_) {
+        // Fallback if the user registered directly in the app and has no waitlist doc
+      }
+
+      // Ensure the registered app user's document is synchronized in Firestore
+      const targetUser = entries.find(e => e.id === id);
+      const appUid = targetUser?.appUserId || id;
+      if (appUid) {
+        try {
+          if (newStatus === 'accepted' || newStatus === 'hired') {
+            await updateDoc(doc(db, 'users', appUid), { isApproved: true });
+          } else if (newStatus === 'declined') {
+            await updateDoc(doc(db, 'users', appUid), { isApproved: false });
+          }
+        } catch (_) {}
+      }
       
       setEntries(prev => prev.map(e => e.id === id ? { ...e, status: newStatus, isApproved: newStatus === 'accepted' || newStatus === 'hired' } : e));
       if (selectedApplicant?.id === id) {

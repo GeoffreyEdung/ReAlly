@@ -7,6 +7,8 @@ class InputField2 extends StatelessWidget {
   final int maxLines;
   final String? hintText;
   final TextEditingController controller;
+  final FocusNode? focusNode;
+  final void Function(String)? onChanged;
 
   const InputField2({
     super.key,
@@ -15,6 +17,8 @@ class InputField2 extends StatelessWidget {
     this.maxLines = 1,
     this.hintText,
     required this.controller,
+    this.focusNode,
+    this.onChanged,
   });
 
   @override
@@ -37,6 +41,8 @@ class InputField2 extends StatelessWidget {
             initialValue: value,
             maxLines: maxLines,
             controller: controller,
+            focusNode: focusNode,
+            onChanged: onChanged,
             cursorColor: ReallyColors.deepBlue2,
             decoration: InputDecoration(
               hintStyle: const TextStyle(
