@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:really/components/primary/empty_state.dart';
 import 'package:really/components/secondary/for-freelancer/item_card.dart';
 import 'package:really/screens/sign_wrangler/others/home/job_in_progress.dart';
 import 'package:really/screens/sign_wrangler/others/home/job_pending.dart';
@@ -383,16 +384,20 @@ class _HomeScreenState extends State<HomeScreen> {
                     });
 
                     if (docs.isEmpty) {
-                      String emptyMessage = "No jobs available";
-                      if (selectedIndex == 0) emptyMessage = "No jobs pending";
-                      if (selectedIndex == 1) emptyMessage = "No jobs in progress";
-                      if (selectedIndex == 2) emptyMessage = "No complete jobs";
+                      String emptyTitle = "No Jobs Pending";
+                      String emptySubtitle = "New sign install or removal requests will appear here.";
+                      if (selectedIndex == 1) {
+                        emptyTitle = "No Jobs In Progress";
+                        emptySubtitle = "Jobs you have accepted and are currently handling will appear here.";
+                      } else if (selectedIndex == 2) {
+                        emptyTitle = "No Completed Jobs Yet";
+                        emptySubtitle = "Your completed sign installations and removals will be archived here.";
+                      }
 
-                      return Center(
-                        child: Text(
-                          emptyMessage,
-                          style: const TextStyle(fontSize: 16, color: Colors.grey),
-                        ),
+                      return EmptyStateWidget(
+                        icon: Icons.assignment_turned_in_outlined,
+                        title: emptyTitle,
+                        subtitle: emptySubtitle,
                       );
                     }
 

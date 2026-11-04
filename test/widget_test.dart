@@ -53,6 +53,18 @@ void main() {
       expect(PricingCalculator.calculateWranglerPayout(isInstall: false), 20.0);
     });
 
+    test('calculateDistanceSurcharge charges \$1.50 per mile beyond 25 miles', () {
+      // At or below 25 miles base radius -> $0
+      expect(PricingCalculator.calculateDistanceSurcharge(0.0), 0.0);
+      expect(PricingCalculator.calculateDistanceSurcharge(15.0), 0.0);
+      expect(PricingCalculator.calculateDistanceSurcharge(25.0), 0.0);
+
+      // Beyond 25 miles -> $1.50 per mile
+      expect(PricingCalculator.calculateDistanceSurcharge(26.0), 1.50);
+      expect(PricingCalculator.calculateDistanceSurcharge(35.0), 15.00); // 10 * 1.5
+      expect(PricingCalculator.calculateDistanceSurcharge(50.0), 37.50); // 25 * 1.5
+    });
+
     test('formatCurrency formats values properly', () {
       expect(PricingCalculator.formatCurrency(49.0), '\$49.00');
       expect(PricingCalculator.formatCurrency(199.5), '\$199.50');

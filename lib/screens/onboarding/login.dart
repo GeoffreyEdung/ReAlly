@@ -519,7 +519,7 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     } catch (e) {
       EasyLoading.dismiss();
-      EasyLoading.showError("Apple login failed: ${e.toString()}");
+      EasyLoading.showError("Apple sign-in could not be completed. Please try again or use another sign-in method.");
     }
   }
 

@@ -1,12 +1,36 @@
 import 'package:flutter/material.dart';
 import 'package:really/components/constants/user_type.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AppProvider extends ChangeNotifier {
+  static const String _themePrefKey = 'user_theme_mode';
+
   UserType userType = UserType.none;
   String userName = "";
   String bookingMode = "";
   ThemeMode themeMode = ThemeMode.dark;
   String? userZipCode;
+
+  AppProvider() {
+    _loadPreferences();
+  }
+
+  Future<void> _loadPreferences() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedTheme = prefs.getString(_themePrefKey);
+      if (savedTheme != null) {
+        if (savedTheme == 'light') {
+          themeMode = ThemeMode.light;
+        } else if (savedTheme == 'dark') {
+          themeMode = ThemeMode.dark;
+        } else {
+          themeMode = ThemeMode.system;
+        }
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
 
   Map<String, dynamic> bookingInfo = {};
   String freelancerType = "";
@@ -62,9 +86,13 @@ class AppProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setThemeMode(ThemeMode mode) {
+  void setThemeMode(ThemeMode mode) async {
     themeMode = mode;
     notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_themePrefKey, mode.name);
+    } catch (_) {}
   }
 
   void setUserZipCode(String? zip) {

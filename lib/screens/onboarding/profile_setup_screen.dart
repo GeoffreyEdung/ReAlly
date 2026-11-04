@@ -316,7 +316,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     } catch (e, stack) {
       FirebaseCrashlytics.instance
           .recordError(e, stack, reason: 'Profile Setup Failure');
-      EasyLoading.showError("Error: ${e.toString()}");
+      EasyLoading.showError("Unable to save profile details. Please try again.");
     }
   }
 }

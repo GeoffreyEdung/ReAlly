@@ -488,7 +488,7 @@ class _SignupScreenState extends State<SignupScreen> {
       }
     } catch (e) {
       EasyLoading.dismiss();
-      EasyLoading.showError("Apple sign up failed: ${e.toString()}");
+      EasyLoading.showError("Apple sign-up could not be completed. Please try again or use another sign-in method.");
     }
   }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:really/components/primary/empty_state.dart';
 import 'package:really/components/secondary/for-freelancer/item_card.dart';
 import 'package:really/screens/ally/others/home/job_in_progress.dart';
 import 'package:really/screens/ally/others/home/job_pending.dart';
@@ -226,14 +227,20 @@ class _HomeScreenState extends State<HomeScreen> {
                     }).toList();
 
                     if (docs.isEmpty) {
-                      return Center(
-                        child: Text(
-                          "No jobs available",
-                          style: TextStyle(
-                            fontSize: 16,
-                            color: Theme.of(context).colorScheme.outline,
-                          ),
-                        ),
+                      String emptyTitle = "No Pending Jobs";
+                      String emptySubtitle = "New service requests from brokers in your area will appear here in real time.";
+                      if (selectedIndex == 1) {
+                        emptyTitle = "No Active Jobs";
+                        emptySubtitle = "Jobs you are currently working on will be displayed here.";
+                      } else if (selectedIndex == 2) {
+                        emptyTitle = "No Completed Jobs Yet";
+                        emptySubtitle = "Once you finish service requests, your completed work history will be saved here.";
+                      }
+
+                      return EmptyStateWidget(
+                        icon: Icons.work_outline_rounded,
+                        title: emptyTitle,
+                        subtitle: emptySubtitle,
                       );
                     }
 

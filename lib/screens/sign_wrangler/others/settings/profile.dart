@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/input_field.dart';
@@ -404,7 +405,20 @@ class _SignWranglerProfileScreenState extends State<SignWranglerProfileScreen> w
                 : (networkUrl != null && networkUrl.isNotEmpty)
                     ? ClipRRect(
                         borderRadius: BorderRadius.circular(8),
-                        child: Image.network(networkUrl, fit: BoxFit.cover),
+                        child: CachedNetworkImage(
+                          imageUrl: networkUrl,
+                          fit: BoxFit.cover,
+                          placeholder: (context, url) => const Center(
+                            child: SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          ),
+                          errorWidget: (context, url, error) => const Center(
+                            child: Icon(Icons.broken_image, color: Colors.grey),
+                          ),
+                        ),
                       )
                     : Column(
                         mainAxisAlignment: MainAxisAlignment.center,

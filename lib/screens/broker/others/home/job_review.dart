@@ -303,20 +303,26 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
     final String freelancerName = isSignJob ? (data?['wranglerName'] ?? "Unknown Wrangler") : (data?['freelancerName'] ?? "Unknown Ally");
     // Use the live-fetched photo URL (fetched directly from the user's profile doc)
     final String photoUrl = _freelancerPhotoURL ?? "";
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final cardColor = isDark ? ReallyColors.slateMedium : theme.colorScheme.surface;
+    final cardBorder = isDark ? Colors.white.withValues(alpha: 0.1) : Colors.black.withValues(alpha: 0.08);
+    final textPrimary = theme.colorScheme.onSurface;
+    final textSecondary = theme.colorScheme.onSurfaceVariant;
 
     return Scaffold(
-      backgroundColor: ReallyColors.slateDark,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: ReallyColors.slateDark,
+        backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
+          icon: Icon(Icons.arrow_back_ios, color: textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           "Job Details",
           style: TextStyle(
-            color: Colors.white,
+            color: textPrimary,
             fontSize: 18,
             fontWeight: FontWeight.bold,
           ),
@@ -325,7 +331,7 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
         actions: [
           if (status != 'open' && freelancerName.isNotEmpty)
             IconButton(
-              icon: const Icon(Icons.chat_bubble_outline, color: Colors.white),
+              icon: Icon(Icons.chat_bubble_outline, color: textPrimary),
               onPressed: () {
                 final String? freelancerId = data?['freelancerId'];
                 final String? wranglerId = data?['wranglerId'];
@@ -360,19 +366,27 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: ReallyColors.slateMedium,
+                  color: cardColor,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+                  border: Border.all(color: cardBorder),
+                  boxShadow: [
+                    if (!isDark)
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.04),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                  ],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: textPrimary,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -386,13 +400,13 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
                             children: [
                               Text(
                                 mainAddressStr,
-                                style: const TextStyle(color: ReallyColors.semiTransparent2, fontSize: 14),
+                                style: TextStyle(color: textSecondary, fontSize: 14),
                               ),
                               if (secondaryAddressStr.isNotEmpty) ...[
                                 const SizedBox(height: 4),
                                 Text(
                                   secondaryAddressStr,
-                                  style: const TextStyle(color: ReallyColors.semiTransparent2, fontSize: 14),
+                                  style: TextStyle(color: textSecondary, fontSize: 14),
                                 ),
                               ]
                             ],
@@ -413,7 +427,7 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
                           child: Text(
                             status,
                             style: TextStyle(
-                              color: status == 'Completed' ? Colors.greenAccent : Colors.orangeAccent,
+                              color: status == 'Completed' ? Colors.green : Colors.orange,
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
                             ),
@@ -421,8 +435,8 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
                         ),
                         Text(
                           "\$${price.toStringAsFixed(2)}",
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: textPrimary,
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
                           ),
@@ -436,10 +450,10 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
 
               // --- Freelancer Context Card ---
               if (status != 'open' && freelancerName.isNotEmpty) ...[
-                const Text(
+                Text(
                   "Assigned To",
                   style: TextStyle(
-                    color: Colors.white,
+                    color: textPrimary,
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),
@@ -448,9 +462,17 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
                 Container(
                   padding: const EdgeInsets.all(15),
                   decoration: BoxDecoration(
-                    color: ReallyColors.slateMedium,
+                    color: cardColor,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+                    border: Border.all(color: cardBorder),
+                    boxShadow: [
+                      if (!isDark)
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.04),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                    ],
                   ),
                   child: Row(
                     children: [
@@ -465,12 +487,12 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
                           children: [
                             Text(
                               freelancerName,
-                              style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                              style: TextStyle(color: textPrimary, fontSize: 16, fontWeight: FontWeight.bold),
                             ),
                             const SizedBox(height: 4),
                             Text(
                               isSignJob ? "Sign Wrangler" : "Ally",
-                              style: const TextStyle(color: ReallyColors.semiTransparent2, fontSize: 12),
+                              style: TextStyle(color: textSecondary, fontSize: 12),
                             ),
                           ],
                         ),
@@ -480,10 +502,10 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
                 ),
                 const SizedBox(height: 25),
               ] else ...[
-                const Text(
+                Text(
                   "Assigned To",
                   style: TextStyle(
-                    color: Colors.white,
+                    color: textPrimary,
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),
@@ -492,23 +514,23 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
                 Container(
                   padding: const EdgeInsets.all(15),
                   decoration: BoxDecoration(
-                    color: ReallyColors.slateMedium,
+                    color: cardColor,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+                    border: Border.all(color: cardBorder),
                   ),
-                  child: const Text(
+                  child: Text(
                     "Waiting for a freelancer to claim this job.",
-                    style: TextStyle(color: ReallyColors.semiTransparent2, fontSize: 14),
+                    style: TextStyle(color: textSecondary, fontSize: 14),
                   ),
                 ),
                 const SizedBox(height: 25),
               ],
 
               // --- Proofs Section ---
-              const Text(
+              Text(
                 "Uploaded Proofs",
                 style: TextStyle(
-                  color: Colors.white,
+                  color: textPrimary,
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
                 ),
@@ -521,35 +543,36 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
                   padding: const EdgeInsets.all(15),
                   margin: const EdgeInsets.only(bottom: 15),
                   decoration: BoxDecoration(
-                    color: ReallyColors.slateMedium,
+                    color: cardColor,
                     borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: cardBorder),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         "Message / Links:",
                         style: TextStyle(
-                            color: ReallyColors.semiTransparent2,
+                            color: textSecondary,
                             fontSize: 12,
                             fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 5),
                       Text(
                         data!['completionMessage'],
-                        style: const TextStyle(color: Colors.white),
+                        style: TextStyle(color: textPrimary),
                       ),
                     ],
                   ),
                 ),
                 
               if (proofs.isEmpty)
-                const Center(
+                Center(
                   child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: 30),
+                    padding: const EdgeInsets.symmetric(vertical: 30),
                     child: Text(
                       "No photos uploaded yet.",
-                      style: TextStyle(color: ReallyColors.semiTransparent2),
+                      style: TextStyle(color: textSecondary),
                     ),
                   ),
                 )
@@ -583,11 +606,11 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
                           imageUrl: proofs[index],
                           fit: BoxFit.cover,
                           errorWidget: (context, url, error) => Container(
-                            color: ReallyColors.slateMedium,
-                            child: const Icon(Icons.broken_image, color: Colors.white54),
+                            color: cardColor,
+                            child: Icon(Icons.broken_image, color: textSecondary),
                           ),
                           placeholder: (context, url) => Container(
-                            color: ReallyColors.slateMedium,
+                            color: cardColor,
                             child: const Center(
                               child: CircularProgressIndicator(),
                             ),
@@ -625,7 +648,7 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
                       alignment: Alignment.center,
                       child: Text(
                         "Job is currently $status.",
-                        style: const TextStyle(color: Colors.white70, fontStyle: FontStyle.italic),
+                        style: TextStyle(color: textSecondary, fontStyle: FontStyle.italic),
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -637,17 +660,17 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
                         final confirm = await showDialog<bool>(
                           context: context,
                           builder: (ctx) => AlertDialog(
-                            backgroundColor: ReallyColors.slateDark,
-                            title: const Text("Cancel Job", style: TextStyle(color: Colors.white)),
-                            content: const Text("Are you sure you want to cancel this job? If you paid a service charge, it will be automatically refunded.", style: TextStyle(color: Colors.white70)),
+                            backgroundColor: theme.colorScheme.surface,
+                            title: Text("Cancel Job", style: TextStyle(color: textPrimary, fontWeight: FontWeight.bold)),
+                            content: Text("Are you sure you want to cancel this job? If you paid a service charge, it will be automatically refunded.", style: TextStyle(color: textSecondary)),
                             actions: [
                               TextButton(
                                 onPressed: () => Navigator.pop(ctx, false),
-                                child: const Text("No"),
+                                child: Text("No", style: TextStyle(color: textPrimary)),
                               ),
                               TextButton(
                                 onPressed: () => Navigator.pop(ctx, true),
-                                child: const Text("Yes, Cancel", style: TextStyle(color: Colors.redAccent)),
+                                child: const Text("Yes, Cancel", style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
                               ),
                             ],
                           ),
@@ -665,7 +688,7 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
                   alignment: Alignment.center,
                   child: Text(
                     "Job is currently $status.",
-                    style: const TextStyle(color: Colors.white70, fontStyle: FontStyle.italic),
+                    style: TextStyle(color: textSecondary, fontStyle: FontStyle.italic),
                   ),
                 )
               else

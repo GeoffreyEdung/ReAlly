@@ -375,7 +375,7 @@ class _ComplianceScreenState extends State<ComplianceScreen> {
     } catch (e, stack) {
       FirebaseCrashlytics.instance
           .recordError(e, stack, reason: 'Compliance Save Failure');
-      EasyLoading.showError('Error: ${e.toString()}');
+      EasyLoading.showError('Unable to complete compliance setup. Please try again.');
     }
   }
 

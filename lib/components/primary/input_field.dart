@@ -65,12 +65,18 @@ class _InputFieldState extends State<InputField> {
       children: [
         Text(
           widget.fieldName,
-          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
         ),
-        const SizedBox(height: 5),
-        SizedBox(
-          height: widget.maxLines > 1 ? 80 : 50,
-          width: MediaQuery.of(context).size.width,
+        const SizedBox(height: 6),
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: widget.maxLines > 1 ? 80 : 50,
+            minWidth: double.infinity,
+          ),
           child: TextFormField(
             maxLines: widget.maxLines,
             controller: widget.controller,
@@ -81,6 +87,10 @@ class _InputFieldState extends State<InputField> {
             cursorColor: ReallyColors.deepBlue2,
             readOnly: widget.readOnly,
             validator: widget.validator,
+            style: TextStyle(
+              fontSize: 14,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
             decoration: InputDecoration(
               hintStyle: TextStyle(
                 fontSize: 14,
@@ -88,8 +98,8 @@ class _InputFieldState extends State<InputField> {
               ),
               hintText: widget.hintText,
               contentPadding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 10,
+                horizontal: 14,
+                vertical: 14,
               ),
               filled: true,
               fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
@@ -100,7 +110,7 @@ class _InputFieldState extends State<InputField> {
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
                 borderSide: BorderSide(
-                  color: Theme.of(context).dividerColor,
+                  color: Theme.of(context).dividerColor.withValues(alpha: 0.15),
                   width: 0.5,
                 ),
               ),
@@ -108,7 +118,21 @@ class _InputFieldState extends State<InputField> {
                 borderRadius: const BorderRadius.all(Radius.circular(16)),
                 borderSide: BorderSide(
                   color: Theme.of(context).colorScheme.primary,
+                  width: 1.5,
+                ),
+              ),
+              errorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: const BorderSide(
+                  color: Colors.redAccent,
                   width: 1,
+                ),
+              ),
+              focusedErrorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: const BorderSide(
+                  color: Colors.redAccent,
+                  width: 1.5,
                 ),
               ),
               suffixIcon: widget.suffixIcon != null
@@ -120,7 +144,7 @@ class _InputFieldState extends State<InputField> {
             ),
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 18),
       ],
     );
   }

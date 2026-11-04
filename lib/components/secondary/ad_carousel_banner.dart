@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:really/utils/ad_dismissal_manager.dart';
@@ -191,10 +192,20 @@ class _AdCarouselBannerState extends State<AdCarouselBanner> {
                             height: 50,
                             color: isDark ? Colors.grey[850] : Colors.grey[100],
                             child: (imageUrl != null && imageUrl.isNotEmpty)
-                                ? Image.network(
-                                    imageUrl,
+                                ? CachedNetworkImage(
+                                    imageUrl: imageUrl,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => const Icon(
+                                    placeholder: (_, __) => Center(
+                                      child: SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: ReallyColors.primaryOrange.withValues(alpha: 0.5),
+                                        ),
+                                      ),
+                                    ),
+                                    errorWidget: (_, __, ___) => const Icon(
                                       Icons.storefront,
                                       color: ReallyColors.primaryOrange,
                                       size: 26,
