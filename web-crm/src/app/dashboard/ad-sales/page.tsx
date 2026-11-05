@@ -9,6 +9,7 @@ import {
   orderBy, 
   doc, 
   updateDoc, 
+  deleteDoc,
   addDoc, 
   serverTimestamp, 
   Timestamp 
@@ -146,6 +147,38 @@ export default function AdSalesControlCenter() {
     } catch (err) {
       console.error(err);
       alert('Failed to reject ad.');
+    }
+  };
+
+  const handleDeleteAd = async (adId: string, businessName?: string) => {
+    const confirmDelete = window.confirm(
+      `Are you sure you want to permanently delete the ad for "${businessName || 'this advertiser'}"?\n\nThis will remove it completely from rotation and delete the document from the database.`
+    );
+    if (!confirmDelete) return;
+
+    try {
+      await deleteDoc(doc(db, 'ads', adId));
+      setAds(prev => prev.filter(a => a.id !== adId));
+      alert('Ad campaign successfully deleted.');
+    } catch (err: any) {
+      console.error(err);
+      alert(`Failed to delete ad: ${err.message}`);
+    }
+  };
+
+  const handleDeleteProposal = async (proposalId: string, businessName?: string) => {
+    const confirmDelete = window.confirm(
+      `Are you sure you want to permanently delete the proposal for "${businessName || 'this prospect'}"?`
+    );
+    if (!confirmDelete) return;
+
+    try {
+      await deleteDoc(doc(db, 'adProposals', proposalId));
+      setProposals(prev => prev.filter(p => p.id !== proposalId));
+      alert('Proposal successfully deleted.');
+    } catch (err: any) {
+      console.error(err);
+      alert(`Failed to delete proposal: ${err.message}`);
     }
   };
 
@@ -314,7 +347,16 @@ export default function AdSalesControlCenter() {
                           {ad && <div style={{ fontSize: 11, color: 'var(--green)' }}>${ad.monthlyPrice || 150}/mo</div>}
                         </div>
                         {ad ? (
-                          <button onClick={() => setPreviewAd(ad)} className="btn btn-secondary btn-sm" style={{ padding: '3px 8px', fontSize: 11 }}>Preview</button>
+                          <div style={{ display: 'flex', gap: 6 }}>
+                            <button onClick={() => setPreviewAd(ad)} className="btn btn-secondary btn-sm" style={{ padding: '3px 8px', fontSize: 11 }}>Preview</button>
+                            <button 
+                              onClick={() => handleDeleteAd(ad.id, ad.businessName || ad.sponsorEmail)} 
+                              className="btn btn-danger btn-sm" 
+                              style={{ padding: '3px 8px', fontSize: 11, background: 'rgba(239, 68, 68, 0.15)', color: 'var(--red)', border: '1px solid rgba(239, 68, 68, 0.3)' }}
+                            >
+                              Delete
+                            </button>
+                          </div>
                         ) : (
                           <button
                             onClick={() => {
@@ -362,7 +404,16 @@ export default function AdSalesControlCenter() {
                           {ad && <div style={{ fontSize: 11, color: 'var(--green)' }}>${ad.monthlyPrice || 150}/mo</div>}
                         </div>
                         {ad ? (
-                          <button onClick={() => setPreviewAd(ad)} className="btn btn-secondary btn-sm" style={{ padding: '3px 8px', fontSize: 11 }}>Preview</button>
+                          <div style={{ display: 'flex', gap: 6 }}>
+                            <button onClick={() => setPreviewAd(ad)} className="btn btn-secondary btn-sm" style={{ padding: '3px 8px', fontSize: 11 }}>Preview</button>
+                            <button 
+                              onClick={() => handleDeleteAd(ad.id, ad.businessName || ad.sponsorEmail)} 
+                              className="btn btn-danger btn-sm" 
+                              style={{ padding: '3px 8px', fontSize: 11, background: 'rgba(239, 68, 68, 0.15)', color: 'var(--red)', border: '1px solid rgba(239, 68, 68, 0.3)' }}
+                            >
+                              Delete
+                            </button>
+                          </div>
                         ) : (
                           <button
                             onClick={() => {
@@ -410,7 +461,16 @@ export default function AdSalesControlCenter() {
                           {ad && <div style={{ fontSize: 11, color: 'var(--green)' }}>${ad.monthlyPrice || 150}/mo</div>}
                         </div>
                         {ad ? (
-                          <button onClick={() => setPreviewAd(ad)} className="btn btn-secondary btn-sm" style={{ padding: '3px 8px', fontSize: 11 }}>Preview</button>
+                          <div style={{ display: 'flex', gap: 6 }}>
+                            <button onClick={() => setPreviewAd(ad)} className="btn btn-secondary btn-sm" style={{ padding: '3px 8px', fontSize: 11 }}>Preview</button>
+                            <button 
+                              onClick={() => handleDeleteAd(ad.id, ad.businessName || ad.sponsorEmail)} 
+                              className="btn btn-danger btn-sm" 
+                              style={{ padding: '3px 8px', fontSize: 11, background: 'rgba(239, 68, 68, 0.15)', color: 'var(--red)', border: '1px solid rgba(239, 68, 68, 0.3)' }}
+                            >
+                              Delete
+                            </button>
+                          </div>
                         ) : (
                           <button
                             onClick={() => {
@@ -530,6 +590,13 @@ export default function AdSalesControlCenter() {
                             {ad.active && (
                               <button className="btn btn-danger btn-sm" onClick={() => handleRejectAd(ad.id)}>Pause</button>
                             )}
+                            <button 
+                              className="btn btn-danger btn-sm" 
+                              style={{ background: 'rgba(239, 68, 68, 0.15)', color: 'var(--red)', border: '1px solid rgba(239, 68, 68, 0.3)' }}
+                              onClick={() => handleDeleteAd(ad.id, ad.businessName || ad.sponsorEmail)}
+                            >
+                              Delete
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -593,6 +660,13 @@ export default function AdSalesControlCenter() {
                               onClick={() => triggerProposalEmail(p, setupUrl)}
                             >
                               Email Proposal
+                            </button>
+                            <button
+                              className="btn btn-danger btn-sm"
+                              style={{ background: 'rgba(239, 68, 68, 0.15)', color: 'var(--red)', border: '1px solid rgba(239, 68, 68, 0.3)' }}
+                              onClick={() => handleDeleteProposal(p.id, p.businessName)}
+                            >
+                              Delete
                             </button>
                           </div>
                         </td>
