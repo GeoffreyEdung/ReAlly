@@ -15,9 +15,14 @@ interface SignJob {
   freelancerName?: string;
   status?: string;
   isInstall?: boolean;
+  reAllyInstalled?: boolean;
+  verifiedPriorInstall?: boolean;
+  installReviewRequired?: boolean;
   charge?: number;
   wranglerPayout?: number;
   address?: string;
+  pickupAddress?: string;
+  dropoffAddress?: string;
   // App stores scheduledDateTime as a Timestamp, not a string
   scheduledDateTime?: Timestamp;
   scheduledDate?: string;
@@ -71,13 +76,14 @@ export default function SignJobsPage() {
     let result = jobs;
     if (typeFilter === 'install') result = result.filter(j => j.isInstall);
     if (typeFilter === 'pickup') result = result.filter(j => !j.isInstall);
+    if (typeFilter === 'unverified') result = result.filter(j => !j.isInstall && j.reAllyInstalled && j.verifiedPriorInstall === false);
     if (statusFilter !== 'all') result = result.filter(j => j.status === statusFilter);
     if (search.trim()) {
       const q = search.toLowerCase();
       result = result.filter(j =>
         (j.brokerName || j.agentName || '').toLowerCase().includes(q) ||
         (j.wranglerName || j.freelancerName || '').toLowerCase().includes(q) ||
-        j.address?.toLowerCase().includes(q) ||
+        (j.address || j.pickupAddress || j.dropoffAddress || '').toLowerCase().includes(q) ||
         j.id.toLowerCase().includes(q)
       );
     }
@@ -108,7 +114,8 @@ export default function SignJobsPage() {
           <select className="filter-select" value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
             <option value="all">All Types</option>
             <option value="install">Install</option>
-            <option value="pickup">Pickup (Free)</option>
+            <option value="pickup">Pickup</option>
+            <option value="unverified">Review Required (Unverified)</option>
           </select>
           <select className="filter-select" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
             <option value="all">All Statuses</option>
@@ -147,9 +154,37 @@ export default function SignJobsPage() {
                   <tr key={j.id}>
                     <td style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: 'monospace' }}>{j.id.slice(0, 10)}</td>
                     <td>
-                      <span className={`badge ${j.isInstall ? 'badge-orange' : 'badge-green'}`}>
-                        {j.isInstall ? 'Install' : 'Pickup'}
-                      </span>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
+                        <span className={`badge ${j.isInstall ? 'badge-orange' : 'badge-green'}`}>
+                          {j.isInstall ? 'Install' : 'Pickup'}
+                        </span>
+                        {!j.isInstall && j.reAllyInstalled && j.verifiedPriorInstall === false && (
+                          <span
+                            className="badge badge-yellow"
+                            title="Broker claimed complimentary removal but no past ReAlly install was matched for this address"
+                            style={{ fontSize: 10, padding: '2px 6px', whiteSpace: 'nowrap' }}
+                          >
+                            Unverified Prior Install
+                          </span>
+                        )}
+                        {!j.isInstall && j.reAllyInstalled && j.verifiedPriorInstall === true && (
+                          <span
+                            className="badge badge-green"
+                            title="Verified: ReAlly installed this sign at this address"
+                            style={{ fontSize: 10, padding: '2px 6px', whiteSpace: 'nowrap' }}
+                          >
+                            Verified Prior Install
+                          </span>
+                        )}
+                        {!j.isInstall && j.reAllyInstalled === false && (
+                          <span
+                            className="badge badge-muted"
+                            style={{ fontSize: 10, padding: '2px 6px', whiteSpace: 'nowrap' }}
+                          >
+                            Standalone Removal
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td style={{ fontWeight: 500 }}>{j.brokerName || j.agentName || 'No name on file'}</td>
                     <td>
@@ -161,8 +196,8 @@ export default function SignJobsPage() {
                         </span>
                       )}
                     </td>
-                    <td style={{ color: 'var(--orange)', fontWeight: 700 }}>
-                      {j.isInstall && j.charge ? `$${Number(j.charge).toFixed(2)}` : <span style={{ color: 'var(--green)' }}>FREE</span>}
+                    <td style={{ color: (j.charge && j.charge > 0) ? 'var(--orange)' : 'var(--green)', fontWeight: 700 }}>
+                      {j.charge && j.charge > 0 ? `$${Number(j.charge).toFixed(2)}` : 'FREE'}
                     </td>
                     <td style={{ color: 'var(--green)', fontWeight: 600 }}>
                       {j.wranglerPayout ? `$${Number(j.wranglerPayout).toFixed(2)}` : 'Not set'}

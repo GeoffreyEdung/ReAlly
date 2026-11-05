@@ -39,6 +39,10 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
   bool _isPosting = false;
   double _customSignPrice = PricingCalculator.signServiceCharge;
   bool _reAllyInstalled = true; // default true for removals
+  bool _priorInstallVerified = false;
+  String? _priorInstallJobId;
+  bool _isCheckingPriorInstall = false;
+  bool _hasCheckedPriorInstall = false;
   double _distanceMiles = 0.0;
   double _distanceFee = 0.0;
   bool _isCalculatingDistance = false;
@@ -50,6 +54,9 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
     _pickupFocusNode.addListener(() {
       if (!_pickupFocusNode.hasFocus) {
         _calculateDistanceFee();
+        if (!widget.isInstall) {
+          _checkPriorInstallation();
+        }
       }
     });
     _dropoffFocusNode.addListener(() {
@@ -121,6 +128,93 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
     }
   }
 
+  Future<void> _checkPriorInstallation() async {
+    if (widget.isInstall) return;
+    final address = pickupAddressController.text.trim();
+    if (address.isEmpty) {
+      if (mounted) {
+        setState(() {
+          _priorInstallVerified = false;
+          _priorInstallJobId = null;
+          _hasCheckedPriorInstall = false;
+          _isCheckingPriorInstall = false;
+        });
+      }
+      return;
+    }
+
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    if (mounted) setState(() => _isCheckingPriorInstall = true);
+
+    try {
+      final snap = await FirebaseFirestore.instance
+          .collection('signJobs')
+          .where('brokerId', isEqualTo: user.uid)
+          .where('isInstall', isEqualTo: true)
+          .get();
+
+      String cleanAddr(String s) {
+        return s
+            .toLowerCase()
+            .replaceAll(RegExp(r'[^a-z0-9]'), ' ')
+            .replaceAll(RegExp(r'\s+'), ' ')
+            .trim();
+      }
+
+      final targetClean = cleanAddr(address);
+      final numberMatch = RegExp(r'^\d+').firstMatch(targetClean);
+      final houseNumber = numberMatch?.group(0);
+
+      bool matched = false;
+      String? matchedId;
+
+      for (final doc in snap.docs) {
+        final data = doc.data();
+        final dropoff = (data['dropoffAddress'] ?? '') as String;
+        final cleanDropoff = cleanAddr(dropoff);
+
+        if (cleanDropoff.isEmpty) continue;
+
+        if (cleanDropoff == targetClean ||
+            cleanDropoff.contains(targetClean) ||
+            targetClean.contains(cleanDropoff)) {
+          matched = true;
+          matchedId = doc.id;
+          break;
+        }
+
+        if (houseNumber != null && cleanDropoff.startsWith(houseNumber)) {
+          final targetWords =
+              targetClean.split(' ').where((w) => w.length > 2).toList();
+          final dropoffWords =
+              cleanDropoff.split(' ').where((w) => w.length > 2).toSet();
+          int common =
+              targetWords.where((w) => dropoffWords.contains(w)).length;
+          if (common >= 2) {
+            matched = true;
+            matchedId = doc.id;
+            break;
+          }
+        }
+      }
+
+      if (mounted) {
+        setState(() {
+          _priorInstallVerified = matched;
+          _priorInstallJobId = matchedId;
+          _hasCheckedPriorInstall = true;
+          _isCheckingPriorInstall = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _isCheckingPriorInstall = false);
+      }
+    }
+  }
+
   double get _baseCharge {
     if (widget.isInstall) {
       return _customSignPrice;
@@ -176,6 +270,11 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
         0,
       );
 
+      // Verify prior installation if removal
+      if (!widget.isInstall && _reAllyInstalled && !_hasCheckedPriorInstall) {
+        await _checkPriorInstallation();
+      }
+
       // Verify distance surcharge before charging
       await _calculateDistanceFee();
 
@@ -229,6 +328,14 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
               'brokerageName': brokerageName,
               'isInstall': widget.isInstall,
               'reAllyInstalled': widget.isInstall ? true : _reAllyInstalled,
+              'verifiedPriorInstall': widget.isInstall
+                  ? false
+                  : (_reAllyInstalled ? _priorInstallVerified : false),
+              'priorInstallJobId':
+                  widget.isInstall ? '' : (_priorInstallJobId ?? ''),
+              'installReviewRequired': (!widget.isInstall &&
+                  _reAllyInstalled &&
+                  !_priorInstallVerified),
               'jobType': jobTypeTitle,
               'pickupAddress': pickupAddressController.text.trim(),
               'dropoffAddress': dropoffAddressController.text.trim(),
@@ -368,7 +475,12 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
                       ),
                       const SizedBox(height: 6),
                       InkWell(
-                        onTap: () => setState(() => _reAllyInstalled = true),
+                        onTap: () {
+                          setState(() => _reAllyInstalled = true);
+                          if (!_hasCheckedPriorInstall && pickupAddressController.text.trim().isNotEmpty) {
+                            _checkPriorInstallation();
+                          }
+                        },
                         borderRadius: BorderRadius.circular(8),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
@@ -394,6 +506,86 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
                           ),
                         ),
                       ),
+                      if (_reAllyInstalled) ...[
+                        const SizedBox(height: 4),
+                        if (_isCheckingPriorInstall)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 30, top: 4, bottom: 6),
+                            child: Row(
+                              children: [
+                                const SizedBox(
+                                  width: 12,
+                                  height: 12,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: ReallyColors.deepBlue,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'Verifying prior installation in your history...',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: ReallyColors.deepBlue.withValues(alpha: 0.8),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else if (_hasCheckedPriorInstall && _priorInstallVerified)
+                          Container(
+                            margin: const EdgeInsets.only(left: 30, top: 4, bottom: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: Colors.green.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
+                            ),
+                            child: const Row(
+                              children: [
+                                Icon(Icons.check_circle_outline, color: Colors.green, size: 15),
+                                SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    'Verified: Prior ReAlly installation found on file for this address.',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.green,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else if (_hasCheckedPriorInstall && !_priorInstallVerified)
+                          Container(
+                            margin: const EdgeInsets.only(left: 30, top: 4, bottom: 6),
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: Colors.amber.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: Colors.amber.withValues(alpha: 0.4)),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(Icons.info_outline, color: Colors.amber.shade900, size: 15),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    'No matching prior installation found in your account history for this address. You may still submit for complimentary removal; our operations team will review prior install records.',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: Colors.amber.shade900,
+                                      height: 1.3,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
                       const Divider(height: 12),
                       InkWell(
                         onTap: () => setState(() => _reAllyInstalled = false),

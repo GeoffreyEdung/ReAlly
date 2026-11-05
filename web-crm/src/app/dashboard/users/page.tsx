@@ -5,7 +5,7 @@ import { useEffect, useState, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { db } from '@/lib/firebase';
 import {
-  collection, getDocs, doc, updateDoc,
+  collection, getDocs, doc, updateDoc, addDoc,
   query, orderBy, Timestamp, serverTimestamp
 } from 'firebase/firestore';
 import { format } from 'date-fns';
@@ -106,6 +106,21 @@ export default function UsersPage() {
         isApproved: approve,
         approvedAt: approve ? serverTimestamp() : null,
       });
+      if (approve) {
+        try {
+          await addDoc(collection(db, 'notifications'), {
+            userId: uid,
+            title: 'Account Approved!',
+            body: 'Your ReAlly account is now active. You can now accept assignments and view open jobs.',
+            createdAt: serverTimestamp(),
+            read: false,
+            isRead: false,
+            type: 'account_approved',
+          });
+        } catch (notifErr) {
+          console.warn('Failed to dispatch in-app notification:', notifErr);
+        }
+      }
       setUsers(prev => prev.map(u => u.id === uid ? { ...u, isApproved: approve } : u));
     } catch (e) {
       console.error(e);

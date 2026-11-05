@@ -3,7 +3,7 @@
 
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { db, functions } from '@/lib/firebase';
-import { collection, getDocs, doc, getDoc, updateDoc, deleteDoc, query, orderBy, Timestamp } from 'firebase/firestore';
+import { collection, getDocs, doc, getDoc, updateDoc, deleteDoc, addDoc, serverTimestamp, query, orderBy, Timestamp } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { format } from 'date-fns';
 import { 
@@ -292,22 +292,38 @@ export default function WaitlistPage() {
     }
   };
 
-  // Step 2 Email: Accepted & In Queue
-  const triggerAcceptedEmail = (email: string, name: string, role: string) => {
+  // Step 2 Email: Accepted & In Queue (Context-aware: omits download links if user already registered in app)
+  const triggerAcceptedEmail = (email: string, name: string, role: string, hasAppAccount: boolean = false) => {
     const firstName = (name || '').trim().split(' ')[0] || 'there';
     const roleLabel = role === 'ally' ? 'Ally' : 'Sign Wrangler';
-    const subject = encodeURIComponent(`You're In! Welcome to ReAlly as a ${roleLabel}`);
-    const body = encodeURIComponent(
-      `Hi ${firstName},\n\n` +
-      `Great news! Your application to join ReAlly as a ${roleLabel} has been officially approved!\n\n` +
-      `You can now download the app and get started:\n` +
-      `• App Store (iOS): https://apps.apple.com/app/id6770837816\n` +
-      `• Google Play (Android): https://play.google.com/store/apps/details?id=com.re_ally.app\n\n` +
-      `Your account is now ready to receive assignments and view open jobs in your market.\n\n` +
-      `If you have any questions or need anything as you get started, feel free to reach out to our support team at support@yourreally.com.\n\n` +
-      `Welcome to the team!\n` +
-      `The ReAlly Team\nYour Business Deserves an Ally.`
-    );
+    
+    let subject: string;
+    let body: string;
+
+    if (hasAppAccount) {
+      subject = encodeURIComponent(`Account Approved! Welcome to ReAlly as a ${roleLabel}`);
+      body = encodeURIComponent(
+        `Hi ${firstName},\n\n` +
+        `Great news! Your ReAlly account has been officially approved!\n\n` +
+        `Your account is now active and ready to receive assignments and view open jobs in your market. You can open the ReAlly app right now to get started!\n\n` +
+        `If you have any questions or need anything as you get started, feel free to reach out to our support team at support@yourreally.com.\n\n` +
+        `Welcome to the team!\n` +
+        `The ReAlly Team\nYour Business Deserves an Ally.`
+      );
+    } else {
+      subject = encodeURIComponent(`You're In! Welcome to ReAlly as a ${roleLabel}`);
+      body = encodeURIComponent(
+        `Hi ${firstName},\n\n` +
+        `Great news! Your application to join ReAlly as a ${roleLabel} has been officially approved!\n\n` +
+        `You can now download the app and get started:\n` +
+        `• App Store (iOS): https://apps.apple.com/app/id6770837816\n` +
+        `• Google Play (Android): https://play.google.com/store/apps/details?id=com.re_ally.app\n\n` +
+        `Your account is now ready to receive assignments and view open jobs in your market.\n\n` +
+        `If you have any questions or need anything as you get started, feel free to reach out to our support team at support@yourreally.com.\n\n` +
+        `Welcome to the team!\n` +
+        `The ReAlly Team\nYour Business Deserves an Ally.`
+      );
+    }
     openMailto(`mailto:${email}?cc=shane@yourreally.com&subject=${subject}&body=${body}`);
   };
 
@@ -328,11 +344,14 @@ export default function WaitlistPage() {
       }
     }
 
+    const targetUser = entries.find(e => e.id === id);
+    const hasAppAccount = !!(targetUser?.appUserId);
+
     if (launchEmail && applicantEmail) {
       if (newStatus === 'in_review') {
         triggerInviteEmail(applicantEmail, applicantName || '', role);
       } else if (newStatus === 'accepted') {
-        triggerAcceptedEmail(applicantEmail, applicantName || '', role);
+        triggerAcceptedEmail(applicantEmail, applicantName || '', role, hasAppAccount);
       }
     }
 
@@ -346,12 +365,22 @@ export default function WaitlistPage() {
       }
 
       // Ensure the registered app user's document is synchronized in Firestore
-      const targetUser = entries.find(e => e.id === id);
       const appUid = targetUser?.appUserId || id;
       if (appUid) {
         try {
           if (newStatus === 'accepted' || newStatus === 'hired') {
             await updateDoc(doc(db, 'users', appUid), { isApproved: true });
+            try {
+              await addDoc(collection(db, 'notifications'), {
+                userId: appUid,
+                title: 'Account Approved!',
+                body: 'Your ReAlly account is now active. You can now accept assignments and view open jobs.',
+                createdAt: serverTimestamp(),
+                read: false,
+                isRead: false,
+                type: 'account_approved',
+              });
+            } catch (_) {}
           } else if (newStatus === 'declined') {
             await updateDoc(doc(db, 'users', appUid), { isApproved: false });
           }

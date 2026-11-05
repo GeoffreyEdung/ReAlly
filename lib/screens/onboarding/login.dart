@@ -29,6 +29,7 @@ import 'package:really/utils/images.dart';
 import 'package:really/utils/text_validator.dart';
 import 'package:really/utils/sanitizer.dart';
 import 'package:really/components/layout/desktop_container.dart';
+import 'package:really/components/primary/message_dialog.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -308,50 +309,16 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (!userDoc.exists) {
         EasyLoading.dismiss();
+        await auth.signOut();
+        await GoogleSignIn().signOut();
         if (!context.mounted) return;
 
-        final chosenType = await showDialog<UserType>(
+        showMessageDialog(
           context: context,
-          builder: (_) => const SelectRoleDialog(),
-        );
-
-        if (chosenType == null) {
-          await auth.signOut();
-          await GoogleSignIn().signOut();
-          return;
-        }
-
-        EasyLoading.show(status: "Setting up account...");
-        final newUserData = Sanitizer.sanitizeMap({
-          "fullName": userCredential.user!.displayName ?? "User",
-          "status": "Active",
-          "email": userCredential.user!.email,
-          "userType": chosenType.name,
-          "complianceAccepted": false,
-          "emailVerified": true,
-          "createdAt": FieldValue.serverTimestamp(),
-          "photoURL": userCredential.user!.photoURL,
-        });
-
-        await firestore
-            .collection("users")
-            .doc(userCredential.user!.uid)
-            .set(newUserData);
-
-        EasyLoading.dismiss();
-        if (!mounted) return;
-
-        appProvider.setUserType(chosenType);
-        appProvider.setUserName(userCredential.user!.displayName ?? "User");
-
-        await NotificationService().initialize();
-
-        nav.pushAndRemoveUntil(
-          MaterialPageRoute(
-            builder: (_) => DesktopContainer(
-                child: ProfileSetupScreen(userType: chosenType)),
-          ),
-          (route) => false,
+          title: "No Account Found",
+          message:
+              "No ReAlly account was found for this Google account. Please tap 'Create account' below to sign up and choose your role.",
+          isError: true,
         );
         return;
       }
@@ -420,56 +387,15 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (!userDoc.exists) {
         EasyLoading.dismiss();
+        await auth.signOut();
         if (!context.mounted) return;
 
-        final chosenType = await showDialog<UserType>(
+        showMessageDialog(
           context: context,
-          builder: (_) => const SelectRoleDialog(),
-        );
-
-        if (chosenType == null) {
-          await auth.signOut();
-          return;
-        }
-
-        EasyLoading.show(status: "Setting up account...");
-        String displayName = authResult.fullName ?? "";
-        if (displayName.isEmpty) {
-          displayName = userCredential.user?.displayName ?? "";
-        }
-        if (displayName.isEmpty) {
-          displayName = "ReAlly Member";
-        }
-
-        final newUserData = Sanitizer.sanitizeMap({
-          "fullName": displayName,
-          "status": "Active",
-          "email": userCredential.user?.email ?? authResult.email ?? "",
-          "userType": chosenType.name,
-          "complianceAccepted": false,
-          "emailVerified": true,
-          "createdAt": FieldValue.serverTimestamp(),
-        });
-
-        await firestore
-            .collection("users")
-            .doc(userCredential.user!.uid)
-            .set(newUserData);
-
-        EasyLoading.dismiss();
-        if (!mounted) return;
-
-        appProvider.setUserType(chosenType);
-        appProvider.setUserName(displayName);
-
-        await NotificationService().initialize();
-
-        nav.pushAndRemoveUntil(
-          MaterialPageRoute(
-            builder: (_) => DesktopContainer(
-                child: ProfileSetupScreen(userType: chosenType)),
-          ),
-          (route) => false,
+          title: "No Account Found",
+          message:
+              "No ReAlly account was found for this Apple ID. Please tap 'Create account' below to sign up and choose your role.",
+          isError: true,
         );
         return;
       }
