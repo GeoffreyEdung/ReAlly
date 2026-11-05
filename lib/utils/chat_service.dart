@@ -23,6 +23,26 @@ class ChatService {
     if (cleanText.isEmpty) return;
     if (cleanText.length > 2000) cleanText = cleanText.substring(0, 2000);
 
+    String? effectiveReceiverId = receiverId;
+    if (effectiveReceiverId == null || effectiveReceiverId.isEmpty) {
+      try {
+        final parentDoc =
+            await _firestore.collection(collection).doc(bookingId).get();
+        if (parentDoc.exists) {
+          final pData = parentDoc.data() ?? {};
+          if (collection == 'signJobs') {
+            final brokerId = pData['brokerId']?.toString();
+            final wranglerId = pData['wranglerId']?.toString();
+            effectiveReceiverId = (senderId == brokerId) ? wranglerId : brokerId;
+          } else {
+            final agentId = pData['agentId']?.toString();
+            final freelancerId = pData['freelancerId']?.toString();
+            effectiveReceiverId = (senderId == agentId) ? freelancerId : agentId;
+          }
+        }
+      } catch (_) {}
+    }
+
     final Map<String, dynamic> payload = Sanitizer.sanitizeMap({
       'senderId': senderId,
       'senderName': senderName,
@@ -31,8 +51,9 @@ class ChatService {
       'timestamp': Timestamp.now(),
     });
 
-    // Include receiverId so the Cloud Function can deliver a push notification
-    if (receiverId != null) payload['receiverId'] = receiverId;
+    if (effectiveReceiverId != null && effectiveReceiverId.isNotEmpty) {
+      payload['receiverId'] = effectiveReceiverId;
+    }
 
     await _firestore
         .collection(collection)
@@ -41,12 +62,49 @@ class ChatService {
         .add(payload);
 
     await _updatePreview(bookingId, cleanText, senderId, collection: collection);
+
+    if (effectiveReceiverId != null &&
+        effectiveReceiverId.isNotEmpty &&
+        effectiveReceiverId != senderId) {
+      try {
+        await _firestore.collection('notifications').add(Sanitizer.sanitizeMap({
+          'userId': effectiveReceiverId,
+          'title': 'New message from $senderName',
+          'body': cleanText,
+          'type': 'chat_message',
+          'bookingId': bookingId,
+          'collection': collection,
+          'createdAt': FieldValue.serverTimestamp(),
+          'isRead': false,
+          'read': false,
+        }));
+      } catch (_) {}
+    }
   }
 
   /// Sends an image message.
   Future<void> sendImage(
       String bookingId, String senderId, String senderName, String imageUrl,
       {String collection = 'bookings', String? receiverId}) async {
+    String? effectiveReceiverId = receiverId;
+    if (effectiveReceiverId == null || effectiveReceiverId.isEmpty) {
+      try {
+        final parentDoc =
+            await _firestore.collection(collection).doc(bookingId).get();
+        if (parentDoc.exists) {
+          final pData = parentDoc.data() ?? {};
+          if (collection == 'signJobs') {
+            final brokerId = pData['brokerId']?.toString();
+            final wranglerId = pData['wranglerId']?.toString();
+            effectiveReceiverId = (senderId == brokerId) ? wranglerId : brokerId;
+          } else {
+            final agentId = pData['agentId']?.toString();
+            final freelancerId = pData['freelancerId']?.toString();
+            effectiveReceiverId = (senderId == agentId) ? freelancerId : agentId;
+          }
+        }
+      } catch (_) {}
+    }
 
     final Map<String, dynamic> payload = Sanitizer.sanitizeMap({
       'senderId': senderId,
@@ -56,7 +114,9 @@ class ChatService {
       'timestamp': Timestamp.now(),
     });
 
-    if (receiverId != null) payload['receiverId'] = receiverId;
+    if (effectiveReceiverId != null && effectiveReceiverId.isNotEmpty) {
+      payload['receiverId'] = effectiveReceiverId;
+    }
 
     await _firestore
         .collection(collection)
@@ -65,6 +125,24 @@ class ChatService {
         .add(payload);
 
     await _updatePreview(bookingId, 'Photo Attachment', senderId, collection: collection);
+
+    if (effectiveReceiverId != null &&
+        effectiveReceiverId.isNotEmpty &&
+        effectiveReceiverId != senderId) {
+      try {
+        await _firestore.collection('notifications').add(Sanitizer.sanitizeMap({
+          'userId': effectiveReceiverId,
+          'title': 'New message from $senderName',
+          'body': 'Sent a photo attachment',
+          'type': 'chat_message',
+          'bookingId': bookingId,
+          'collection': collection,
+          'createdAt': FieldValue.serverTimestamp(),
+          'isRead': false,
+          'read': false,
+        }));
+      } catch (_) {}
+    }
   }
 
   Future<void> _updatePreview(String bookingId, String previewText, String senderId,

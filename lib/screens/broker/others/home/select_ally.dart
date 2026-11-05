@@ -82,6 +82,12 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
         if (element.id == user?.uid) continue; // Don't show self
 
         var parsedUserInfo = element.data();
+
+        // Approval Gate: Only show approved and non-suspended allies to brokers
+        final bool isApproved = parsedUserInfo["isApproved"] == true;
+        final String status = parsedUserInfo["status"] ?? "Active";
+        if (!isApproved || status == "Suspended") continue;
+
         bool isSaved = savedAllyIds.contains(element.id);
 
         loadedAllys.add(
@@ -575,10 +581,10 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                         shrinkWrap: true,
                         itemCount: packages.length,
                         itemBuilder: (context, index) {
-                          final package =
-                              packages[index] as Map<String, dynamic>;
-                          final String category =
-                              package['category'] as String? ?? 'Unknown';
+                          final package = packages[index] as Map<String, dynamic>;
+                          final String packageName = (package['name'] ?? package['title'] ?? package['category'] ?? 'Package').toString();
+                          final String category = (package['category'] ?? '').toString();
+                          final String description = (package['description'] ?? '').toString();
                           final double pkgPrice =
                               toDouble(package['price']);
 
@@ -589,15 +595,40 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                           return CheckboxListTile(
                             contentPadding: EdgeInsets.zero,
                             title: Text(
-                              category,
+                              packageName,
                               style: const TextStyle(
-                                  fontWeight: FontWeight.w500),
+                                  fontWeight: FontWeight.w600),
                             ),
                             subtitle: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
+                                if (category.isNotEmpty && category != packageName)
+                                  Text(
+                                    category,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Theme.of(context).colorScheme.primary,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                if (description.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 2, bottom: 2),
+                                    child: Text(
+                                      description,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ),
                                 Text(
-                                    '\$${displayPrice.toStringAsFixed(2)}'),
+                                  '\$${displayPrice.toStringAsFixed(2)}',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    color: ReallyColors.primaryOrange,
+                                  ),
+                                ),
                               ],
                             ),
                             value: isSelected,
@@ -638,11 +669,9 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                               : () {
                                   List<String> selectedTitles = [];
                                   for (int i in selectedIndices) {
-                                    selectedTitles.add(
-                                        (packages[i]
-                                                as Map<String, dynamic>)[
-                                            'category'] ??
-                                            "Unknown");
+                                    final pkg = packages[i] as Map<String, dynamic>;
+                                    final String title = (pkg['name'] ?? pkg['title'] ?? pkg['category'] ?? "Unknown").toString();
+                                    selectedTitles.add(title);
                                   }
 
                                   context

@@ -376,6 +376,7 @@ export const updateWaitlistStatus = securedCallable(UpdateWaitlistStatusSchema, 
 
 const DeleteWaitlistEntrySchema = z.object({
   waitlistId: z.string().min(1),
+  appUserId: z.string().optional(),
 }).strict();
 
 export const deleteWaitlistEntry = securedCallable(DeleteWaitlistEntrySchema, async (data, context) => {
@@ -386,10 +387,14 @@ export const deleteWaitlistEntry = securedCallable(DeleteWaitlistEntrySchema, as
     throw new functions.https.HttpsError("permission-denied", "Access denied.");
   }
 
+  let applicantEmail = "";
+
+  // 1. Check waitlist collection
   let docRef = admin.firestore().collection("waitlist").doc(data.waitlistId);
   let doc = await docRef.get();
   let isLead = false;
 
+  // 2. Check leads collection
   if (!doc.exists) {
     docRef = admin.firestore().collection("leads").doc(data.waitlistId);
     doc = await docRef.get();
@@ -397,7 +402,7 @@ export const deleteWaitlistEntry = securedCallable(DeleteWaitlistEntrySchema, as
   }
 
   if (doc.exists) {
-    const applicantEmail = (doc.data()?.email || "").toLowerCase().trim();
+    applicantEmail = (doc.data()?.email || "").toLowerCase().trim();
     await docRef.delete();
 
     if (applicantEmail) {
@@ -412,6 +417,93 @@ export const deleteWaitlistEntry = securedCallable(DeleteWaitlistEntrySchema, as
       }
     }
   }
+
+  // 3. Purge user account from 'users' collection if this was a mobile registration
+  const userCandidates = new Set<string>();
+  if (data.appUserId) userCandidates.add(data.appUserId);
+  userCandidates.add(data.waitlistId);
+
+  for (const uid of userCandidates) {
+    try {
+      const uDoc = await admin.firestore().collection("users").doc(uid).get();
+      if (uDoc.exists) {
+        if (!applicantEmail) {
+          applicantEmail = (uDoc.data()?.email || "").toLowerCase().trim();
+        }
+        await uDoc.ref.delete();
+        try {
+          await admin.auth().deleteUser(uid);
+        } catch (_) {}
+      }
+    } catch (_) {}
+  }
+
+  // 4. If applicant had an email, clean up any orphaned 'users' documents matching that email
+  if (applicantEmail) {
+    try {
+      const matchingUsers = await admin.firestore()
+        .collection("users")
+        .where("email", "==", applicantEmail)
+        .get();
+      for (const uDoc of matchingUsers.docs) {
+        await uDoc.ref.delete();
+        try {
+          await admin.auth().deleteUser(uDoc.id);
+        } catch (_) {}
+      }
+    } catch (_) {}
+  }
+
+  return { success: true };
+});
+
+const AdminDeleteUserSchema = z.object({
+  userId: z.string().min(1),
+}).strict();
+
+export const adminDeleteUser = securedCallable(AdminDeleteUserSchema, async (data, context) => {
+  const adminDoc = await admin.firestore().collection("users").doc(context.auth!.uid).get();
+  const callerEmail = context.auth?.token?.email?.toLowerCase();
+  const isSuperAdminEmail = callerEmail === "admin@re-ally.com" || callerEmail === "shane@yourreally.com" || callerEmail === "geoffrey@re-ally.com";
+  if (adminDoc.data()?.userType !== "admin" && !isSuperAdminEmail) {
+    throw new functions.https.HttpsError("permission-denied", "Access denied.");
+  }
+
+  const targetUid = data.userId;
+  const userDocRef = admin.firestore().collection("users").doc(targetUid);
+  const userSnap = await userDocRef.get();
+  let email = "";
+
+  if (userSnap.exists) {
+    email = (userSnap.data()?.email || "").toLowerCase().trim();
+    await userDocRef.delete();
+  }
+
+  // Also clean up waitlist and leads if matching ID or email
+  try {
+    await admin.firestore().collection("waitlist").doc(targetUid).delete();
+  } catch (_) {}
+  try {
+    await admin.firestore().collection("leads").doc(targetUid).delete();
+  } catch (_) {}
+
+  if (email) {
+    try {
+      const wSnap = await admin.firestore().collection("waitlist").where("email", "==", email).get();
+      for (const d of wSnap.docs) {
+        await d.ref.delete();
+      }
+      const lSnap = await admin.firestore().collection("leads").where("email", "==", email).get();
+      for (const d of lSnap.docs) {
+        await d.ref.delete();
+      }
+    } catch (_) {}
+  }
+
+  // Delete from Firebase Auth if exists
+  try {
+    await admin.auth().deleteUser(targetUid);
+  } catch (_) {}
 
   return { success: true };
 });
@@ -782,54 +874,86 @@ export const onNotificationCreated = functions.firestore
  */
 export const onNewMessage = functions.firestore
   .document("{parentCollection}/{parentId}/messages/{messageId}")
-  .onCreate(async (snapshot) => {
+  .onCreate(async (snapshot, context) => {
     const data = snapshot.data();
     if (!data) return;
 
-    const { receiverId, senderName, text } = data;
-    if (!receiverId || !text) return;
+    let { receiverId, senderName, text } = data;
+    const parentCollection = context?.params?.parentCollection;
+    const parentId = context?.params?.parentId;
 
+    // Resolve receiverId from parent job/booking doc if missing
+    if (!receiverId && parentCollection && parentId) {
+      try {
+        const parentDoc = await admin.firestore().collection(parentCollection).doc(parentId).get();
+        if (parentDoc.exists) {
+          const pData = parentDoc.data();
+          if (parentCollection === "signJobs") {
+            receiverId = (data.senderId === pData?.brokerId) ? pData?.wranglerId : pData?.brokerId;
+          } else {
+            receiverId = (data.senderId === pData?.agentId) ? pData?.freelancerId : pData?.agentId;
+          }
+        }
+      } catch (err) {
+        console.error("Failed to resolve chat receiverId:", err);
+      }
+    }
+
+    if (!receiverId) return;
+
+    const messageText = (text as string) || (data.imageUrl ? "Sent a photo attachment" : "New message");
+
+    // 1. Dispatch push notification
     try {
       const userDoc = await admin.firestore().collection("users").doc(receiverId).get();
       const userData = userDoc.data();
       const fcmToken: string | undefined = userData?.fcmToken;
 
-      if (userData?.notificationsEnabled === false) {
-        console.log(`Push notifications muted for user ${receiverId} — skipping push.`);
-        return;
-      }
-
-      if (!fcmToken) {
-        console.log(`No FCM token for user ${receiverId} — skipping push.`);
-        return;
-      }
-
-      const message: admin.messaging.Message = {
-        token: fcmToken,
-        notification: {
-          title: `New message from ${senderName ?? "Someone"}`,
-          body: (text as string).substring(0, 200),
-        },
-        apns: {
-          payload: {
-            aps: {
-              sound: "default",
-              badge: 1,
+      if (userData?.notificationsEnabled !== false && fcmToken) {
+        const message: admin.messaging.Message = {
+          token: fcmToken,
+          notification: {
+            title: `New message from ${senderName ?? "Someone"}`,
+            body: messageText.substring(0, 200),
+          },
+          apns: {
+            payload: {
+              aps: {
+                sound: "default",
+                badge: 1,
+              },
             },
           },
-        },
-        android: {
-          priority: "high",
-          notification: {
-            sound: "default",
+          android: {
+            priority: "high",
+            notification: {
+              sound: "default",
+            },
           },
-        },
-      };
+        };
 
-      await admin.messaging().send(message);
-      console.log(`Chat push sent to ${receiverId}`);
+        await admin.messaging().send(message);
+        console.log(`Chat push sent to ${receiverId}`);
+      }
     } catch (err) {
       console.error("Chat push notification error:", err);
+    }
+
+    // 2. Ensure in-app notification doc is created in Firestore
+    try {
+      await admin.firestore().collection("notifications").add({
+        userId: receiverId,
+        title: `New message from ${senderName ?? "Someone"}`,
+        body: messageText.substring(0, 200),
+        type: "chat_message",
+        bookingId: parentId || "",
+        collection: parentCollection || "bookings",
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        isRead: false,
+        read: false,
+      });
+    } catch (notifErr) {
+      console.warn("Failed to add notification doc:", notifErr);
     }
   });
 export const sendNotifyOnNewSignJob = functions.firestore

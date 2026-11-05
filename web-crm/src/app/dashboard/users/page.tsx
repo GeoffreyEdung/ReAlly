@@ -3,14 +3,15 @@
 
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import Link from 'next/link';
-import { db } from '@/lib/firebase';
+import { db, functions } from '@/lib/firebase';
 import {
-  collection, getDocs, doc, updateDoc, addDoc,
-  query, orderBy, Timestamp, serverTimestamp
+  collection, getDocs, doc, updateDoc, deleteDoc, addDoc,
+  query, where, orderBy, Timestamp, serverTimestamp
 } from 'firebase/firestore';
+import { httpsCallable } from 'firebase/functions';
 import { format } from 'date-fns';
 import { 
-  Search, User, Check, Clock, X, XCircle, AlertTriangle, CheckCircle2, ExternalLink 
+  Search, User, Check, Clock, X, XCircle, AlertTriangle, CheckCircle2, ExternalLink, Trash2 
 } from 'lucide-react';
 
 interface AppUser {
@@ -124,6 +125,55 @@ export default function UsersPage() {
       setUsers(prev => prev.map(u => u.id === uid ? { ...u, isApproved: approve } : u));
     } catch (e) {
       console.error(e);
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const deleteUser = async (u: AppUser) => {
+    const name = u.fullName || `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email || 'this user';
+    const confirmDelete = window.confirm(
+      `Are you sure you want to permanently delete user "${name}"?\n\n` +
+      `Email: ${u.email || 'No email'}\n` +
+      `Role: ${u.userType || 'Unknown'}\n\n` +
+      `This permanently deletes their profile from Firestore and removes their account. This cannot be undone.`
+    );
+    if (!confirmDelete) return;
+
+    setActionLoading(u.id + '_delete');
+    try {
+      try {
+        const deleteFn = httpsCallable(functions, 'adminDeleteUser');
+        await deleteFn({ userId: u.id });
+      } catch (fnErr) {
+        console.warn('adminDeleteUser cloud function failed, using client fallback:', fnErr);
+      }
+
+      // Direct client fallback
+      const deletePromises: Promise<any>[] = [
+        deleteDoc(doc(db, 'users', u.id)),
+        deleteDoc(doc(db, 'waitlist', u.id)),
+        deleteDoc(doc(db, 'leads', u.id)),
+      ];
+
+      if (u.email) {
+        try {
+          const wSnap = await getDocs(query(collection(db, 'waitlist'), where('email', '==', u.email.toLowerCase().trim())));
+          wSnap.forEach(d => deletePromises.push(deleteDoc(d.ref)));
+          const lSnap = await getDocs(query(collection(db, 'leads'), where('email', '==', u.email.toLowerCase().trim())));
+          lSnap.forEach(d => deletePromises.push(deleteDoc(d.ref)));
+        } catch (_) {}
+      }
+
+      await Promise.allSettled(deletePromises);
+
+      setUsers(prev => prev.filter(user => user.id !== u.id));
+      if (selectedUser?.id === u.id) {
+        setSelectedUser(null);
+      }
+      alert(`User "${name}" has been permanently deleted.`);
+    } catch (e: any) {
+      alert(`Error deleting user: ${e.message}`);
     } finally {
       setActionLoading(null);
     }
@@ -288,6 +338,15 @@ export default function UsersPage() {
                               {actionLoading === u.id + '_suspend' ? '…' : 'Suspend'}
                             </button>
                           )}
+                          <button
+                            className="btn btn-ghost btn-sm"
+                            style={{ color: 'var(--red, #ef4444)', padding: '6px 8px' }}
+                            title="Permanently delete user"
+                            disabled={actionLoading === u.id + '_delete'}
+                            onClick={() => deleteUser(u)}
+                          >
+                            {actionLoading === u.id + '_delete' ? '…' : <Trash2 size={14} />}
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -487,21 +546,33 @@ export default function UsersPage() {
               </Link>
             </div>
 
-            <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <button 
-                className="btn btn-secondary" 
-                onClick={() => setSelectedUser(null)}
-                disabled={actionLoading === 'saving_fee'}
+                type="button"
+                className="btn btn-danger btn-sm"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                disabled={actionLoading === selectedUser.id + '_delete'}
+                onClick={() => deleteUser(selectedUser)}
               >
-                Cancel
+                <Trash2 size={14} />
+                {actionLoading === selectedUser.id + '_delete' ? 'Deleting...' : 'Delete User Account'}
               </button>
-              <button 
-                className="btn btn-primary" 
-                onClick={saveCustomFee}
-                disabled={actionLoading === 'saving_fee'}
-              >
-                {actionLoading === 'saving_fee' ? 'Saving...' : 'Save Changes'}
-              </button>
+              <div style={{ display: 'flex', gap: 12 }}>
+                <button 
+                  className="btn btn-secondary" 
+                  onClick={() => setSelectedUser(null)}
+                  disabled={actionLoading === 'saving_fee'}
+                >
+                  Cancel
+                </button>
+                <button 
+                  className="btn btn-primary" 
+                  onClick={saveCustomFee}
+                  disabled={actionLoading === 'saving_fee'}
+                >
+                  {actionLoading === 'saving_fee' ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
             </div>
           </div>
         </div>

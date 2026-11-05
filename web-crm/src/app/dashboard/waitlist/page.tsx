@@ -3,7 +3,7 @@
 
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { db, functions } from '@/lib/firebase';
-import { collection, getDocs, doc, getDoc, updateDoc, deleteDoc, addDoc, serverTimestamp, query, orderBy, Timestamp } from 'firebase/firestore';
+import { collection, getDocs, doc, getDoc, updateDoc, deleteDoc, addDoc, serverTimestamp, query, where, orderBy, Timestamp } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { format } from 'date-fns';
 import { 
@@ -237,29 +237,39 @@ export default function WaitlistPage() {
   }, [entries, search, statusFilter]);
 
   // Senior Engineer Fix: Hidden iframe prevents mailto from closing or navigating away from CRM tab!
-  const openMailto = (url: string) => {
+  const openMailto = (url: string, rawText?: string) => {
+    if (rawText && typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(rawText).catch(() => {});
+    }
     try {
-      const iframe = document.createElement('iframe');
-      iframe.style.display = 'none';
-      document.body.appendChild(iframe);
-      iframe.src = url;
+      const a = document.createElement('a');
+      a.href = url;
+      a.target = '_self';
+      document.body.appendChild(a);
+      a.click();
       setTimeout(() => {
-        if (document.body.contains(iframe)) {
-          document.body.removeChild(iframe);
-        }
-      }, 2000);
+        if (document.body.contains(a)) document.body.removeChild(a);
+      }, 500);
     } catch (_) {
-      window.open(url, '_blank');
+      window.location.href = url;
     }
   };
 
   // Step 1 Email: tailored for Freelancer (Ally) vs Sign Wrangler
   const triggerInviteEmail = (email: string, name: string, role: string) => {
+    if (!email || !email.trim()) {
+      alert(`Cannot send invite: No email address found for ${name || 'this applicant'}. Please verify their contact information.`);
+      return;
+    }
+    const cleanEmail = email.trim();
     const firstName = (name || '').trim().split(' ')[0] || 'there';
     
+    let subject = '';
+    let bodyText = '';
+
     if (role === 'signWrangler') {
-      const subject = encodeURIComponent('Next Steps: Complete Your ReAlly Sign Wrangler Application');
-      const body = encodeURIComponent(
+      subject = 'Next Steps: Complete Your ReAlly Sign Wrangler Application';
+      bodyText = 
         `Hi ${firstName},\n\n` +
         `Thanks for your interest in joining ReAlly as a Sign Wrangler! To help us complete your application, please reply with the following information:\n\n` +
         `• Full name and best contact number\n` +
@@ -269,13 +279,10 @@ export default function WaitlistPage() {
         `• Service areas and zip codes you cover\n\n` +
         `Once we receive your information, we’ll review your application and follow up with next steps.\n\n` +
         `We appreciate your interest in ReAlly and look forward to partnering with you!\n\n` +
-        `The ReAlly Team\nYour Business Deserves an Ally.`
-      );
-      openMailto(`mailto:${email}?cc=shane@yourreally.com&subject=${subject}&body=${body}`);
+        `The ReAlly Team\nYour Business Deserves an Ally.`;
     } else {
-      // Freelancer / Ally (Shane's ChatGPT copy requesting portfolio/examples)
-      const subject = encodeURIComponent('Next Steps: Complete Your ReAlly Application');
-      const body = encodeURIComponent(
+      subject = 'Next Steps: Complete Your ReAlly Application';
+      bodyText = 
         `Hi ${firstName},\n\n` +
         `Thanks for your interest in joining ReAlly! To help us complete your application, please reply with the following information:\n\n` +
         `• Full name and best contact number\n` +
@@ -286,10 +293,12 @@ export default function WaitlistPage() {
         `• Link to your portfolio, website, social media, or examples of your work\n\n` +
         `Once we receive your information, we’ll review your application and follow up with next steps.\n\n` +
         `We appreciate your interest in ReAlly and look forward to helping your business grow!\n\n` +
-        `The ReAlly Team\nYour Business Deserves an Ally.`
-      );
-      openMailto(`mailto:${email}?cc=shane@yourreally.com&subject=${subject}&body=${body}`);
+        `The ReAlly Team\nYour Business Deserves an Ally.`;
     }
+
+    const mailtoUrl = `mailto:${cleanEmail}?cc=shane@yourreally.com&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyText)}`;
+    openMailto(mailtoUrl, `Subject: ${subject}\n\n${bodyText}`);
+    alert(`Invite email opened in your default email client!\n\nThe full message text has also been copied to your clipboard so you can paste it directly into Gmail or webmail.`);
   };
 
   // Step 2 Email: Accepted & In Queue (Context-aware: omits download links if user already registered in app)
@@ -407,7 +416,7 @@ export default function WaitlistPage() {
     const name = entry.fullName || entry.email || 'this applicant';
     const confirmDelete = window.confirm(
       `Are you sure you want to permanently delete the application for ${name}?\n\n` +
-      `This removes them from the application queue (useful for accidental submissions or duplicate entries). This cannot be undone.`
+      `This removes them from the application queue, deletes their user profile, and removes their account. This cannot be undone.`
     );
     if (!confirmDelete) return;
 
@@ -415,16 +424,32 @@ export default function WaitlistPage() {
     try {
       try {
         const deleteFn = httpsCallable(functions, 'deleteWaitlistEntry');
-        await deleteFn({ waitlistId: entry.id });
-      } catch (_) {
-        // Direct client fallback
-        await Promise.allSettled([
-          deleteDoc(doc(db, 'waitlist', entry.id)),
-          deleteDoc(doc(db, 'leads', entry.id)),
-        ]);
+        await deleteFn({ waitlistId: entry.id, appUserId: entry.appUserId });
+      } catch (fnErr) {
+        console.warn('deleteWaitlistEntry function failed, falling back to direct purge:', fnErr);
       }
 
-      setEntries(prev => prev.filter(e => e.id !== entry.id));
+      // Direct client fallback: purge from waitlist, leads, and users collection
+      const deletePromises: Promise<any>[] = [
+        deleteDoc(doc(db, 'waitlist', entry.id)),
+        deleteDoc(doc(db, 'leads', entry.id)),
+      ];
+
+      if (entry.appUserId) {
+        deletePromises.push(deleteDoc(doc(db, 'users', entry.appUserId)));
+      }
+      deletePromises.push(deleteDoc(doc(db, 'users', entry.id)));
+
+      if (entry.email) {
+        try {
+          const uSnap = await getDocs(query(collection(db, 'users'), where('email', '==', entry.email.toLowerCase().trim())));
+          uSnap.forEach(d => deletePromises.push(deleteDoc(d.ref)));
+        } catch (_) {}
+      }
+
+      await Promise.allSettled(deletePromises);
+
+      setEntries(prev => prev.filter(e => e.id !== entry.id && e.appUserId !== entry.appUserId));
       if (selectedApplicant?.id === entry.id) {
         setSelectedApplicant(null);
       }
