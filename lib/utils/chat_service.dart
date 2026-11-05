@@ -64,7 +64,7 @@ class ChatService {
         .collection('messages')
         .add(payload);
 
-    await _updatePreview(bookingId, '📷 Image', senderId, collection: collection);
+    await _updatePreview(bookingId, 'Photo Attachment', senderId, collection: collection);
   }
 
   Future<void> _updatePreview(String bookingId, String previewText, String senderId,

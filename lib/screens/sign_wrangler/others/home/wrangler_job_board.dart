@@ -179,7 +179,7 @@ class _SignJobCardState extends State<_SignJobCard> {
       if (brokerId.isNotEmpty) {
         await sendNotification(
           userId: brokerId,
-          title: '✅ Wrangler Claimed Your Sign Job',
+          title: 'Wrangler Claimed Your Sign Job',
           message:
               '$wranglerName has claimed your ${widget.data['jobType']} job at ${widget.data['address']}.',
           type: 'sign_claimed',

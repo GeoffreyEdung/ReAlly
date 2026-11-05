@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:provider/provider.dart';
 import 'package:really/components/primary/action_button.dart';
@@ -258,7 +259,7 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
 
         await sendNotification(
           userId: doc.id,
-          title: '📍 New Sign Job Available',
+          title: 'New Sign Job Available',
           message:
               '$jobTypeTitle at ${widget.isInstall ? dropoffAddressController.text.trim() : pickupAddressController.text.trim()}. Tap to claim.',
           type: 'new_sign_job',
@@ -574,8 +575,16 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
                 ),
                 child: Row(
                   children: [
-                    _buildAmPmOption(label: '🌅  Morning (AM)', value: 0),
-                    _buildAmPmOption(label: '☀️  Afternoon (PM)', value: 1),
+                    _buildAmPmOption(
+                      label: 'Morning (AM)',
+                      svgAsset: 'assets/icons/sunrise.svg',
+                      value: 0,
+                    ),
+                    _buildAmPmOption(
+                      label: 'Afternoon (PM)',
+                      svgAsset: 'assets/icons/sun.svg',
+                      value: 1,
+                    ),
                   ],
                 ),
               ),
@@ -643,8 +652,14 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
     );
   }
 
-  Widget _buildAmPmOption({required String label, required int value}) {
+  Widget _buildAmPmOption({
+    required String label,
+    required String svgAsset,
+    required int value,
+  }) {
     final bool isSelected = _selectedAmPm == value;
+    final Color contentColor = isSelected ? Colors.white : Colors.grey.shade600;
+
     return Expanded(
       child: GestureDetector(
         onTap: () => setState(() => _selectedAmPm = value),
@@ -655,14 +670,27 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
             color: isSelected ? ReallyColors.deepBlue : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: isSelected ? Colors.white : Colors.grey.shade600,
-            ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SvgPicture.asset(
+                svgAsset,
+                width: 18,
+                height: 18,
+                colorFilter: ColorFilter.mode(contentColor, BlendMode.srcIn),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: contentColor,
+                ),
+              ),
+            ],
           ),
         ),
       ),

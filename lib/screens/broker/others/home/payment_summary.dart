@@ -157,7 +157,7 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
         provider.propertyId = propertyId;
       }
 
-      // 🛡️ SECURITY: Fetch Broker's official details for denormalization
+      // SECURITY: Fetch Broker's official details for denormalization
       final brokerDoc = await firestore.collection("users").doc(user.uid).get();
       final String brokerageName = brokerDoc.data()?['brokerageName'] ?? "Independent";
       final String brokerLicense = brokerDoc.data()?['licenseNumber'] ?? "N/A";
@@ -317,7 +317,7 @@ class _PaymentSummaryScreenState extends State<PaymentSummaryScreen> {
         await sendNotification(
           userId: provider.freelancerId,
           title: isDirectWranglerBooking
-              ? "📋 New Direct Job Request"
+              ? "New Direct Job Request"
               : "New Job Request",
           message:
               "You have a new request for ${provider.serviceTitle} at ${provider.serviceAddress}",

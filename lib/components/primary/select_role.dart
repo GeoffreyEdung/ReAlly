@@ -39,7 +39,7 @@ class SelectRoleDialog extends StatelessWidget {
               wranglerCount = data['wranglerCount'] ?? 0;
             }
 
-            // 🧠 Supply Regulation Logic (Milestone 12)
+            // Supply Regulation Logic (Milestone 12)
             // If stats don't exist yet, everything is open (bootstrapping phase).
             // Once stats exist, enforce the ratio:
             //   Allies:    1 slot per 5 brokers (min 1 if ≥1 broker)

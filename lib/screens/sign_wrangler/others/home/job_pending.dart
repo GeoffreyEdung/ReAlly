@@ -218,7 +218,7 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                       if (data['brokerId'] != null) {
                         await sendNotification(
                           userId: data['brokerId'],
-                          title: '✅ Wrangler Accepted Your Job',
+                          title: 'Wrangler Accepted Your Job',
                           message:
                               'Your sign job at ${data['address']} has been accepted.',
                           type: 'sign_accepted',
@@ -252,7 +252,7 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                       if (data['brokerId'] != null) {
                         await sendNotification(
                           userId: data['brokerId'],
-                          title: '❌ Wrangler Rejected Your Job',
+                          title: 'Wrangler Rejected Your Job',
                           message:
                               'The wrangler has declined the sign job at ${data['address']}. Please find another wrangler.',
                           type: 'sign_rejected',
@@ -287,7 +287,7 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                         if (data['brokerId'] != null) {
                           await sendNotification(
                             userId: data['brokerId'],
-                            title: '✅ Wrangler Started Your Sign Job',
+                            title: 'Wrangler Started Your Sign Job',
                             message:
                                 'Your sign job at ${data['address']} is now in progress.',
                             type: 'sign_in_progress',
@@ -329,7 +329,7 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                       if (data['brokerId'] != null) {
                         await sendNotification(
                           userId: data['brokerId'],
-                          title: '⚠️ Wrangler Released Your Sign Job',
+                          title: 'Wrangler Released Your Sign Job',
                           message:
                               'The wrangler released the sign job at ${data['address']}. It is back in the open pool.',
                           type: 'sign_released',

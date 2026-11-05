@@ -53,7 +53,7 @@ class _WranglerCalendarScreenState extends State<WranglerCalendarScreen> {
       final dayStr = _availabilityService.normalizeDay(day);
       final wasBlocked = _blockedDates.contains(dayStr);
       await _availabilityService.toggleAvailability(_uid, day);
-      EasyLoading.showSuccess(wasBlocked ? '✅ Marked as Available' : '🚫 Marked as Unavailable');
+      EasyLoading.showSuccess(wasBlocked ? 'Marked as Available' : 'Marked as Unavailable');
     } catch (e) {
       EasyLoading.showError('Failed to update availability');
     }
