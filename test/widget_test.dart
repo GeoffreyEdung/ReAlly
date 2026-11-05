@@ -193,4 +193,77 @@ void main() {
       expect(blocked.contains('user_999'), isFalse);
     });
   });
+
+  group('Stress & Boundary Robustness Tests', () {
+    test('PricingCalculator handles extreme values and zero-distance gracefully', () {
+      // Zero distance and below radius
+      expect(PricingCalculator.calculateDistanceSurcharge(0.0), 0.0);
+      expect(PricingCalculator.calculateDistanceSurcharge(-10.0), 0.0);
+      expect(PricingCalculator.calculateDistanceSurcharge(25.0), 0.0);
+
+      // Extreme long-range transit
+      final extremeDistanceFee = PricingCalculator.calculateDistanceSurcharge(1025.0);
+      expect(extremeDistanceFee, 1500.0); // 1000 excess miles * $1.50
+
+      // Fractional distance overage
+      expect(PricingCalculator.calculateDistanceSurcharge(25.5), 0.75); // 0.5 * 1.5
+
+      // Zero base price broker total
+      expect(PricingCalculator.calculateBrokerTotal(0.0, includeSignFee: false), 0.0);
+      expect(PricingCalculator.calculateBrokerTotal(0.0, includeSignFee: true), 49.0);
+
+      // Large base price
+      expect(PricingCalculator.calculateBrokerTotal(50000.0, includeSignFee: true), 50049.0);
+    });
+
+    test('Sanitizer handles malicious strings, scripts, and nested structures under stress', () {
+      final maliciousInput = {
+        'xss': '<script>alert("hack")</script>',
+        'sql': '\'; DROP TABLE users; --',
+        'controlChars': 'admin\x00\x08\x0B\x0C\x0E\x1F\x7Fprivilege',
+        'whitespaceBomb': '     spaced      out     data      ',
+        'nested': {
+          'deep': {
+            'value': '  \x00 clean \t text  ',
+          }
+        }
+      };
+
+      final sanitized = Sanitizer.sanitizeMap(maliciousInput);
+      expect(sanitized['controlChars'], 'adminprivilege');
+      expect(sanitized['whitespaceBomb'], 'spaced out data');
+      expect(((sanitized['nested'] as Map)['deep'] as Map)['value'], 'clean text');
+    });
+
+    test('AdDismissalManager stress test handles 1,000 rapid dismissals consistently', () {
+      final manager = AdDismissalManager.instance;
+      manager.clear();
+
+      for (int i = 0; i < 1000; i++) {
+        manager.dismiss('ad_burst_$i');
+      }
+
+      expect(manager.dismissedCount, 1000);
+      expect(manager.isDismissed('ad_burst_500'), isTrue);
+      expect(manager.isDismissed('ad_burst_999'), isTrue);
+      expect(manager.isDismissed('ad_burst_1000'), isFalse);
+
+      manager.clear();
+      expect(manager.dismissedCount, 0);
+    });
+
+    test('Validator boundary checks on abnormal phone and zip lengths', () {
+      expect(isValidPhone(''), isFalse);
+      expect(isValidPhone('   '), isFalse);
+      expect(isValidPhone('abcdefghij'), isFalse);
+      expect(isValidPhone('1234567890'), isTrue);
+
+      expect(isValidZip(''), isFalse);
+      expect(isValidZip('1'), isFalse);
+      expect(isValidZip('12'), isFalse);
+      expect(isValidZip('12345'), isTrue);
+      expect(isValidZip('12345-6789'), isTrue);
+      expect(isValidZip('99999999999'), isFalse);
+    });
+  });
 }
