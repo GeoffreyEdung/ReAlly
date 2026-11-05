@@ -184,8 +184,8 @@ class BookingsCard extends StatelessWidget {
       bgColor = Colors.blue.withValues(alpha: 0.1);
     } else if (t.contains('inquiry') || t.contains('general')) {
       iconData = Icons.help_outline;
-      iconColor = Colors.purple;
-      bgColor = Colors.purple.withValues(alpha: 0.1);
+      iconColor = const Color(0xFF475569); // Slate-600
+      bgColor = const Color(0xFF475569).withValues(alpha: 0.1);
     } else if (t.contains('ally') || t.contains('runner')) {
       iconData = Icons.directions_run;
       iconColor = Colors.green;
