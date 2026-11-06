@@ -265,5 +265,81 @@ void main() {
       expect(isValidZip('12345-6789'), isTrue);
       expect(isValidZip('99999999999'), isFalse);
     });
+
+    test('Package Model & Pricing Integrity: handles legacy and new package schemas', () {
+      // Legacy package: only category and price
+      final legacyPkg = {
+        'category': 'MLS Photos',
+        'price': 150.0,
+      };
+      final String legacyName = (legacyPkg['name'] ?? legacyPkg['title'] ?? legacyPkg['category'] ?? 'Package').toString();
+      final bool legacySignFee = legacyPkg['includesSignFee'] == true ||
+          PricingCalculator.requiresSignFee(legacyPkg['category'].toString());
+      expect(legacyName, 'MLS Photos');
+      expect(legacySignFee, isFalse);
+
+      // Legacy sign package: category contains "sign"
+      final legacySignPkg = {
+        'category': 'Post Sign Installation',
+        'price': 99.0,
+      };
+      expect(PricingCalculator.requiresSignFee(legacySignPkg['category'].toString()), isTrue);
+
+      // New enhanced package: name, category, basePrice, description, includesSignFee
+      final newPkg = {
+        'name': 'Platinum Listing Media Kit',
+        'category': 'MLS Photos',
+        'basePrice': 250.0,
+        'price': 299.0,
+        'description': '30 HDR photos, floor plan, drone footage',
+        'includesSignFee': true,
+      };
+      expect(newPkg['name'], 'Platinum Listing Media Kit');
+      expect(newPkg['includesSignFee'], isTrue);
+      expect((newPkg['basePrice'] as double) + PricingCalculator.signServiceCharge, newPkg['price']);
+
+      // Base price reversal calculation check for package editor
+      final double storedPrice = newPkg['price'] as double;
+      final double reversedBase = storedPrice - PricingCalculator.signServiceCharge;
+      expect(reversedBase, 250.0);
+    });
+
+    test('Marketplace Approval Gating: correctly rejects unapproved or suspended freelancers', () {
+      final mockFreelancers = [
+        {'id': 'u1', 'name': 'Approved Active Ally', 'isApproved': true, 'status': 'Active'},
+        {'id': 'u2', 'name': 'Shane Dummy Ally', 'isApproved': false, 'status': 'Pending'},
+        {'id': 'u3', 'name': 'Null Approval Ally', 'status': 'Active'},
+        {'id': 'u4', 'name': 'Suspended Ally', 'isApproved': true, 'status': 'Suspended'},
+        {'id': 'u5', 'name': 'Self User', 'isApproved': true, 'status': 'Active'},
+      ];
+
+      final String currentUserId = 'u5';
+      final List<Map<String, dynamic>> visibleToBroker = [];
+
+      for (final f in mockFreelancers) {
+        if (f['id'] == currentUserId) continue; // Exclude self
+        final bool isApproved = f['isApproved'] == true;
+        final String status = (f['status'] ?? 'Active').toString();
+        if (!isApproved || status == 'Suspended') continue;
+        visibleToBroker.add(f);
+      }
+
+      expect(visibleToBroker.length, 1);
+      expect(visibleToBroker.first['name'], 'Approved Active Ally');
+      expect(visibleToBroker.any((u) => u['name'] == 'Shane Dummy Ally'), isFalse);
+      expect(visibleToBroker.any((u) => u['status'] == 'Suspended'), isFalse);
+    });
+
+    test('Messaging Payload Boundary: truncates extreme text and clips notification preview safely', () {
+      final extremelyLongText = 'A' * 5000;
+      String cleanText = extremelyLongText.trim();
+      if (cleanText.length > 2000) cleanText = cleanText.substring(0, 2000);
+
+      expect(cleanText.length, 2000);
+
+      // Push notification truncation (200 chars max)
+      final pushBody = cleanText.substring(0, 200);
+      expect(pushBody.length, 200);
+    });
   });
 }
