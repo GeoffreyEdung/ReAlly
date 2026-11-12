@@ -42,6 +42,19 @@ service cloud.firestore {
              (!('blockedUsers' in data) || data.blockedUsers is list);
     }
 
+    // Helper: Restrict user privilege elevation (only Admin can modify these keys)
+    function doesNotChangeAdminFields() {
+      let diff = request.resource.data.diff(resource.data);
+      return !diff.affectedKeys().hasAny([
+        'userType',
+        'isApproved',
+        'approvedAt',
+        'customFeePercentage',
+        'customSignPrice',
+        'stripeAccountId'
+      ]);
+    }
+
     // Helper: Validate booking schema to prevent NoSQL injection or arbitrary fields
     function isValidBooking(data) {
       return data.agentId is string && data.agentId.size() <= 100 &&
@@ -93,9 +106,14 @@ service cloud.firestore {
     // --- USER PROFILES ---
     match /users/{userId} {
       allow read: if request.auth != null;
-      allow create: if request.auth != null && request.auth.uid == userId && isValidUserUpdate(request.resource.data);
+      allow create: if request.auth != null && request.auth.uid == userId && 
+        isValidUserUpdate(request.resource.data) &&
+        (!('isApproved' in request.resource.data) || request.resource.data.isApproved == false) &&
+        (!('userType' in request.resource.data) || request.resource.data.userType != 'admin') &&
+        (!('customFeePercentage' in request.resource.data)) &&
+        (!('customSignPrice' in request.resource.data));
       allow update: if request.auth != null && (
-        (request.auth.uid == userId && isValidUserUpdate(request.resource.data)) || isAdmin()
+        (request.auth.uid == userId && isValidUserUpdate(request.resource.data) && doesNotChangeAdminFields()) || isAdmin()
       );
       allow delete: if request.auth != null && (request.auth.uid == userId || isAdmin());
 
@@ -220,12 +238,23 @@ service cloud.firestore {
           (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'adSalesRep') || 
           isAdmin()
         ) && isValidAd(request.resource.data)
-      ) || isAdmin();
+      ) || isAdmin() || (
+        // Allow public sponsor setup portal to submit ad creative for admin review
+        request.resource.data.active == false &&
+        request.resource.data.status == 'pending' &&
+        isValidAd(request.resource.data)
+      );
       allow update: if (
         request.auth != null && (
           (resource.data.ownerId == request.auth.uid) || 
           isAdmin()
         )
+      ) || (
+        // Allow public sponsor to update their pending proposal submission
+        resource.data.status == 'pending' &&
+        resource.data.active == false &&
+        request.resource.data.active == false &&
+        isValidAd(request.resource.data)
       ) || 
       // Allow consumer app to record click engagement
       (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clicks']));
@@ -239,7 +268,10 @@ service cloud.firestore {
         isAdmin() || 
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'adSalesRep'
       );
-      allow update: if request.auth != null && isAdmin();
+      allow update: if (request.auth != null && isAdmin()) ||
+        // Allow public sponsor setup portal to flag proposal as submitted
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'submittedAt']) &&
+         request.resource.data.status == 'submitted');
       allow delete: if isAdmin();
     }
 

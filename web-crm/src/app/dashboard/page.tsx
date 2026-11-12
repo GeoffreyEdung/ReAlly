@@ -61,8 +61,8 @@ export default function DashboardPage() {
       try {
         const [usersSnap, pendingSnap, bookingsSnap, signJobsSnap] = await Promise.all([
           getDocs(collection(db, 'users')),
-          // App stores status='pending' on ally/signWrangler accounts awaiting approval
-          getDocs(query(collection(db, 'users'), where('status', '==', 'pending'), where('userType', 'in', ['ally', 'signWrangler']))),
+          // isApproved=false correctly identifies Allies/Wranglers awaiting admin activation
+          getDocs(query(collection(db, 'users'), where('isApproved', '==', false), where('userType', 'in', ['ally', 'signWrangler']))),
           getDocs(collection(db, 'bookings')),
           getDocs(collection(db, 'signJobs')),
         ]);

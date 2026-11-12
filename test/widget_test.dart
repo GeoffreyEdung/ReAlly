@@ -16,10 +16,12 @@ void main() {
     });
 
     test('calculateBrokerTotal adds sign fee when required', () {
-      final totalNoSign = PricingCalculator.calculateBrokerTotal(150.0, includeSignFee: false);
+      final totalNoSign =
+          PricingCalculator.calculateBrokerTotal(150.0, includeSignFee: false);
       expect(totalNoSign, 150.0);
 
-      final totalWithSign = PricingCalculator.calculateBrokerTotal(150.0, includeSignFee: true);
+      final totalWithSign =
+          PricingCalculator.calculateBrokerTotal(150.0, includeSignFee: true);
       expect(totalWithSign, 199.0); // 150 + 49
     });
 
@@ -31,12 +33,16 @@ void main() {
       expect(PricingCalculator.calculatePlatformFee(200.0, true), 20.0);
 
       // Custom override (e.g. 15%)
-      expect(PricingCalculator.calculatePlatformFee(200.0, false, customFeePercentage: 0.15), 30.0);
+      expect(
+          PricingCalculator.calculatePlatformFee(200.0, false,
+              customFeePercentage: 0.15),
+          30.0);
     });
 
     test('calculateAllyPayout accurately calculates net earnings', () {
       // $150 standard job -> 20% fee = $30 -> payout $120
-      final payoutStandard = PricingCalculator.calculateAllyPayout(150.0, false);
+      final payoutStandard =
+          PricingCalculator.calculateAllyPayout(150.0, false);
       expect(payoutStandard, 120.0);
 
       // $150 My Ally job -> 10% fee = $15 -> payout $135
@@ -44,7 +50,8 @@ void main() {
       expect(payoutMyAlly, 135.0);
 
       // Job with $49 sign fee included in $199 broker total
-      final payoutWithSign = PricingCalculator.calculateAllyPayout(199.0, false, includeSignService: true);
+      final payoutWithSign = PricingCalculator.calculateAllyPayout(199.0, false,
+          includeSignService: true);
       expect(payoutWithSign, 120.0); // 150 base - 30 fee + 0 bonus
     });
 
@@ -53,7 +60,8 @@ void main() {
       expect(PricingCalculator.calculateWranglerPayout(isInstall: false), 20.0);
     });
 
-    test('calculateDistanceSurcharge charges \$1.50 per mile beyond 25 miles', () {
+    test('calculateDistanceSurcharge charges \$1.50 per mile beyond 25 miles',
+        () {
       // At or below 25 miles base radius -> $0
       expect(PricingCalculator.calculateDistanceSurcharge(0.0), 0.0);
       expect(PricingCalculator.calculateDistanceSurcharge(15.0), 0.0);
@@ -61,8 +69,10 @@ void main() {
 
       // Beyond 25 miles -> $1.50 per mile
       expect(PricingCalculator.calculateDistanceSurcharge(26.0), 1.50);
-      expect(PricingCalculator.calculateDistanceSurcharge(35.0), 15.00); // 10 * 1.5
-      expect(PricingCalculator.calculateDistanceSurcharge(50.0), 37.50); // 25 * 1.5
+      expect(PricingCalculator.calculateDistanceSurcharge(35.0),
+          15.00); // 10 * 1.5
+      expect(PricingCalculator.calculateDistanceSurcharge(50.0),
+          37.50); // 25 * 1.5
     });
 
     test('formatCurrency formats values properly', () {
@@ -195,28 +205,38 @@ void main() {
   });
 
   group('Stress & Boundary Robustness Tests', () {
-    test('PricingCalculator handles extreme values and zero-distance gracefully', () {
+    test(
+        'PricingCalculator handles extreme values and zero-distance gracefully',
+        () {
       // Zero distance and below radius
       expect(PricingCalculator.calculateDistanceSurcharge(0.0), 0.0);
       expect(PricingCalculator.calculateDistanceSurcharge(-10.0), 0.0);
       expect(PricingCalculator.calculateDistanceSurcharge(25.0), 0.0);
 
       // Extreme long-range transit
-      final extremeDistanceFee = PricingCalculator.calculateDistanceSurcharge(1025.0);
+      final extremeDistanceFee =
+          PricingCalculator.calculateDistanceSurcharge(1025.0);
       expect(extremeDistanceFee, 1500.0); // 1000 excess miles * $1.50
 
       // Fractional distance overage
-      expect(PricingCalculator.calculateDistanceSurcharge(25.5), 0.75); // 0.5 * 1.5
+      expect(PricingCalculator.calculateDistanceSurcharge(25.5),
+          0.75); // 0.5 * 1.5
 
       // Zero base price broker total
-      expect(PricingCalculator.calculateBrokerTotal(0.0, includeSignFee: false), 0.0);
-      expect(PricingCalculator.calculateBrokerTotal(0.0, includeSignFee: true), 49.0);
+      expect(PricingCalculator.calculateBrokerTotal(0.0, includeSignFee: false),
+          0.0);
+      expect(PricingCalculator.calculateBrokerTotal(0.0, includeSignFee: true),
+          49.0);
 
       // Large base price
-      expect(PricingCalculator.calculateBrokerTotal(50000.0, includeSignFee: true), 50049.0);
+      expect(
+          PricingCalculator.calculateBrokerTotal(50000.0, includeSignFee: true),
+          50049.0);
     });
 
-    test('Sanitizer handles malicious strings, scripts, and nested structures under stress', () {
+    test(
+        'Sanitizer handles malicious strings, scripts, and nested structures under stress',
+        () {
       final maliciousInput = {
         'xss': '<script>alert("hack")</script>',
         'sql': '\'; DROP TABLE users; --',
@@ -232,10 +252,13 @@ void main() {
       final sanitized = Sanitizer.sanitizeMap(maliciousInput);
       expect(sanitized['controlChars'], 'adminprivilege');
       expect(sanitized['whitespaceBomb'], 'spaced out data');
-      expect(((sanitized['nested'] as Map)['deep'] as Map)['value'], 'clean text');
+      expect(
+          ((sanitized['nested'] as Map)['deep'] as Map)['value'], 'clean text');
     });
 
-    test('AdDismissalManager stress test handles 1,000 rapid dismissals consistently', () {
+    test(
+        'AdDismissalManager stress test handles 1,000 rapid dismissals consistently',
+        () {
       final manager = AdDismissalManager.instance;
       manager.clear();
 
@@ -266,13 +289,19 @@ void main() {
       expect(isValidZip('99999999999'), isFalse);
     });
 
-    test('Package Model & Pricing Integrity: handles legacy and new package schemas', () {
+    test(
+        'Package Model & Pricing Integrity: handles legacy and new package schemas',
+        () {
       // Legacy package: only category and price
       final legacyPkg = {
         'category': 'MLS Photos',
         'price': 150.0,
       };
-      final String legacyName = (legacyPkg['name'] ?? legacyPkg['title'] ?? legacyPkg['category'] ?? 'Package').toString();
+      final String legacyName = (legacyPkg['name'] ??
+              legacyPkg['title'] ??
+              legacyPkg['category'] ??
+              'Package')
+          .toString();
       final bool legacySignFee = legacyPkg['includesSignFee'] == true ||
           PricingCalculator.requiresSignFee(legacyPkg['category'].toString());
       expect(legacyName, 'MLS Photos');
@@ -283,7 +312,10 @@ void main() {
         'category': 'Post Sign Installation',
         'price': 99.0,
       };
-      expect(PricingCalculator.requiresSignFee(legacySignPkg['category'].toString()), isTrue);
+      expect(
+          PricingCalculator.requiresSignFee(
+              legacySignPkg['category'].toString()),
+          isTrue);
 
       // New enhanced package: name, category, basePrice, description, includesSignFee
       final newPkg = {
@@ -296,21 +328,46 @@ void main() {
       };
       expect(newPkg['name'], 'Platinum Listing Media Kit');
       expect(newPkg['includesSignFee'], isTrue);
-      expect((newPkg['basePrice'] as double) + PricingCalculator.signServiceCharge, newPkg['price']);
+      expect(
+          (newPkg['basePrice'] as double) + PricingCalculator.signServiceCharge,
+          newPkg['price']);
 
       // Base price reversal calculation check for package editor
       final double storedPrice = newPkg['price'] as double;
-      final double reversedBase = storedPrice - PricingCalculator.signServiceCharge;
+      final double reversedBase =
+          storedPrice - PricingCalculator.signServiceCharge;
       expect(reversedBase, 250.0);
     });
 
-    test('Marketplace Approval Gating: correctly rejects unapproved or suspended freelancers', () {
+    test(
+        'Marketplace Approval Gating: correctly rejects unapproved or suspended freelancers',
+        () {
       final mockFreelancers = [
-        {'id': 'u1', 'name': 'Approved Active Ally', 'isApproved': true, 'status': 'Active'},
-        {'id': 'u2', 'name': 'Shane Dummy Ally', 'isApproved': false, 'status': 'Pending'},
+        {
+          'id': 'u1',
+          'name': 'Approved Active Ally',
+          'isApproved': true,
+          'status': 'Active'
+        },
+        {
+          'id': 'u2',
+          'name': 'Shane Dummy Ally',
+          'isApproved': false,
+          'status': 'Pending'
+        },
         {'id': 'u3', 'name': 'Null Approval Ally', 'status': 'Active'},
-        {'id': 'u4', 'name': 'Suspended Ally', 'isApproved': true, 'status': 'Suspended'},
-        {'id': 'u5', 'name': 'Self User', 'isApproved': true, 'status': 'Active'},
+        {
+          'id': 'u4',
+          'name': 'Suspended Ally',
+          'isApproved': true,
+          'status': 'Suspended'
+        },
+        {
+          'id': 'u5',
+          'name': 'Self User',
+          'isApproved': true,
+          'status': 'Active'
+        },
       ];
 
       final String currentUserId = 'u5';
@@ -326,11 +383,14 @@ void main() {
 
       expect(visibleToBroker.length, 1);
       expect(visibleToBroker.first['name'], 'Approved Active Ally');
-      expect(visibleToBroker.any((u) => u['name'] == 'Shane Dummy Ally'), isFalse);
+      expect(
+          visibleToBroker.any((u) => u['name'] == 'Shane Dummy Ally'), isFalse);
       expect(visibleToBroker.any((u) => u['status'] == 'Suspended'), isFalse);
     });
 
-    test('Messaging Payload Boundary: truncates extreme text and clips notification preview safely', () {
+    test(
+        'Messaging Payload Boundary: truncates extreme text and clips notification preview safely',
+        () {
       final extremelyLongText = 'A' * 5000;
       String cleanText = extremelyLongText.trim();
       if (cleanText.length > 2000) cleanText = cleanText.substring(0, 2000);

@@ -160,9 +160,9 @@ export default function AdSalesControlCenter() {
       await deleteDoc(doc(db, 'ads', adId));
       setAds(prev => prev.filter(a => a.id !== adId));
       alert('Ad campaign successfully deleted.');
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      alert(`Failed to delete ad: ${err.message}`);
+      alert(`Failed to delete ad: ${err instanceof Error ? err.message : 'Unknown error'}`);
     }
   };
 
@@ -176,9 +176,9 @@ export default function AdSalesControlCenter() {
       await deleteDoc(doc(db, 'adProposals', proposalId));
       setProposals(prev => prev.filter(p => p.id !== proposalId));
       alert('Proposal successfully deleted.');
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      alert(`Failed to delete proposal: ${err.message}`);
+      alert(`Failed to delete proposal: ${err instanceof Error ? err.message : 'Unknown error'}`);
     }
   };
 

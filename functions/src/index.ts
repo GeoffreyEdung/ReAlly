@@ -433,9 +433,9 @@ export const deleteWaitlistEntry = securedCallable(DeleteWaitlistEntrySchema, as
         await uDoc.ref.delete();
         try {
           await admin.auth().deleteUser(uid);
-        } catch (_) {}
+        } catch (_e) { /* Auth user may not exist — intentionally suppressed */ }
       }
-    } catch (_) {}
+    } catch (_e) { /* Firestore read may fail transiently — intentionally suppressed */ }
   }
 
   // 4. If applicant had an email, clean up any orphaned 'users' documents matching that email
@@ -449,9 +449,9 @@ export const deleteWaitlistEntry = securedCallable(DeleteWaitlistEntrySchema, as
         await uDoc.ref.delete();
         try {
           await admin.auth().deleteUser(uDoc.id);
-        } catch (_) {}
+        } catch (_e) { /* Auth user may not exist — intentionally suppressed */ }
       }
-    } catch (_) {}
+    } catch (_e) { /* Firestore read may fail transiently — intentionally suppressed */ }
   }
 
   return { success: true };
@@ -482,10 +482,10 @@ export const adminDeleteUser = securedCallable(AdminDeleteUserSchema, async (dat
   // Also clean up waitlist and leads if matching ID or email
   try {
     await admin.firestore().collection("waitlist").doc(targetUid).delete();
-  } catch (_) {}
+  } catch (_e) { /* Doc may not exist — intentionally suppressed */ }
   try {
     await admin.firestore().collection("leads").doc(targetUid).delete();
-  } catch (_) {}
+  } catch (_e) { /* Doc may not exist — intentionally suppressed */ }
 
   if (email) {
     try {
@@ -497,13 +497,13 @@ export const adminDeleteUser = securedCallable(AdminDeleteUserSchema, async (dat
       for (const d of lSnap.docs) {
         await d.ref.delete();
       }
-    } catch (_) {}
+    } catch (_e) { /* Firestore read may fail transiently — intentionally suppressed */ }
   }
 
   // Delete from Firebase Auth if exists
   try {
     await admin.auth().deleteUser(targetUid);
-  } catch (_) {}
+  } catch (_e) { /* Auth user may not exist — intentionally suppressed */ }
 
   return { success: true };
 });
@@ -512,7 +512,7 @@ const ValidateInviteCodeSchema = z.object({
   code: z.string(),
 }).strict();
 
-export const validateInviteCode = publicCallable(ValidateInviteCodeSchema, async (data, context) => {
+export const validateInviteCode = publicCallable(ValidateInviteCodeSchema, async (data, _context) => {
   const codeDoc = await admin.firestore().collection("inviteCodes").doc(data.code.toUpperCase()).get();
   if (!codeDoc.exists) {
     return { valid: false, message: "Invalid invite code" };
@@ -820,6 +820,11 @@ export const onNotificationCreated = functions.firestore
     const data = snapshot.data();
     if (!data) return;
 
+    // Deduplicate: Chat messages already trigger onNewMessage below, prevent duplicate push
+    if (data.type === "chat_message") {
+      return;
+    }
+
     const { userId, title, body } = data;
     if (!userId || !title || !body) return;
 
@@ -878,7 +883,8 @@ export const onNewMessage = functions.firestore
     const data = snapshot.data();
     if (!data) return;
 
-    let { receiverId, senderName, text } = data;
+    const { senderName, text } = data as { senderName: string; text: string };
+    let receiverId: string = (data as { receiverId?: string }).receiverId ?? "";
     const parentCollection = context?.params?.parentCollection;
     const parentId = context?.params?.parentId;
 
@@ -958,7 +964,7 @@ export const onNewMessage = functions.firestore
   });
 export const sendNotifyOnNewSignJob = functions.firestore
   .document("signJobs/{jobId}")
-  .onCreate(async (snap, context) => {
+  .onCreate(async (snap, _context) => {
     try {
       const data = snap.data();
       const address = data?.address || "A new location";
@@ -995,7 +1001,7 @@ export const sendNotifyOnNewSignJob = functions.firestore
   });
 
 
-export const deleteInactiveUsers = functions.pubsub.schedule("every 24 hours").onRun(async (context) => {
+export const deleteInactiveUsers = functions.pubsub.schedule("every 24 hours").onRun(async (_context) => {
   const now = Date.now();
   const ninetyDaysMs = 90 * 24 * 60 * 60 * 1000;
   const cutoffTime = now - ninetyDaysMs;

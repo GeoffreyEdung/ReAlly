@@ -213,7 +213,8 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  void _navigateForUser(NavigatorState nav, UserType userType, Map<String, dynamic> data) {
+  void _navigateForUser(
+      NavigatorState nav, UserType userType, Map<String, dynamic> data) {
     if (userType == UserType.none) {
       return;
     }
@@ -221,7 +222,8 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!profileCompleted) {
       nav.pushAndRemoveUntil(
         MaterialPageRoute(
-            builder: (_) => DesktopContainer(child: ProfileSetupScreen(userType: userType))),
+            builder: (_) => DesktopContainer(
+                child: ProfileSetupScreen(userType: userType))),
         (route) => false,
       );
       return;
@@ -273,8 +275,8 @@ class _LoginScreenState extends State<LoginScreen> {
     } else if (userType == UserType.signWrangler) {
       nav.pushAndRemoveUntil(
         MaterialPageRoute(
-            builder: (_) => const DesktopContainer(
-                child: SignWranglerBottomTabsScreen())),
+            builder: (_) =>
+                const DesktopContainer(child: SignWranglerBottomTabsScreen())),
         (route) => false,
       );
     }
@@ -356,7 +358,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       appProvider.setUserType(userType);
       appProvider.setUserName(userName ?? "");
-      
+
       // Initialize notifications to save FCM token for the newly logged in user
       await NotificationService().initialize();
 
@@ -439,13 +441,15 @@ class _LoginScreenState extends State<LoginScreen> {
     } on FirebaseAuthException catch (e) {
       EasyLoading.dismiss();
       if (e.code == 'operation-not-allowed') {
-        EasyLoading.showError("Apple Sign-In is being provisioned. Please use Email or Google.");
+        EasyLoading.showError(
+            "Apple Sign-In is being provisioned. Please use Email or Google.");
       } else {
         EasyLoading.showError(e.message ?? "Apple login failed");
       }
     } catch (e) {
       EasyLoading.dismiss();
-      EasyLoading.showError("Apple sign-in could not be completed. Please try again or use another sign-in method.");
+      EasyLoading.showError(
+          "Apple sign-in could not be completed. Please try again or use another sign-in method.");
     }
   }
 
@@ -473,11 +477,9 @@ class _LoginScreenState extends State<LoginScreen> {
       UserType userType = UserType.none;
       String? userName = "";
 
-      var userInfo = (await firestore
-              .collection("users")
-              .doc(auth.currentUser!.uid)
-              .get())
-          .data();
+      var userInfo =
+          (await firestore.collection("users").doc(auth.currentUser!.uid).get())
+              .data();
 
       if (userInfo == null) {
         EasyLoading.showError("User profile not found.");
@@ -499,7 +501,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       appProvider.setUserType(userType);
       appProvider.setUserName(userName ?? "");
-      
+
       // Initialize notifications to save FCM token for the newly logged in user
       await NotificationService().initialize();
 

@@ -56,12 +56,10 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
 
     try {
       // 1. Get Professionals from Firestore
-      // For a senior implementation, we'd use geohash range queries here.
-      // For now, we fetch Allies and Wranglers and filter by distance.
+      // Fetch both lowercase and capitalized representations for backward compatibility
       final snapshot = await _firestore
           .collection('users')
-          .where('userType', whereIn: ['Ally', 'Sign Wrangler'])
-          .get();
+          .where('userType', whereIn: ['ally', 'signWrangler', 'Ally', 'Sign Wrangler']).get();
 
       final List<Marker> newMarkers = [];
 
@@ -76,17 +74,19 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
         );
 
         if (distance <= _searchRadius) {
+          final isAlly = data['userType'] == 'ally' || data['userType'] == 'Ally';
           newMarkers.add(
             Marker(
               markerId: MarkerId(doc.id),
               position: LatLng(location.latitude, location.longitude),
               infoWindow: InfoWindow(
                 title: data['fullName'] ?? 'Professional',
-                snippet: "${data['userType']} • ${distance.toStringAsFixed(1)} miles away",
+                snippet:
+                    "${isAlly ? 'Ally' : 'Sign Wrangler'} • ${distance.toStringAsFixed(1)} miles away",
               ),
               icon: BitmapDescriptor.defaultMarkerWithHue(
-                data['userType'] == 'Ally' 
-                    ? BitmapDescriptor.hueBlue 
+                isAlly
+                    ? BitmapDescriptor.hueBlue
                     : BitmapDescriptor.hueOrange,
               ),
             ),
@@ -111,7 +111,8 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
       return DesktopContainer(
         child: Scaffold(
           appBar: AppBar(
-            title: const Text("Map", style: TextStyle(fontWeight: FontWeight.bold)),
+            title: const Text("Map",
+                style: TextStyle(fontWeight: FontWeight.bold)),
           ),
           body: const Center(
             child: Column(
@@ -119,7 +120,8 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
               children: [
                 CircularProgressIndicator(),
                 SizedBox(height: 16),
-                Text("Getting your location...", style: TextStyle(fontSize: 14, color: Colors.grey)),
+                Text("Getting your location...",
+                    style: TextStyle(fontSize: 14, color: Colors.grey)),
               ],
             ),
           ),
@@ -134,7 +136,8 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
     return DesktopContainer(
       child: Scaffold(
         appBar: AppBar(
-          title: const Text("Map", style: TextStyle(fontWeight: FontWeight.bold)),
+          title:
+              const Text("Map", style: TextStyle(fontWeight: FontWeight.bold)),
           actions: [
             IconButton(
               icon: const Icon(Icons.refresh),
@@ -185,7 +188,8 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.info_outline, color: ReallyColors.deepBlue2),
+                    const Icon(Icons.info_outline,
+                        color: ReallyColors.deepBlue2),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
