@@ -68,6 +68,9 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
         final GeoPoint? location = data['serviceLocation'];
         if (location == null) continue;
 
+        // Approval Gate: Only show approved and non-suspended providers on the map
+        if (data['isApproved'] != true || data['status'] == 'Suspended') continue;
+
         final distance = _locationService.calculateDistanceInMiles(
           GeoPoint(_currentPosition!.latitude, _currentPosition!.longitude),
           location,
