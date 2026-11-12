@@ -29,7 +29,7 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
   Map<String, bool> _availabilityMap = {};
   bool _isCheckingAvailability = false;
   DateTime? _selectedFilterDate;
-  
+
   // Search functionality
   String _searchQuery = "";
   final TextEditingController _searchController = TextEditingController();
@@ -47,7 +47,8 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
       _isCheckingAvailability = true;
     });
     final List<String> uids = allys.map((a) => a['id'] as String).toList();
-    final availabilities = await _availabilityService.getBatchAvailability(uids, date);
+    final availabilities =
+        await _availabilityService.getBatchAvailability(uids, date);
     if (mounted) {
       setState(() {
         _availabilityMap = availabilities;
@@ -96,12 +97,17 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
             "name": parsedUserInfo["fullName"] ?? "Unknown",
             "status": parsedUserInfo["status"] ?? "Active",
             "price": parsedUserInfo["servicePrice"] ?? 0,
-            "image": parsedUserInfo["photoURL"] ?? parsedUserInfo["profileImage"] ?? "",
+            "image": parsedUserInfo["photoURL"] ??
+                parsedUserInfo["profileImage"] ??
+                "",
             "about": parsedUserInfo["about"] ?? "",
-            "about_lower": (parsedUserInfo["about"] ?? "").toString().toLowerCase(),
+            "about_lower":
+                (parsedUserInfo["about"] ?? "").toString().toLowerCase(),
             "packages": parsedUserInfo["packages"] ?? [], // Dynamic packages
-            "serviceTags": parsedUserInfo["serviceTags"] ?? [], // For search filtering
-            "customCategories": parsedUserInfo["customCategories"] ?? [], // For search filtering
+            "serviceTags":
+                parsedUserInfo["serviceTags"] ?? [], // For search filtering
+            "customCategories": parsedUserInfo["customCategories"] ??
+                [], // For search filtering
             "serviceAddress": parsedUserInfo["serviceAddress"] ?? "",
             "zipCode": parsedUserInfo["zipCode"] ?? "",
             "city": parsedUserInfo["city"] ?? "",
@@ -121,9 +127,11 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
 
       // Batch fetch availability for the list
       setState(() => _isCheckingAvailability = true);
-      final List<String> uids = loadedAllys.map((a) => a['id'] as String).toList();
+      final List<String> uids =
+          loadedAllys.map((a) => a['id'] as String).toList();
       final targetDate = _selectedFilterDate ?? DateTime.now();
-      final availabilities = await _availabilityService.getBatchAvailability(uids, targetDate);
+      final availabilities =
+          await _availabilityService.getBatchAvailability(uids, targetDate);
 
       if (mounted) {
         setState(() {
@@ -172,7 +180,7 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                   fontSize: 13),
             ),
             const SizedBox(height: 20),
-            
+
             // Search Bar & Date Filter
             Row(
               children: [
@@ -213,13 +221,20 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: _selectedFilterDate != null ? ReallyColors.deepBlue : Theme.of(context).colorScheme.surface,
+                      color: _selectedFilterDate != null
+                          ? ReallyColors.deepBlue
+                          : Theme.of(context).colorScheme.surface,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: _selectedFilterDate != null ? ReallyColors.deepBlue : Colors.transparent),
+                      border: Border.all(
+                          color: _selectedFilterDate != null
+                              ? ReallyColors.deepBlue
+                              : Colors.transparent),
                     ),
                     child: Icon(
                       Icons.calendar_month,
-                      color: _selectedFilterDate != null ? Colors.white : Colors.grey,
+                      color: _selectedFilterDate != null
+                          ? Colors.white
+                          : Colors.grey,
                     ),
                   ),
                 ),
@@ -237,7 +252,8 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                         color: Colors.red.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(Icons.close, color: Colors.red, size: 24),
+                      child:
+                          const Icon(Icons.close, color: Colors.red, size: 24),
                     ),
                   ),
                 ],
@@ -247,11 +263,14 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
               const SizedBox(height: 10),
               Text(
                 "Showing availability for: ${_selectedFilterDate!.month}/${_selectedFilterDate!.day}/${_selectedFilterDate!.year}",
-                style: const TextStyle(fontSize: 12, color: ReallyColors.deepBlue, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                    fontSize: 12,
+                    color: ReallyColors.deepBlue,
+                    fontWeight: FontWeight.bold),
               ),
             ],
             const SizedBox(height: 20),
-            
+
             Flexible(
               child: Builder(
                 builder: (context) {
@@ -259,7 +278,7 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                     return const Center(child: CircularProgressIndicator());
                   }
 
-                    // Apply filter
+                  // Apply filter
                   final filteredAllys = allys.where((ally) {
                     // Availability check
                     final isAvail = _availabilityMap[ally['id']] ?? true;
@@ -269,41 +288,93 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                     if (searchTrimmed.isEmpty) return true;
 
                     // Search query check - name
-                    final nameMatch = ally['name'].toString().toLowerCase().contains(searchTrimmed);
-                    
+                    final nameMatch = ally['name']
+                        .toString()
+                        .toLowerCase()
+                        .contains(searchTrimmed);
+
                     // Search packages safely (handle both Map and String)
-                    final serviceMatch = (ally['packages'] as List?)?.any((pkg) {
-                      if (pkg is Map) {
-                        final catMatch = pkg['category']?.toString().toLowerCase().contains(searchTrimmed) ?? false;
-                        final titleMatch = pkg['title']?.toString().toLowerCase().contains(searchTrimmed) ?? false;
-                        final nameMatch = pkg['name']?.toString().toLowerCase().contains(searchTrimmed) ?? false;
-                        final descMatch = pkg['description']?.toString().toLowerCase().contains(searchTrimmed) ?? false;
-                        return catMatch || titleMatch || nameMatch || descMatch;
-                      }
-                      return pkg.toString().toLowerCase().contains(searchTrimmed);
-                    }) ?? false;
-                    
+                    final serviceMatch =
+                        (ally['packages'] as List?)?.any((pkg) {
+                              if (pkg is Map) {
+                                final catMatch = pkg['category']
+                                        ?.toString()
+                                        .toLowerCase()
+                                        .contains(searchTrimmed) ??
+                                    false;
+                                final titleMatch = pkg['title']
+                                        ?.toString()
+                                        .toLowerCase()
+                                        .contains(searchTrimmed) ??
+                                    false;
+                                final nameMatch = pkg['name']
+                                        ?.toString()
+                                        .toLowerCase()
+                                        .contains(searchTrimmed) ??
+                                    false;
+                                final descMatch = pkg['description']
+                                        ?.toString()
+                                        .toLowerCase()
+                                        .contains(searchTrimmed) ??
+                                    false;
+                                return catMatch ||
+                                    titleMatch ||
+                                    nameMatch ||
+                                    descMatch;
+                              }
+                              return pkg
+                                  .toString()
+                                  .toLowerCase()
+                                  .contains(searchTrimmed);
+                            }) ??
+                            false;
+
                     // Search service tags
-                    final tagsMatch = (ally['serviceTags'] as List?)?.any((tag) => 
-                      tag.toString().toLowerCase().contains(searchTrimmed)
-                    ) ?? false;
-                    
+                    final tagsMatch = (ally['serviceTags'] as List?)?.any(
+                            (tag) => tag
+                                .toString()
+                                .toLowerCase()
+                                .contains(searchTrimmed)) ??
+                        false;
+
                     // Search custom categories
-                    final customMatch = (ally['customCategories'] as List?)?.any((cat) => 
-                      cat.toString().toLowerCase().contains(searchTrimmed)
-                    ) ?? false;
-                    
+                    final customMatch = (ally['customCategories'] as List?)
+                            ?.any((cat) => cat
+                                .toString()
+                                .toLowerCase()
+                                .contains(searchTrimmed)) ??
+                        false;
+
                     // Search about/bio text
-                    final aboutMatch = ally['about_lower'].toString().contains(searchTrimmed);
-                    
+                    final aboutMatch =
+                        ally['about_lower'].toString().contains(searchTrimmed);
+
                     // Search location (Address, Zip, City, State)
-                    final addrMatch = ally['serviceAddress'].toString().toLowerCase().contains(searchTrimmed);
-                    final zipMatch = ally['zipCode'].toString().toLowerCase().contains(searchTrimmed);
-                    final cityMatch = ally['city'].toString().toLowerCase().contains(searchTrimmed);
-                    final stateMatch = ally['state'].toString().toLowerCase().contains(searchTrimmed);
-                    final locationMatch = addrMatch || zipMatch || cityMatch || stateMatch;
-                    
-                    return nameMatch || serviceMatch || tagsMatch || customMatch || aboutMatch || locationMatch;
+                    final addrMatch = ally['serviceAddress']
+                        .toString()
+                        .toLowerCase()
+                        .contains(searchTrimmed);
+                    final zipMatch = ally['zipCode']
+                        .toString()
+                        .toLowerCase()
+                        .contains(searchTrimmed);
+                    final cityMatch = ally['city']
+                        .toString()
+                        .toLowerCase()
+                        .contains(searchTrimmed);
+                    final stateMatch = ally['state']
+                        .toString()
+                        .toLowerCase()
+                        .contains(searchTrimmed);
+                    final locationMatch =
+                        addrMatch || zipMatch || cityMatch || stateMatch;
+
+                    return nameMatch ||
+                        serviceMatch ||
+                        tagsMatch ||
+                        customMatch ||
+                        aboutMatch ||
+                        locationMatch;
                   }).toList();
 
                   // Sort saved allies to top automatically
@@ -318,7 +389,8 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                   }
 
                   if (filteredAllys.isEmpty && allys.isNotEmpty) {
-                     return const Center(child: Text("No allies found matching your search."));
+                    return const Center(
+                        child: Text("No allies found matching your search."));
                   }
 
                   return ListView.separated(
@@ -326,195 +398,222 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                     separatorBuilder: (_, __) => const SizedBox(height: 20),
                     itemBuilder: (context, index) {
                       final ally = filteredAllys[index];
-                  final bool isSaved = ally['isSaved'] as bool;
-                  final double price = toDouble(ally['price']);
+                      final bool isSaved = ally['isSaved'] as bool;
+                      final double price = toDouble(ally['price']);
 
-                  return Container(
-                    padding: const EdgeInsets.all(15),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surface,
-                      borderRadius: BorderRadius.circular(12),
-                      border: isSaved
-                          ? Border.all(color: ReallyColors.deepBlue, width: 1.5)
-                          : null,
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // TAP LEFT TO SCHEDULE
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () {
-                              if (ally["packages"] != null &&
-                                  (ally["packages"] as List).isNotEmpty) {
-                                _showPackagePicker(context, ally);
-                              } else {
-                                context.read<AppProvider>().freelancerType =
-                                    widget.freelancerType;
-                                context.read<AppProvider>().freelancerId =
-                                    ally["id"];
-                                context.read<AppProvider>().servicePrice =
-                                    price;
-                                context.read<AppProvider>().isMyAlly = isSaved;
+                      return Container(
+                        padding: const EdgeInsets.all(15),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.surface,
+                          borderRadius: BorderRadius.circular(12),
+                          border: isSaved
+                              ? Border.all(
+                                  color: ReallyColors.deepBlue, width: 1.5)
+                              : null,
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // TAP LEFT TO SCHEDULE
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () {
+                                  if (ally["packages"] != null &&
+                                      (ally["packages"] as List).isNotEmpty) {
+                                    _showPackagePicker(context, ally);
+                                  } else {
+                                    context.read<AppProvider>().freelancerType =
+                                        widget.freelancerType;
+                                    context.read<AppProvider>().freelancerId =
+                                        ally["id"];
+                                    context.read<AppProvider>().servicePrice =
+                                        price;
+                                    context.read<AppProvider>().isMyAlly =
+                                        isSaved;
 
-                                openNewScreen(
-                                    context, const ScheduleServiceScreen());
-                              }
-                            },
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                ProfileImage(
-                                  photoURL: ally["image"],
-                                  size: 30, // 30 radius = 60 size
-                                ),
-                                const SizedBox(width: 15),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
+                                    openNewScreen(
+                                        context, const ScheduleServiceScreen());
+                                  }
+                                },
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    ProfileImage(
+                                      photoURL: ally["image"],
+                                      size: 30, // 30 radius = 60 size
+                                    ),
+                                    const SizedBox(width: 15),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
-                                          Expanded(
-                                            child: Text(
-                                              ally["name"]!,
-                                              style: const TextStyle(
-                                                  fontWeight: FontWeight.bold,
-                                                  fontSize: 15),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              ),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Builder(
-                                              builder: (context) {
-                                                final bool isAvailable =
-                                                    _availabilityMap[ally["id"]] ??
-                                                        true;
-                                                return Container(
-                                                  padding: const EdgeInsets.symmetric(
-                                                      horizontal: 6,
-                                                      vertical: 2),
-                                                  decoration: BoxDecoration(
-                                                    color: isAvailable
-                                                        ? Colors.green
-                                                            .withValues(
-                                                                alpha: 0.1)
-                                                        : Colors.red.withValues(
-                                                            alpha: 0.1),
-                                                    borderRadius:
-                                                        BorderRadius.circular(4),
-                                                  ),
-                                                  child: Text(
-                                                    _isCheckingAvailability
-                                                        ? "Checking..."
-                                                        : (isAvailable
-                                                            ? "Available"
-                                                            : "Busy Today"),
-                                                    style: TextStyle(
-                                                      color: isAvailable
-                                                          ? Colors.green
-                                                          : Colors.red,
-                                                      fontSize: 10,
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  ally["name"]!,
+                                                  style: const TextStyle(
                                                       fontWeight:
                                                           FontWeight.bold,
+                                                      fontSize: 15),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Builder(
+                                                builder: (context) {
+                                                  final bool isAvailable =
+                                                      _availabilityMap[
+                                                              ally["id"]] ??
+                                                          true;
+                                                  return Container(
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
+                                                        horizontal: 6,
+                                                        vertical: 2),
+                                                    decoration: BoxDecoration(
+                                                      color: isAvailable
+                                                          ? Colors.green
+                                                              .withValues(
+                                                                  alpha: 0.1)
+                                                          : Colors.red
+                                                              .withValues(
+                                                                  alpha: 0.1),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              4),
                                                     ),
-                                                  ),
-                                                );
-                                              },
-                                            ),
-                                            if (isSaved)
-                                            Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
+                                                    child: Text(
+                                                      _isCheckingAvailability
+                                                          ? "Checking..."
+                                                          : (isAvailable
+                                                              ? "Available"
+                                                              : "Busy Today"),
+                                                      style: TextStyle(
+                                                        color: isAvailable
+                                                            ? Colors.green
+                                                            : Colors.red,
+                                                        fontSize: 10,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                      ),
+                                                    ),
+                                                  );
+                                                },
+                                              ),
+                                              if (isSaved)
+                                                Container(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
                                                       horizontal: 6,
                                                       vertical: 2),
-                                              margin: const EdgeInsets.only(
-                                                  left: 4),
-                                              decoration: BoxDecoration(
-                                                color: ReallyColors.deepBlue
-                                                    .withValues(alpha: 0.1),
-                                                borderRadius:
-                                                    BorderRadius.circular(4),
-                                              ),
-                                              child: const Text("My Ally",
-                                                  style: TextStyle(
-                                                      color:
-                                                          ReallyColors.deepBlue,
-                                                      fontSize: 10,
-                                                      fontWeight:
-                                                          FontWeight.bold)),
-                                            )
+                                                  margin: const EdgeInsets.only(
+                                                      left: 4),
+                                                  decoration: BoxDecoration(
+                                                    color: ReallyColors.deepBlue
+                                                        .withValues(alpha: 0.1),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            4),
+                                                  ),
+                                                  child: const Text("My Ally",
+                                                      style: TextStyle(
+                                                          color: ReallyColors
+                                                              .deepBlue,
+                                                          fontSize: 10,
+                                                          fontWeight:
+                                                              FontWeight.bold)),
+                                                )
+                                            ],
+                                          ),
+                                          Builder(builder: (context) {
+                                            String activeSince = "Unknown";
+                                            if (ally["createdAt"] != null &&
+                                                ally["createdAt"]
+                                                    is Timestamp) {
+                                              final dt = (ally["createdAt"]
+                                                      as Timestamp)
+                                                  .toDate();
+                                              final monthNames = [
+                                                "Jan",
+                                                "Feb",
+                                                "Mar",
+                                                "Apr",
+                                                "May",
+                                                "Jun",
+                                                "Jul",
+                                                "Aug",
+                                                "Sep",
+                                                "Oct",
+                                                "Nov",
+                                                "Dec"
+                                              ];
+                                              activeSince =
+                                                  "${monthNames[dt.month - 1]} ${dt.year}";
+                                            }
+                                            return Text(
+                                              "Active since $activeSince",
+                                              style: const TextStyle(
+                                                  fontWeight: FontWeight.w500,
+                                                  fontSize: 13),
+                                            );
+                                          }),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            ally["about"],
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                                fontSize: 12,
+                                                color: Theme.of(context)
+                                                    .colorScheme
+                                                    .onSurfaceVariant),
+                                          ),
                                         ],
                                       ),
-                                      Builder(
-                                        builder: (context) {
-                                          String activeSince = "Unknown";
-                                          if (ally["createdAt"] != null && ally["createdAt"] is Timestamp) {
-                                            final dt = (ally["createdAt"] as Timestamp).toDate();
-                                            final monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-                                            activeSince = "${monthNames[dt.month - 1]} ${dt.year}";
-                                          }
-                                          return Text(
-                                            "Active since $activeSince",
-                                            style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
-                                          );
-                                        }
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        ally["about"],
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                            fontSize: 12,
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .onSurfaceVariant),
-                                      ),
-                                    ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Column(
+                              children: [
+                                ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: isSaved
+                                        ? Colors.white
+                                        : ReallyColors.deepBlue,
+                                    foregroundColor: isSaved
+                                        ? ReallyColors.deepBlue
+                                        : Colors.white,
+                                    side: isSaved
+                                        ? const BorderSide(
+                                            color: ReallyColors.deepBlue)
+                                        : null,
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 10, vertical: 0),
+                                    minimumSize: const Size(60, 30),
                                   ),
+                                  onPressed: () {
+                                    openNewScreen(
+                                        context,
+                                        ProfilePreviewScreen(
+                                            freelancerId: ally["id"]));
+                                  },
+                                  child: const Text("View",
+                                      style: TextStyle(fontSize: 12)),
                                 ),
                               ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Column(
-                          children: [
-                            ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: isSaved
-                                    ? Colors.white
-                                    : ReallyColors.deepBlue,
-                                foregroundColor: isSaved
-                                    ? ReallyColors.deepBlue
-                                    : Colors.white,
-                                side: isSaved
-                                    ? const BorderSide(
-                                        color: ReallyColors.deepBlue)
-                                    : null,
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 0),
-                                minimumSize: const Size(60, 30),
-                              ),
-                              onPressed: () {
-                                openNewScreen(
-                                    context,
-                                    ProfilePreviewScreen(
-                                        freelancerId: ally["id"]));
-                              },
-                              child: const Text("View",
-                                  style: TextStyle(fontSize: 12)),
-                            ),
+                            )
                           ],
-                        )
-                      ],
-                    ),
+                        ),
+                      );
+                    },
                   );
-                },
-              );
                 },
               ),
             ),
@@ -570,9 +669,7 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                     Text(
                       "Select one or more services for this job.",
                       style: TextStyle(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSurfaceVariant,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 13),
                     ),
                     const SizedBox(height: 20),
@@ -581,12 +678,18 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                         shrinkWrap: true,
                         itemCount: packages.length,
                         itemBuilder: (context, index) {
-                          final package = packages[index] as Map<String, dynamic>;
-                          final String packageName = (package['name'] ?? package['title'] ?? package['category'] ?? 'Package').toString();
-                          final String category = (package['category'] ?? '').toString();
-                          final String description = (package['description'] ?? '').toString();
-                          final double pkgPrice =
-                              toDouble(package['price']);
+                          final package =
+                              packages[index] as Map<String, dynamic>;
+                          final String packageName = (package['name'] ??
+                                  package['title'] ??
+                                  package['category'] ??
+                                  'Package')
+                              .toString();
+                          final String category =
+                              (package['category'] ?? '').toString();
+                          final String description =
+                              (package['description'] ?? '').toString();
+                          final double pkgPrice = toDouble(package['price']);
 
                           final double displayPrice = pkgPrice;
                           final bool isSelected =
@@ -596,29 +699,34 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                             contentPadding: EdgeInsets.zero,
                             title: Text(
                               packageName,
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w600),
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w600),
                             ),
                             subtitle: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                if (category.isNotEmpty && category != packageName)
+                                if (category.isNotEmpty &&
+                                    category != packageName)
                                   Text(
                                     category,
                                     style: TextStyle(
                                       fontSize: 12,
-                                      color: Theme.of(context).colorScheme.primary,
+                                      color:
+                                          Theme.of(context).colorScheme.primary,
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
                                 if (description.isNotEmpty)
                                   Padding(
-                                    padding: const EdgeInsets.only(top: 2, bottom: 2),
+                                    padding: const EdgeInsets.only(
+                                        top: 2, bottom: 2),
                                     child: Text(
                                       description,
                                       style: TextStyle(
                                         fontSize: 12,
-                                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
                                       ),
                                     ),
                                   ),
@@ -669,32 +777,30 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
                               : () {
                                   List<String> selectedTitles = [];
                                   for (int i in selectedIndices) {
-                                    final pkg = packages[i] as Map<String, dynamic>;
-                                    final String title = (pkg['name'] ?? pkg['title'] ?? pkg['category'] ?? "Unknown").toString();
+                                    final pkg =
+                                        packages[i] as Map<String, dynamic>;
+                                    final String title = (pkg['name'] ??
+                                            pkg['title'] ??
+                                            pkg['category'] ??
+                                            "Unknown")
+                                        .toString();
                                     selectedTitles.add(title);
                                   }
 
-                                  context
-                                      .read<AppProvider>()
-                                      .freelancerType = widget.freelancerType;
-                                  context
-                                      .read<AppProvider>()
-                                      .freelancerId = ally["id"];
+                                  context.read<AppProvider>().freelancerType =
+                                      widget.freelancerType;
+                                  context.read<AppProvider>().freelancerId =
+                                      ally["id"];
                                   // Store broker-facing total (service + sign fee)
-                                  context
-                                      .read<AppProvider>()
-                                      .servicePrice = brokerTotal;
-                                  context
-                                      .read<AppProvider>()
-                                      .serviceTitle =
+                                  context.read<AppProvider>().servicePrice =
+                                      brokerTotal;
+                                  context.read<AppProvider>().serviceTitle =
                                       selectedTitles.join(" + ");
-                                  context
-                                      .read<AppProvider>()
-                                      .isMyAlly = ally['isSaved'];
+                                  context.read<AppProvider>().isMyAlly =
+                                      ally['isSaved'];
                                   // Signal sign service is included
-                                  context
-                                      .read<AppProvider>()
-                                      .needsSignService = anyNeedsSignFee;
+                                  context.read<AppProvider>().needsSignService =
+                                      anyNeedsSignFee;
 
                                   Navigator.pop(context); // close bottom sheet
                                   // After scheduling completes, land on Tom's profile
@@ -730,4 +836,3 @@ class _SelectAllyScreenState extends State<SelectAllyScreen> {
     );
   }
 }
-

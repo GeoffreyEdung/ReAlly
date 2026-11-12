@@ -31,7 +31,8 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
   // AM = 0 (morning), PM = 1 (afternoon) — replaces exact time picker
   int _selectedAmPm = 0;
   final TextEditingController pickupAddressController = TextEditingController();
-  final TextEditingController dropoffAddressController = TextEditingController();
+  final TextEditingController dropoffAddressController =
+      TextEditingController();
   final TextEditingController notesController = TextEditingController();
   final FocusNode _pickupFocusNode = FocusNode();
   final FocusNode _dropoffFocusNode = FocusNode();
@@ -80,7 +81,10 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
     try {
-      final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+      final doc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .get();
       if (doc.exists && mounted) {
         final customRate = doc.data()?['customSignPrice'];
         if (customRate != null && (customRate is num) && customRate > 0) {
@@ -227,20 +231,23 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
   // Opens Google Maps to validate the typed address visually
   Future<void> _previewAddressOnMap() async {
     // For installations, preview the dropoff/install address. For removal, preview pickup.
-    final addr = widget.isInstall 
-        ? dropoffAddressController.text.trim() 
+    final addr = widget.isInstall
+        ? dropoffAddressController.text.trim()
         : pickupAddressController.text.trim();
     if (addr.isEmpty) return;
     final encoded = Uri.encodeComponent(addr);
-    final mapsUrl = Uri.parse('https://www.google.com/maps/search/?api=1&query=$encoded');
+    final mapsUrl =
+        Uri.parse('https://www.google.com/maps/search/?api=1&query=$encoded');
     if (await canLaunchUrl(mapsUrl)) {
       await launchUrl(mapsUrl, mode: LaunchMode.externalApplication);
     }
   }
 
   void _postSignJob() async {
-    if (pickupAddressController.text.trim().isEmpty || dropoffAddressController.text.trim().isEmpty) {
-      EasyLoading.showError('Please enter both the pickup and dropoff addresses.');
+    if (pickupAddressController.text.trim().isEmpty ||
+        dropoffAddressController.text.trim().isEmpty) {
+      EasyLoading.showError(
+          'Please enter both the pickup and dropoff addresses.');
       return;
     }
 
@@ -307,13 +314,14 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
           return;
         }
 
-        final paymentResult = await StripePaymentService().presentPaymentSheet();
+        final paymentResult =
+            await StripePaymentService().presentPaymentSheet();
         if (!paymentResult.success) {
           EasyLoading.showError(paymentResult.message ?? "Payment Failed");
           setState(() => _isPosting = false);
           return;
         }
-        
+
         EasyLoading.show(status: 'Posting job...');
       }
 
@@ -321,38 +329,39 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
           ? 'Sign Installation'
           : (_reAllyInstalled ? 'Sign Removal' : 'Standalone Sign Removal');
 
-      final newJobRef = await FirebaseFirestore.instance.collection('signJobs').add(
-            Sanitizer.sanitizeMap({
-              'brokerId': user.uid,
-              'brokerName': provider.userName,
-              'brokerageName': brokerageName,
-              'isInstall': widget.isInstall,
-              'reAllyInstalled': widget.isInstall ? true : _reAllyInstalled,
-              'verifiedPriorInstall': widget.isInstall
-                  ? false
-                  : (_reAllyInstalled ? _priorInstallVerified : false),
-              'priorInstallJobId':
-                  widget.isInstall ? '' : (_priorInstallJobId ?? ''),
-              'installReviewRequired': (!widget.isInstall &&
-                  _reAllyInstalled &&
-                  !_priorInstallVerified),
-              'jobType': jobTypeTitle,
-              'pickupAddress': pickupAddressController.text.trim(),
-              'dropoffAddress': dropoffAddressController.text.trim(),
-              'notes': notesController.text.trim(),
-              'scheduledDateTime': fullDateTime,
-              'charge': charge,
-              'baseCharge': _baseCharge,
-              'distanceFee': _distanceFee,
-              'distanceMiles': _distanceMiles,
-              'wranglerPayout': wranglerPayout,
-              'paymentIntentId': paymentIntentId ?? '',
-              'wranglerId': '',
-              'wranglerName': '',
-              'status': 'open',
-              'createdAt': FieldValue.serverTimestamp(),
-            }),
-          );
+      final newJobRef =
+          await FirebaseFirestore.instance.collection('signJobs').add(
+                Sanitizer.sanitizeMap({
+                  'brokerId': user.uid,
+                  'brokerName': provider.userName,
+                  'brokerageName': brokerageName,
+                  'isInstall': widget.isInstall,
+                  'reAllyInstalled': widget.isInstall ? true : _reAllyInstalled,
+                  'verifiedPriorInstall': widget.isInstall
+                      ? false
+                      : (_reAllyInstalled ? _priorInstallVerified : false),
+                  'priorInstallJobId':
+                      widget.isInstall ? '' : (_priorInstallJobId ?? ''),
+                  'installReviewRequired': (!widget.isInstall &&
+                      _reAllyInstalled &&
+                      !_priorInstallVerified),
+                  'jobType': jobTypeTitle,
+                  'pickupAddress': pickupAddressController.text.trim(),
+                  'dropoffAddress': dropoffAddressController.text.trim(),
+                  'notes': notesController.text.trim(),
+                  'scheduledDateTime': fullDateTime,
+                  'charge': charge,
+                  'baseCharge': _baseCharge,
+                  'distanceFee': _distanceFee,
+                  'distanceMiles': _distanceMiles,
+                  'wranglerPayout': wranglerPayout,
+                  'paymentIntentId': paymentIntentId ?? '',
+                  'wranglerId': '',
+                  'wranglerName': '',
+                  'status': 'open',
+                  'createdAt': FieldValue.serverTimestamp(),
+                }),
+              );
 
       // Notify wranglers who have job notifications enabled (default: true)
       final wranglers = await FirebaseFirestore.instance
@@ -361,7 +370,8 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
           .get();
 
       for (final doc in wranglers.docs) {
-        final bool notificationsOn = doc.data()['jobNotificationsEnabled'] ?? true;
+        final bool notificationsOn =
+            doc.data()['jobNotificationsEnabled'] ?? true;
         if (!notificationsOn) continue;
 
         await sendNotification(
@@ -459,10 +469,13 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    color:
+                        Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: _reAllyInstalled ? ReallyColors.deepBlue : ReallyColors.primaryOrange,
+                      color: _reAllyInstalled
+                          ? ReallyColors.deepBlue
+                          : ReallyColors.primaryOrange,
                       width: 1.5,
                     ),
                   ),
@@ -471,24 +484,31 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
                     children: [
                       const Text(
                         'Was this sign installed through ReAlly?',
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                            fontSize: 14, fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 6),
                       InkWell(
                         onTap: () {
                           setState(() => _reAllyInstalled = true);
-                          if (!_hasCheckedPriorInstall && pickupAddressController.text.trim().isNotEmpty) {
+                          if (!_hasCheckedPriorInstall &&
+                              pickupAddressController.text.trim().isNotEmpty) {
                             _checkPriorInstallation();
                           }
                         },
                         borderRadius: BorderRadius.circular(8),
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                          padding: const EdgeInsets.symmetric(
+                              vertical: 8, horizontal: 4),
                           child: Row(
                             children: [
                               Icon(
-                                _reAllyInstalled ? Icons.radio_button_checked : Icons.radio_button_off,
-                                color: _reAllyInstalled ? ReallyColors.deepBlue : Colors.grey,
+                                _reAllyInstalled
+                                    ? Icons.radio_button_checked
+                                    : Icons.radio_button_off,
+                                color: _reAllyInstalled
+                                    ? ReallyColors.deepBlue
+                                    : Colors.grey,
                                 size: 20,
                               ),
                               const SizedBox(width: 10),
@@ -496,9 +516,15 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('Yes, ReAlly installed this sign', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                                    Text('Yes, ReAlly installed this sign',
+                                        style: TextStyle(
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 13)),
                                     SizedBox(height: 2),
-                                    Text('Complimentary bundled removal (\$0.00)', style: TextStyle(fontSize: 12, color: Colors.green)),
+                                    Text(
+                                        'Complimentary bundled removal (\$0.00)',
+                                        style: TextStyle(
+                                            fontSize: 12, color: Colors.green)),
                                   ],
                                 ),
                               ),
@@ -510,7 +536,8 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
                         const SizedBox(height: 4),
                         if (_isCheckingPriorInstall)
                           Padding(
-                            padding: const EdgeInsets.only(left: 30, top: 4, bottom: 6),
+                            padding: const EdgeInsets.only(
+                                left: 30, top: 4, bottom: 6),
                             child: Row(
                               children: [
                                 const SizedBox(
@@ -526,24 +553,30 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
                                   'Verifying prior installation in your history...',
                                   style: TextStyle(
                                     fontSize: 11,
-                                    color: ReallyColors.deepBlue.withValues(alpha: 0.8),
+                                    color: ReallyColors.deepBlue
+                                        .withValues(alpha: 0.8),
                                   ),
                                 ),
                               ],
                             ),
                           )
-                        else if (_hasCheckedPriorInstall && _priorInstallVerified)
+                        else if (_hasCheckedPriorInstall &&
+                            _priorInstallVerified)
                           Container(
-                            margin: const EdgeInsets.only(left: 30, top: 4, bottom: 6),
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            margin: const EdgeInsets.only(
+                                left: 30, top: 4, bottom: 6),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 6),
                             decoration: BoxDecoration(
                               color: Colors.green.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
+                              border: Border.all(
+                                  color: Colors.green.withValues(alpha: 0.3)),
                             ),
                             child: const Row(
                               children: [
-                                Icon(Icons.check_circle_outline, color: Colors.green, size: 15),
+                                Icon(Icons.check_circle_outline,
+                                    color: Colors.green, size: 15),
                                 SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
@@ -558,19 +591,23 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
                               ],
                             ),
                           )
-                        else if (_hasCheckedPriorInstall && !_priorInstallVerified)
+                        else if (_hasCheckedPriorInstall &&
+                            !_priorInstallVerified)
                           Container(
-                            margin: const EdgeInsets.only(left: 30, top: 4, bottom: 6),
+                            margin: const EdgeInsets.only(
+                                left: 30, top: 4, bottom: 6),
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
                               color: Colors.amber.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: Colors.amber.withValues(alpha: 0.4)),
+                              border: Border.all(
+                                  color: Colors.amber.withValues(alpha: 0.4)),
                             ),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Icon(Icons.info_outline, color: Colors.amber.shade900, size: 15),
+                                Icon(Icons.info_outline,
+                                    color: Colors.amber.shade900, size: 15),
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
@@ -591,12 +628,17 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
                         onTap: () => setState(() => _reAllyInstalled = false),
                         borderRadius: BorderRadius.circular(8),
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                          padding: const EdgeInsets.symmetric(
+                              vertical: 8, horizontal: 4),
                           child: Row(
                             children: [
                               Icon(
-                                !_reAllyInstalled ? Icons.radio_button_checked : Icons.radio_button_off,
-                                color: !_reAllyInstalled ? ReallyColors.primaryOrange : Colors.grey,
+                                !_reAllyInstalled
+                                    ? Icons.radio_button_checked
+                                    : Icons.radio_button_off,
+                                color: !_reAllyInstalled
+                                    ? ReallyColors.primaryOrange
+                                    : Colors.grey,
                                 size: 20,
                               ),
                               const SizedBox(width: 10),
@@ -604,11 +646,17 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Text('No, another company or agent installed it', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                                    const Text(
+                                        'No, another company or agent installed it',
+                                        style: TextStyle(
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 13)),
                                     const SizedBox(height: 2),
                                     Text(
                                       'Standalone removal & return (\$${_customSignPrice.toStringAsFixed(2)})',
-                                      style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                                      style: TextStyle(
+                                          fontSize: 12,
+                                          color: Colors.grey.shade700),
                                     ),
                                   ],
                                 ),
@@ -629,7 +677,8 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: ReallyColors.softBlueGrey, width: 0.5),
+                  border:
+                      Border.all(color: ReallyColors.softBlueGrey, width: 0.5),
                 ),
                 child: Column(
                   children: [
@@ -639,7 +688,9 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
                         Text(
                           isInstall
                               ? 'Sign Installation Service'
-                              : (_reAllyInstalled ? 'Bundled Sign Removal' : 'Standalone Sign Removal'),
+                              : (_reAllyInstalled
+                                  ? 'Bundled Sign Removal'
+                                  : 'Standalone Sign Removal'),
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -647,11 +698,15 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
                           ),
                         ),
                         Text(
-                          _baseCharge == 0.0 ? 'FREE' : '\$${_baseCharge.toStringAsFixed(2)}',
+                          _baseCharge == 0.0
+                              ? 'FREE'
+                              : '\$${_baseCharge.toStringAsFixed(2)}',
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
-                            color: _baseCharge == 0.0 ? Colors.green : Theme.of(context).colorScheme.onSurface,
+                            color: _baseCharge == 0.0
+                                ? Colors.green
+                                : Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                       ],
@@ -663,13 +718,17 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
                         children: [
                           Row(
                             children: [
-                              const Icon(Icons.route, size: 14, color: ReallyColors.primaryOrange),
+                              const Icon(Icons.route,
+                                  size: 14, color: ReallyColors.primaryOrange),
                               const SizedBox(width: 4),
                               Text(
                                 _isCalculatingDistance
                                     ? 'Calculating transit distance...'
                                     : 'Distance Surcharge (${_distanceMiles.toStringAsFixed(1)} mi)',
-                                style: const TextStyle(fontSize: 12, color: ReallyColors.primaryOrange, fontWeight: FontWeight.w500),
+                                style: const TextStyle(
+                                    fontSize: 12,
+                                    color: ReallyColors.primaryOrange,
+                                    fontWeight: FontWeight.w500),
                               ),
                             ],
                           ),
@@ -677,7 +736,9 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
                               ? const SizedBox(
                                   width: 14,
                                   height: 14,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: ReallyColors.primaryOrange),
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: ReallyColors.primaryOrange),
                                 )
                               : Text(
                                   '+\$${_distanceFee.toStringAsFixed(2)}',
@@ -693,7 +754,8 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
                         const SizedBox(height: 4),
                         Text(
                           'Standard coverage is 25 miles. Overages are billed at \$${PricingCalculator.distanceSurchargePerMile.toStringAsFixed(2)}/mile.',
-                          style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                          style: TextStyle(
+                              fontSize: 11, color: Colors.grey.shade600),
                         ),
                       ],
                     ],
@@ -703,14 +765,19 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
                       children: [
                         const Text(
                           'Total Due',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.bold),
                         ),
                         Text(
-                          _totalCharge == 0.0 ? 'FREE' : '\$${_totalCharge.toStringAsFixed(2)}',
+                          _totalCharge == 0.0
+                              ? 'FREE'
+                              : '\$${_totalCharge.toStringAsFixed(2)}',
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
-                            color: _totalCharge == 0.0 ? Colors.green : ReallyColors.primaryOrange,
+                            color: _totalCharge == 0.0
+                                ? Colors.green
+                                : ReallyColors.primaryOrange,
                           ),
                         ),
                       ],
@@ -763,7 +830,8 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: ReallyColors.softBlueGrey, width: 0.5),
+                  border:
+                      Border.all(color: ReallyColors.softBlueGrey, width: 0.5),
                 ),
                 child: Row(
                   children: [
@@ -782,7 +850,9 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                _selectedAmPm == 0 ? 'Approximately 9:00 AM' : 'Approximately 1:00 PM',
+                _selectedAmPm == 0
+                    ? 'Approximately 9:00 AM'
+                    : 'Approximately 1:00 PM',
                 style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
               ),
               const SizedBox(height: 20),
@@ -797,8 +867,12 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
               ),
               const SizedBox(height: 16),
               InputField2(
-                label: widget.isInstall ? 'Install / Dropoff Address' : 'Return Address',
-                hintText: widget.isInstall ? 'Where will the sign be installed?' : 'Where should the sign be returned?',
+                label: widget.isInstall
+                    ? 'Install / Dropoff Address'
+                    : 'Return Address',
+                hintText: widget.isInstall
+                    ? 'Where will the sign be installed?'
+                    : 'Where should the sign be returned?',
                 controller: dropoffAddressController,
                 focusNode: _dropoffFocusNode,
                 maxLines: 2,
@@ -808,7 +882,8 @@ class _SignDispatchScreenState extends State<SignDispatchScreen> {
                 onTap: _previewAddressOnMap,
                 child: Row(
                   children: [
-                    Icon(Icons.map_outlined, size: 14, color: ReallyColors.deepBlue),
+                    Icon(Icons.map_outlined,
+                        size: 14, color: ReallyColors.deepBlue),
                     const SizedBox(width: 4),
                     Text(
                       'Preview on Google Maps to verify address',

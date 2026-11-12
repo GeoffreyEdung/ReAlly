@@ -118,8 +118,7 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
         final data = snapshot.data!;
         final String fullName = data["fullName"] ?? "";
         final String about = data["about"] ?? "";
-        final List<String> tags =
-            List<String>.from(data["serviceTags"] ?? []);
+        final List<String> tags = List<String>.from(data["serviceTags"] ?? []);
         final String? photoURL = data["photoURL"];
         final List<Map<String, dynamic>> packages =
             List<Map<String, dynamic>>.from(data["packages"] ?? []);
@@ -132,24 +131,39 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
         final String videoLink2 = data["videoLink2"] ?? "";
         final bool isSelf = widget.freelancerId == _auth.currentUser?.uid;
         final bool isWrangler = data['userType'] == 'signWrangler';
-        final String driversLicenseUrl = data["driversLicenseURL"] ?? data["driversLicense"] ?? "";
-        final String insuranceDocUrl = data["insuranceDocURL"] ?? data["insuranceURL"] ?? "";
+        final String driversLicenseUrl =
+            data["driversLicenseURL"] ?? data["driversLicense"] ?? "";
+        final String insuranceDocUrl =
+            data["insuranceDocURL"] ?? data["insuranceURL"] ?? "";
 
         final createdAt = data["createdAt"];
         String activeSince = "Recently";
         if (createdAt is Timestamp) {
           final date = createdAt.toDate();
-          final months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+          final months = [
+            "Jan",
+            "Feb",
+            "Mar",
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep",
+            "Oct",
+            "Nov",
+            "Dec"
+          ];
           activeSince = "${months[date.month - 1]} ${date.year}";
         } else if (createdAt is String) {
           activeSince = createdAt.split('T')[0];
         }
 
-
         return Scaffold(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           appBar: AppBar(
-            title: Text(isWrangler ? "Wrangler Profile" : "Profile", style: const TextStyle(fontSize: 18)),
+            title: Text(isWrangler ? "Wrangler Profile" : "Profile",
+                style: const TextStyle(fontSize: 18)),
             backgroundColor: Theme.of(context).scaffoldBackgroundColor,
             elevation: 0,
             foregroundColor: Theme.of(context).colorScheme.onSurface,
@@ -166,15 +180,13 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                     ),
                     backgroundColor: Colors.green,
                     avatar: Icon(Icons.star,
-                        color: Theme.of(context).colorScheme.surface,
-                        size: 16),
+                        color: Theme.of(context).colorScheme.surface, size: 16),
                   ),
                 ),
             ],
           ),
           body: SingleChildScrollView(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 20, vertical: 30),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 30),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -250,34 +262,45 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                 // Ask Question / Message
                 if (!isSelf)
                   ActionButton(
-                    title: isWrangler ? 'Message Wrangler' : 'Ask this Ally a Question',
+                    title: isWrangler
+                        ? 'Message Wrangler'
+                        : 'Ask this Ally a Question',
                     onPressed: () async {
                       EasyLoading.show();
                       try {
                         final brokerId = _auth.currentUser!.uid;
                         final allyId = widget.freelancerId;
                         final inquiryId = "inquiry_${brokerId}_$allyId";
-                        final String providerName = context.read<AppProvider>().userName;
-                        final brokerName = providerName.isNotEmpty ? providerName : "Broker";
+                        final String providerName =
+                            context.read<AppProvider>().userName;
+                        final brokerName =
+                            providerName.isNotEmpty ? providerName : "Broker";
 
-                        await _firestore.collection('bookings').doc(inquiryId).set(Sanitizer.sanitizeMap({
-                          'agentId': brokerId,
-                          'freelancerId': allyId,
-                          'agentName': brokerName,
-                          'freelancerName': fullName,
-                          'freelancerType': isWrangler ? 'Sign Wrangler' : 'Ally',
-                          'serviceAddress': 'General Inquiry',
-                          'serviceTitle': 'Inquiry',
-                          'status': 'inquiry',
-                          'paymentStatus': 'none',
-                          'servicePrice': 0.0,
-                          'payoutAmount': 0.0,
-                          'lastMessageTime': FieldValue.serverTimestamp(),
-                        }), SetOptions(merge: true));
+                        await _firestore
+                            .collection('bookings')
+                            .doc(inquiryId)
+                            .set(
+                                Sanitizer.sanitizeMap({
+                                  'agentId': brokerId,
+                                  'freelancerId': allyId,
+                                  'agentName': brokerName,
+                                  'freelancerName': fullName,
+                                  'freelancerType':
+                                      isWrangler ? 'Sign Wrangler' : 'Ally',
+                                  'serviceAddress': 'General Inquiry',
+                                  'serviceTitle': 'Inquiry',
+                                  'status': 'inquiry',
+                                  'paymentStatus': 'none',
+                                  'servicePrice': 0.0,
+                                  'payoutAmount': 0.0,
+                                  'lastMessageTime':
+                                      FieldValue.serverTimestamp(),
+                                }),
+                                SetOptions(merge: true));
 
                         EasyLoading.dismiss();
                         if (!context.mounted) return;
-                        
+
                         openNewScreen(
                             context,
                             ChatScreen(
@@ -310,8 +333,7 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                       about,
                       style: TextStyle(
                           fontSize: 14,
-                          color:
-                              Theme.of(context).colorScheme.onSurface,
+                          color: Theme.of(context).colorScheme.onSurface,
                           height: 1.6),
                     ),
                   ),
@@ -319,18 +341,21 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                 ],
 
                 // Video Links
-                if ((videoLink1.isNotEmpty || videoLink2.isNotEmpty) && !isWrangler) ...[
+                if ((videoLink1.isNotEmpty || videoLink2.isNotEmpty) &&
+                    !isWrangler) ...[
                   if (videoLink1.isNotEmpty)
                     ActionButton(
                       title: 'Watch Video Link 1',
                       onPressed: () async {
                         String urlString = videoLink1.trim();
-                        if (!urlString.startsWith('http://') && !urlString.startsWith('https://')) {
+                        if (!urlString.startsWith('http://') &&
+                            !urlString.startsWith('https://')) {
                           urlString = 'https://$urlString';
                         }
                         final url = Uri.parse(urlString);
                         if (await canLaunchUrl(url)) {
-                          await launchUrl(url, mode: LaunchMode.externalApplication);
+                          await launchUrl(url,
+                              mode: LaunchMode.externalApplication);
                         } else {
                           EasyLoading.showError("Could not open link");
                         }
@@ -344,12 +369,14 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                       title: 'Watch Video Link 2',
                       onPressed: () async {
                         String urlString = videoLink2.trim();
-                        if (!urlString.startsWith('http://') && !urlString.startsWith('https://')) {
+                        if (!urlString.startsWith('http://') &&
+                            !urlString.startsWith('https://')) {
                           urlString = 'https://$urlString';
                         }
                         final url = Uri.parse(urlString);
                         if (await canLaunchUrl(url)) {
-                          await launchUrl(url, mode: LaunchMode.externalApplication);
+                          await launchUrl(url,
+                              mode: LaunchMode.externalApplication);
                         } else {
                           EasyLoading.showError("Could not open link");
                         }
@@ -374,8 +401,7 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       itemCount: portfolioUrls.length,
-                      separatorBuilder: (_, __) =>
-                          const SizedBox(width: 10),
+                      separatorBuilder: (_, __) => const SizedBox(width: 10),
                       itemBuilder: (ctx, i) => GestureDetector(
                         onTap: () {
                           Navigator.of(context).push(
@@ -399,14 +425,16 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                               height: 90,
                               color: Colors.grey[200],
                               child: const Center(
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
                               ),
                             ),
                             errorWidget: (context, url, error) => Container(
                               width: 90,
                               height: 90,
                               color: Colors.grey[300],
-                              child: const Icon(Icons.error, color: Colors.grey),
+                              child:
+                                  const Icon(Icons.error, color: Colors.grey),
                             ),
                           ),
                         ),
@@ -424,7 +452,7 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                             fontSize: 15, fontWeight: FontWeight.bold)),
                   ),
                   const SizedBox(height: 12),
-                  
+
                   // Fetch and display Jobs Completed for Wrangler
                   FutureBuilder<QuerySnapshot>(
                     future: _firestore
@@ -433,16 +461,19 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                         .where('status', isEqualTo: 'Completed')
                         .get(),
                     builder: (context, snapshot) {
-                      final int completedCount = snapshot.data?.docs.length ?? 0;
+                      final int completedCount =
+                          snapshot.data?.docs.length ?? 0;
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 16),
                         child: Row(
                           children: [
-                            const Icon(Icons.check_circle, color: Colors.green, size: 20),
+                            const Icon(Icons.check_circle,
+                                color: Colors.green, size: 20),
                             const SizedBox(width: 8),
                             Text(
                               "Jobs Completed: $completedCount",
-                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                              style: const TextStyle(
+                                  fontSize: 14, fontWeight: FontWeight.w600),
                             ),
                           ],
                         ),
@@ -453,7 +484,9 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                   if (driversLicenseUrl.isNotEmpty) ...[
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: Text("Driver's License", style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
+                      child: Text("Driver's License",
+                          style: TextStyle(
+                              color: Colors.grey.shade600, fontSize: 13)),
                     ),
                     const SizedBox(height: 8),
                     GestureDetector(
@@ -462,7 +495,9 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                           context: context,
                           builder: (_) => Dialog(
                             child: InteractiveViewer(
-                              child: CachedNetworkImage(imageUrl: driversLicenseUrl, fit: BoxFit.contain),
+                              child: CachedNetworkImage(
+                                  imageUrl: driversLicenseUrl,
+                                  fit: BoxFit.contain),
                             ),
                           ),
                         );
@@ -474,21 +509,26 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                           height: 140,
                           width: double.infinity,
                           fit: BoxFit.cover,
-                          errorWidget: (_, __, ___) => const Text("Could not load license", style: TextStyle(color: Colors.red)),
+                          errorWidget: (_, __, ___) => const Text(
+                              "Could not load license",
+                              style: TextStyle(color: Colors.red)),
                         ),
                       ),
                     ),
                   ] else
                     const Align(
                       alignment: Alignment.centerLeft,
-                      child: Text("No driver's license on file.", style: TextStyle(color: Colors.red, fontSize: 13)),
+                      child: Text("No driver's license on file.",
+                          style: TextStyle(color: Colors.red, fontSize: 13)),
                     ),
                   const SizedBox(height: 20),
 
                   // Insurance Document
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: Text("Liability Insurance", style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
+                    child: Text("Liability Insurance",
+                        style: TextStyle(
+                            color: Colors.grey.shade600, fontSize: 13)),
                   ),
                   const SizedBox(height: 8),
                   if (insuranceDocUrl.isNotEmpty)
@@ -498,7 +538,9 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                           context: context,
                           builder: (_) => Dialog(
                             child: InteractiveViewer(
-                              child: CachedNetworkImage(imageUrl: insuranceDocUrl, fit: BoxFit.contain),
+                              child: CachedNetworkImage(
+                                  imageUrl: insuranceDocUrl,
+                                  fit: BoxFit.contain),
                             ),
                           ),
                         );
@@ -510,14 +552,17 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                           height: 140,
                           width: double.infinity,
                           fit: BoxFit.cover,
-                          errorWidget: (_, __, ___) => const Text("Could not load insurance doc", style: TextStyle(color: Colors.red)),
+                          errorWidget: (_, __, ___) => const Text(
+                              "Could not load insurance doc",
+                              style: TextStyle(color: Colors.red)),
                         ),
                       ),
                     )
                   else
                     const Align(
                       alignment: Alignment.centerLeft,
-                      child: Text("No insurance document on file.", style: TextStyle(color: Colors.red, fontSize: 13)),
+                      child: Text("No insurance document on file.",
+                          style: TextStyle(color: Colors.red, fontSize: 13)),
                     ),
                   const SizedBox(height: 20),
                 ],
@@ -561,13 +606,11 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Row(
-                            mainAxisAlignment:
-                                MainAxisAlignment.spaceBetween,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Expanded(
                                 child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
                                       category,
@@ -581,8 +624,7 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                               Text(
                                 '\$${brokerTotal.toStringAsFixed(2)}',
                                 style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 15),
+                                    fontWeight: FontWeight.bold, fontSize: 15),
                               ),
                             ],
                           ),
@@ -626,12 +668,10 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                 // Save/Remove My Ally button
                 if (!isSelf && !_isLoading && !isWrangler)
                   ActionButton(
-                    title: _isSaved
-                        ? 'Remove from My Allies'
-                        : 'Save as My Ally',
+                    title:
+                        _isSaved ? 'Remove from My Allies' : 'Save as My Ally',
                     onPressed: () => _toggleSaveAlly(data),
-                    buttonColor:
-                        _isSaved ? Colors.red : ReallyColors.deepBlue,
+                    buttonColor: _isSaved ? Colors.red : ReallyColors.deepBlue,
                   ),
                 const SizedBox(height: 20),
               ],
@@ -670,7 +710,8 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
               final pkg = packages[i];
               final double pkgPrice = (pkg['price'] as num? ?? 0).toDouble();
               totalServicePrice += pkgPrice;
-              if (PricingCalculator.requiresSignFee(pkg['category'] as String? ?? '')) {
+              if (PricingCalculator.requiresSignFee(
+                  pkg['category'] as String? ?? '')) {
                 anyNeedsSignFee = true;
               }
             }
@@ -691,7 +732,8 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                   children: [
                     Text(
                       "Select packages from $allyName",
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -708,15 +750,20 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                         itemCount: packages.length,
                         itemBuilder: (context, index) {
                           final pkg = packages[index];
-                          final String category = pkg['category'] as String? ?? 'Unknown';
-                          final double pkgPrice = (pkg['price'] as num? ?? 0).toDouble();
+                          final String category =
+                              pkg['category'] as String? ?? 'Unknown';
+                          final double pkgPrice =
+                              (pkg['price'] as num? ?? 0).toDouble();
 
                           final double displayPrice = pkgPrice;
-                          final bool isSelected = selectedIndices.contains(index);
+                          final bool isSelected =
+                              selectedIndices.contains(index);
 
                           return CheckboxListTile(
                             contentPadding: EdgeInsets.zero,
-                            title: Text(category, style: const TextStyle(fontWeight: FontWeight.w500)),
+                            title: Text(category,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w500)),
                             subtitle: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -744,31 +791,42 @@ class _ProfilePreviewScreenState extends State<ProfilePreviewScreen> {
                       children: [
                         Text(
                           'Total: \$${brokerTotal.toStringAsFixed(2)}',
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                          style: const TextStyle(
+                              fontSize: 18, fontWeight: FontWeight.bold),
                         ),
                         ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: selectedIndices.isEmpty ? Colors.grey : ReallyColors.primaryOrange,
+                            backgroundColor: selectedIndices.isEmpty
+                                ? Colors.grey
+                                : ReallyColors.primaryOrange,
                             foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12)),
                           ),
                           onPressed: selectedIndices.isEmpty
                               ? null
                               : () {
-                                  final List<String> selectedTitles = selectedIndices
-                                      .map((i) => packages[i]['category'] as String? ?? 'Unknown')
-                                      .toList();
+                                  final List<String> selectedTitles =
+                                      selectedIndices
+                                          .map((i) =>
+                                              packages[i]['category']
+                                                  as String? ??
+                                              'Unknown')
+                                          .toList();
 
                                   final provider = context.read<AppProvider>();
                                   provider.freelancerType = freelancerType;
                                   provider.freelancerId = allyId;
                                   provider.servicePrice = brokerTotal;
-                                  provider.serviceTitle = selectedTitles.join(' + ');
+                                  provider.serviceTitle =
+                                      selectedTitles.join(' + ');
                                   provider.isMyAlly = isSaved;
                                   provider.needsSignService = anyNeedsSignFee;
 
-                                  Navigator.pop(context); // close bottom sheet only
-                                  openNewScreen(context, const ScheduleServiceScreen());
+                                  Navigator.pop(
+                                      context); // close bottom sheet only
+                                  openNewScreen(
+                                      context, const ScheduleServiceScreen());
                                 },
                           child: const Text("Continue"),
                         ),
@@ -845,7 +903,8 @@ class _FullScreenImageViewerState extends State<_FullScreenImageViewer> {
                   child: CircularProgressIndicator(color: Colors.white),
                 ),
                 errorWidget: (context, url, error) => const Center(
-                  child: Icon(Icons.broken_image, color: Colors.white, size: 48),
+                  child:
+                      Icon(Icons.broken_image, color: Colors.white, size: 48),
                 ),
               ),
             ),
