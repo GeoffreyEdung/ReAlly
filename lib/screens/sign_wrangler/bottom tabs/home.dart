@@ -253,8 +253,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 stream: FirebaseFirestore.instance
                     .collection('signJobs')
                     .where('status', isEqualTo: 'open')
-                    .where('scheduledDateTime', isGreaterThanOrEqualTo: Timestamp.now())
-                    .limit(1)
+                    .limit(5)
                     .snapshots(),
                 builder: (context, snapshot) {
                   final hasJobs = snapshot.hasData && snapshot.data!.docs.isNotEmpty;
@@ -400,8 +399,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     });
 
                     if (docs.isEmpty) {
-                      String emptyTitle = "No Jobs Pending";
-                      String emptySubtitle = "New sign install or removal requests will appear here.";
+                      String emptyTitle = "No Claimed Jobs";
+                      String emptySubtitle = "Tap 'Browse Open Jobs' above to view and claim available sign requests.";
                       if (selectedIndex == 1) {
                         emptyTitle = "No Jobs In Progress";
                         emptySubtitle = "Jobs you have accepted and are currently handling will appear here.";

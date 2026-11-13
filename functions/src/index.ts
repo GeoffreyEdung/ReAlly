@@ -1589,6 +1589,18 @@ export const cancelSignJob = securedCallable(CancelSignJobSchema, async (data, c
   // 4. Delete the job
   await jobRef.delete();
 
+  // 5. Clean up any notifications dispatched for this job
+  try {
+    const notifsSnap = await db.collection("notifications").where("relatedId", "==", data.jobId).get();
+    if (!notifsSnap.empty) {
+      const batch = db.batch();
+      notifsSnap.docs.forEach((docSnap) => batch.delete(docSnap.ref));
+      await batch.commit();
+    }
+  } catch (cleanErr) {
+    console.warn(`Failed to clean notifications for canceled job ${data.jobId}:`, cleanErr);
+  }
+
   return { success: true };
 });
 

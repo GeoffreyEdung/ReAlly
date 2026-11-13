@@ -77,8 +77,11 @@ class _WranglerJobBoardScreenState extends State<WranglerJobBoardScreen> {
             
             final dt = ts.toDate();
             
-            // 1. Drop expired jobs (scheduled in the past)
-            if (dt.isBefore(DateTime.now())) {
+            // 1. Drop expired jobs (scheduled strictly before today, e.g. yesterday or earlier)
+            final now = DateTime.now();
+            final startOfToday = DateTime(now.year, now.month, now.day);
+            final jobDate = DateTime(dt.year, dt.month, dt.day);
+            if (jobDate.isBefore(startOfToday)) {
               return false;
             }
             

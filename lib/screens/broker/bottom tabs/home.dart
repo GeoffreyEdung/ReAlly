@@ -188,26 +188,39 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
               const SizedBox(height: 50),
-              StreamBuilder<QuerySnapshot>(
-                stream: FirebaseFirestore.instance
-                    .collection('bookings')
-                    .where('agentId',
-                        isEqualTo: FirebaseAuth.instance.currentUser?.uid)
-                    .snapshots(),
+              StreamBuilder<List<QueryDocumentSnapshot>>(
+                stream: Rx.combineLatest2(
+                  FirebaseFirestore.instance
+                      .collection('bookings')
+                      .where('agentId',
+                          isEqualTo: FirebaseAuth.instance.currentUser?.uid)
+                      .snapshots(),
+                  FirebaseFirestore.instance
+                      .collection('signJobs')
+                      .where('brokerId',
+                          isEqualTo: FirebaseAuth.instance.currentUser?.uid)
+                      .snapshots(),
+                  (QuerySnapshot b, QuerySnapshot s) => [...b.docs, ...s.docs],
+                ),
                 builder: (context, snapshot) {
                   int ongoingCount = 0;
                   double totalSpending = 0;
 
                   if (snapshot.hasData) {
-                    for (var doc in snapshot.data!.docs) {
+                    for (var doc in snapshot.data!) {
                       final data = doc.data() as Map<String, dynamic>;
-                      final status = data['status'];
-                      if (status == 'Awaiting Approval' ||
-                          status == 'In Progress') {
+                      final status = (data['status'] ?? '').toString().toLowerCase();
+                      if (status == 'awaiting approval' ||
+                          status == 'in progress' ||
+                          status == 'in_progress' ||
+                          status == 'open' ||
+                          status == 'claimed' ||
+                          status == 'pending_acceptance') {
                         ongoingCount++;
                       }
-                      if (data['paymentStatus'] == 'Paid') {
-                        totalSpending += (data['servicePrice'] ?? 0).toDouble();
+                      if (data['paymentStatus'] == 'Paid' || (data.containsKey('charge') && status != 'cancelled')) {
+                        final val = data['servicePrice'] ?? data['charge'] ?? 0;
+                        totalSpending += (val as num).toDouble();
                       }
                     }
                   }
