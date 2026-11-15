@@ -52,7 +52,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             "Welcome",
                             style: TextStyle(
                               fontSize: 14,
-                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
                             ),
                           ),
                           const SizedBox(width: 6),
@@ -81,46 +83,49 @@ class _HomeScreenState extends State<HomeScreen> {
                   Row(
                     children: [
                       StreamBuilder<QuerySnapshot>(
-                        stream: FirebaseFirestore.instance
-                            .collection('signJobs')
-                            .where('status', isEqualTo: 'open')
-                            .snapshots(),
-                        builder: (context, snapshot) {
-                          bool hasOpenJobs = snapshot.hasData && snapshot.data!.docs.isNotEmpty;
-                          return InkWell(
-                            onTap: () {
-                              openNewScreen(
-                                  context, const WranglerJobBoardScreen());
-                            },
-                            child: Stack(
-                              children: [
-                                CircleAvatar(
-                                  backgroundColor:
-                                      Theme.of(context).colorScheme.surfaceContainerHighest,
-                                  radius: 20,
-                                  child: const Icon(Icons.work_outline,
-                                      color: ReallyColors.semiTransparent2),
-                                ),
-                                if (hasOpenJobs)
-                                  Positioned(
-                                    right: 0,
-                                    top: 0,
-                                    child: Container(
-                                      width: 12,
-                                      height: 12,
-                                      decoration: BoxDecoration(
-                                        color: Colors.red,
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                            color: Theme.of(context).scaffoldBackgroundColor, width: 2),
+                          stream: FirebaseFirestore.instance
+                              .collection('signJobs')
+                              .where('status', isEqualTo: 'open')
+                              .snapshots(),
+                          builder: (context, snapshot) {
+                            bool hasOpenJobs = snapshot.hasData &&
+                                snapshot.data!.docs.isNotEmpty;
+                            return InkWell(
+                              onTap: () {
+                                openNewScreen(
+                                    context, const WranglerJobBoardScreen());
+                              },
+                              child: Stack(
+                                children: [
+                                  CircleAvatar(
+                                    backgroundColor: Theme.of(context)
+                                        .colorScheme
+                                        .surfaceContainerHighest,
+                                    radius: 20,
+                                    child: const Icon(Icons.work_outline,
+                                        color: ReallyColors.semiTransparent2),
+                                  ),
+                                  if (hasOpenJobs)
+                                    Positioned(
+                                      right: 0,
+                                      top: 0,
+                                      child: Container(
+                                        width: 12,
+                                        height: 12,
+                                        decoration: BoxDecoration(
+                                          color: Colors.red,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                              color: Theme.of(context)
+                                                  .scaffoldBackgroundColor,
+                                              width: 2),
+                                        ),
                                       ),
                                     ),
-                                  ),
-                              ],
-                            ),
-                          );
-                        }
-                      ),
+                                ],
+                              ),
+                            );
+                          }),
                       const SizedBox(width: 8),
                       InkWell(
                         onTap: () {
@@ -128,8 +133,9 @@ class _HomeScreenState extends State<HomeScreen> {
                               context, const FreelancerBookingOverviewScreen());
                         },
                         child: CircleAvatar(
-                          backgroundColor:
-                              Theme.of(context).colorScheme.surfaceContainerHighest,
+                          backgroundColor: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest,
                           radius: 20,
                           child: const Icon(Icons.calendar_month_outlined,
                               color: ReallyColors.semiTransparent2),
@@ -139,15 +145,18 @@ class _HomeScreenState extends State<HomeScreen> {
                       StreamBuilder<QuerySnapshot>(
                         stream: FirebaseFirestore.instance
                             .collection('signJobs')
-                            .where('wranglerId', isEqualTo: FirebaseAuth.instance.currentUser?.uid)
+                            .where('wranglerId',
+                                isEqualTo:
+                                    FirebaseAuth.instance.currentUser?.uid)
                             .where('isRead', isEqualTo: false)
                             .snapshots(),
                         builder: (context, snap) {
                           final uid = FirebaseAuth.instance.currentUser?.uid;
                           final unread = snap.data?.docs.where((d) {
-                            final data = d.data() as Map<String, dynamic>;
-                            return data['lastMessageSenderId'] != uid;
-                          }).length ?? 0;
+                                final data = d.data() as Map<String, dynamic>;
+                                return data['lastMessageSenderId'] != uid;
+                              }).length ??
+                              0;
                           return InkWell(
                             onTap: () {
                               openNewScreen(context, const InboxScreen());
@@ -156,10 +165,13 @@ class _HomeScreenState extends State<HomeScreen> {
                               clipBehavior: Clip.none,
                               children: [
                                 CircleAvatar(
-                                  backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                  backgroundColor: Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerHighest,
                                   radius: 20,
                                   child: const Icon(Icons.chat_bubble_outline,
-                                      color: ReallyColors.semiTransparent2, size: 20),
+                                      color: ReallyColors.semiTransparent2,
+                                      size: 20),
                                 ),
                                 if (unread > 0)
                                   Positioned(
@@ -171,7 +183,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                         color: Colors.red,
                                         shape: BoxShape.circle,
                                       ),
-                                      constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                                      constraints: const BoxConstraints(
+                                          minWidth: 16, minHeight: 16),
                                       child: Text(
                                         unread > 9 ? '9+' : '$unread',
                                         style: const TextStyle(
@@ -193,14 +206,17 @@ class _HomeScreenState extends State<HomeScreen> {
                         stream: FirebaseFirestore.instance
                             .collection('notifications')
                             .where('userId',
-                                isEqualTo: FirebaseAuth.instance.currentUser?.uid)
+                                isEqualTo:
+                                    FirebaseAuth.instance.currentUser?.uid)
                             .where('isRead', isEqualTo: false)
                             .snapshots(),
                         builder: (context, snapshot) {
-                          bool hasUnread = snapshot.hasData && snapshot.data!.docs.isNotEmpty;
+                          bool hasUnread = snapshot.hasData &&
+                              snapshot.data!.docs.isNotEmpty;
                           return InkWell(
                             onTap: () {
-                              openNewScreen(context, const NotificationScreen());
+                              openNewScreen(
+                                  context, const NotificationScreen());
                             },
                             child: Stack(
                               children: [
@@ -223,7 +239,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                         color: Colors.red,
                                         shape: BoxShape.circle,
                                         border: Border.all(
-                                            color: Theme.of(context).scaffoldBackgroundColor, width: 2),
+                                            color: Theme.of(context)
+                                                .scaffoldBackgroundColor,
+                                            width: 2),
                                       ),
                                     ),
                                   ),
@@ -247,7 +265,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
               _buildRevenueDashboard(),
               const SizedBox(height: 20),
-              
+
               // Open Job Board CTA
               StreamBuilder<QuerySnapshot>(
                 stream: FirebaseFirestore.instance
@@ -256,12 +274,15 @@ class _HomeScreenState extends State<HomeScreen> {
                     .limit(5)
                     .snapshots(),
                 builder: (context, snapshot) {
-                  final hasJobs = snapshot.hasData && snapshot.data!.docs.isNotEmpty;
+                  final hasJobs =
+                      snapshot.hasData && snapshot.data!.docs.isNotEmpty;
 
                   return OutlinedButton(
                     style: OutlinedButton.styleFrom(
-                      backgroundColor: ReallyColors.deepBlue.withValues(alpha: 0.05),
-                      side: const BorderSide(color: ReallyColors.deepBlue, width: 1.5),
+                      backgroundColor:
+                          ReallyColors.deepBlue.withValues(alpha: 0.05),
+                      side: const BorderSide(
+                          color: ReallyColors.deepBlue, width: 1.5),
                       minimumSize: const Size(double.infinity, 55),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -276,7 +297,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         Stack(
                           clipBehavior: Clip.none,
                           children: [
-                            const Icon(Icons.work_outline, color: ReallyColors.deepBlue),
+                            const Icon(Icons.work_outline,
+                                color: ReallyColors.deepBlue),
                             if (hasJobs)
                               Positioned(
                                 right: -2,
@@ -302,7 +324,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        const Icon(Icons.arrow_forward_ios, color: ReallyColors.deepBlue, size: 14),
+                        const Icon(Icons.arrow_forward_ios,
+                            color: ReallyColors.deepBlue, size: 14),
                       ],
                     ),
                   );
@@ -331,7 +354,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         tabs[index],
                         style: TextStyle(
                           fontSize: 16,
-                          color: isSelected ? ReallyColors.deepBlue : Theme.of(context).colorScheme.onSurface,
+                          color: isSelected
+                              ? ReallyColors.deepBlue
+                              : Theme.of(context).colorScheme.onSurface,
                           fontWeight:
                               isSelected ? FontWeight.bold : FontWeight.normal,
                         ),
@@ -374,14 +399,12 @@ class _HomeScreenState extends State<HomeScreen> {
                         return s == 'in_progress';
                       }).toList();
                     } else {
-                      // Complete: shows jobs waiting for broker review/settlement.
-                      // Once funds are released (payoutStatus == 'Transferred'), they archive to Billings.
+                      // Complete
                       docs = allDocs.where((d) {
-                        final data = d.data() as Map<String, dynamic>;
-                        final s = data['status'];
-                        final payoutStatus = data['payoutStatus'];
-                        if (payoutStatus == 'Transferred') return false;
-                        return s == 'Completed' || s == 'Pending Approval' || s == 'Sign Picked Up';
+                        final s = (d.data() as Map<String, dynamic>)['status'];
+                        return s == 'Completed' ||
+                            s == 'Pending Approval' ||
+                            s == 'Sign Picked Up';
                       }).toList();
                     }
 
@@ -391,26 +414,35 @@ class _HomeScreenState extends State<HomeScreen> {
                       final bData = b.data() as Map<String, dynamic>;
                       if (selectedIndex == 2) {
                         // Completed jobs: newest completion first
-                        final aTs = (aData['completedAt'] as Timestamp?) ?? Timestamp.now();
-                        final bTs = (bData['completedAt'] as Timestamp?) ?? Timestamp.now();
+                        final aTs = (aData['completedAt'] as Timestamp?) ??
+                            Timestamp.now();
+                        final bTs = (bData['completedAt'] as Timestamp?) ??
+                            Timestamp.now();
                         return bTs.compareTo(aTs);
                       } else {
                         // Active jobs: sort by scheduled date closest to today
-                        final aTs = (aData['scheduledDateTime'] as Timestamp?) ?? Timestamp.fromMillisecondsSinceEpoch(0);
-                        final bTs = (bData['scheduledDateTime'] as Timestamp?) ?? Timestamp.fromMillisecondsSinceEpoch(0);
+                        final aTs =
+                            (aData['scheduledDateTime'] as Timestamp?) ??
+                                Timestamp.fromMillisecondsSinceEpoch(0);
+                        final bTs =
+                            (bData['scheduledDateTime'] as Timestamp?) ??
+                                Timestamp.fromMillisecondsSinceEpoch(0);
                         return aTs.compareTo(bTs); // Ascending order
                       }
                     });
 
                     if (docs.isEmpty) {
                       String emptyTitle = "No Claimed Jobs";
-                      String emptySubtitle = "Tap 'Browse Open Jobs' above to view and claim available sign requests.";
+                      String emptySubtitle =
+                          "Tap 'Browse Open Jobs' above to view and claim available sign requests.";
                       if (selectedIndex == 1) {
                         emptyTitle = "No Jobs In Progress";
-                        emptySubtitle = "Jobs you have accepted and are currently handling will appear here.";
+                        emptySubtitle =
+                            "Jobs you have accepted and are currently handling will appear here.";
                       } else if (selectedIndex == 2) {
-                        emptyTitle = "No Jobs Awaiting Settlement";
-                        emptySubtitle = "Jobs with released funds are archived in your Billings tab under Payout History.";
+                        emptyTitle = "No Completed Jobs Yet";
+                        emptySubtitle =
+                            "Your completed sign installations and removals will be archived here.";
                       }
 
                       return EmptyStateWidget(
@@ -421,22 +453,69 @@ class _HomeScreenState extends State<HomeScreen> {
                     }
 
                     return ListView.builder(
-                      itemCount: docs.length,
+                      itemCount: docs.length + (selectedIndex == 2 ? 1 : 0),
                       itemBuilder: (context, index) {
-                        final data = docs[index].data() as Map<String, dynamic>;
-                        
-                        final bool isInstall = data['isInstall'] as bool? ?? true;
+                        if (selectedIndex == 2 && index == 0) {
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.surface,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withValues(alpha: 0.08),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.info_outline,
+                                    size: 18,
+                                    color: ReallyColors.primaryOrange),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    "Past payouts and completed receipts are also saved in your Billings tab.",
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }
+
+                        final int docIndex =
+                            selectedIndex == 2 ? index - 1 : index;
+                        final data =
+                            docs[docIndex].data() as Map<String, dynamic>;
+
+                        final bool isInstall =
+                            data['isInstall'] as bool? ?? true;
                         String addressStr = 'No Address';
                         if (isInstall) {
-                          addressStr = (data['pickupAddress'] as String?) ?? (data['address'] as String?) ?? 'No Address';
+                          addressStr = (data['pickupAddress'] as String?) ??
+                              (data['address'] as String?) ??
+                              'No Address';
                         } else {
-                          addressStr = (data['address'] as String?) ?? (data['pickupAddress'] as String?) ?? 'No Address';
+                          addressStr = (data['address'] as String?) ??
+                              (data['pickupAddress'] as String?) ??
+                              'No Address';
                         }
                         if (addressStr.isEmpty) addressStr = 'No Address';
 
                         String dateStr = "Not set";
                         if (data['scheduledDateTime'] != null) {
-                          dateStr = DateFormat('MMM d, yyyy h:mm a').format((data['scheduledDateTime'] as Timestamp).toDate());
+                          dateStr = DateFormat('MMM d, yyyy h:mm a').format(
+                              (data['scheduledDateTime'] as Timestamp)
+                                  .toDate());
                         }
 
                         return FreelancerItemCard(
@@ -447,11 +526,12 @@ class _HomeScreenState extends State<HomeScreen> {
                               "\$${(data['wranglerPayout'] ?? 0).toStringAsFixed(2)}",
                           status: data['status'] ?? "Unknown",
                           onTap: () {
-                            final bookingId = docs[index].id;
+                            final bookingId = docs[docIndex].id;
                             if (selectedIndex == 0) {
                               openNewScreen(context,
                                   JobPendingScreen(bookingId: bookingId));
-                            } else if (selectedIndex == 1 || selectedIndex == 2) {
+                            } else if (selectedIndex == 1 ||
+                                selectedIndex == 2) {
                               openNewScreen(context,
                                   JobInProgressScreen(bookingId: bookingId));
                             }

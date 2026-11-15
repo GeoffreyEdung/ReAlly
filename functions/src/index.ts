@@ -854,6 +854,7 @@ export const onNotificationCreated = functions.firestore
             aps: {
               sound: "default",
               badge: 1,
+              "content-available": 1,
             },
           },
         },
@@ -982,6 +983,7 @@ export const sendNotifyOnNewSignJob = functions.firestore
             aps: {
               sound: "default",
               badge: 1,
+              "content-available": 1,
             },
           },
         },
@@ -1216,9 +1218,81 @@ export const onSignJobCompleted = functions.firestore
     const wasCompleted = before.status?.toLowerCase() === "completed";
     const isCompleted = after.status?.toLowerCase() === "completed";
 
+    // 1. Notify broker when job is claimed
+    if (before.status !== "claimed" && after.status === "claimed") {
+      const brokerId = after.brokerId;
+      if (brokerId) {
+        try {
+          const brokerDoc = await admin.firestore().collection("users").doc(brokerId).get();
+          const brokerFCM = brokerDoc.data()?.fcmToken;
+          if (brokerFCM) {
+            await admin.messaging().send({
+              token: brokerFCM,
+              notification: {
+                title: "Sign Job Claimed!",
+                body: `A Sign Wrangler has claimed your sign job at ${after.address || "your property"}.`,
+              },
+              apns: {
+                payload: {
+                  aps: {
+                    sound: "default",
+                    badge: 1,
+                    "content-available": 1,
+                  },
+                },
+              },
+              android: {
+                priority: "high",
+                notification: {
+                  sound: "default",
+                },
+              },
+            });
+          }
+        } catch (pushErr) {
+          console.error("Failed to send claim push to broker:", pushErr);
+        }
+      }
+    }
+
     if (!wasCompleted && isCompleted) {
       const wranglerPayout = after.wranglerPayout;
       const wranglerId = after.wranglerId;
+
+      // 2. Notify broker when job is completed
+      const brokerId = after.brokerId;
+      if (brokerId) {
+        try {
+          const brokerDoc = await admin.firestore().collection("users").doc(brokerId).get();
+          const brokerFCM = brokerDoc.data()?.fcmToken;
+          if (brokerFCM) {
+            await admin.messaging().send({
+              token: brokerFCM,
+              notification: {
+                title: "Sign Job Completed!",
+                body: `Your sign job at ${after.address || "the property"} is complete. Photos are ready for review.`,
+              },
+              apns: {
+                payload: {
+                  aps: {
+                    sound: "default",
+                    badge: 1,
+                    "content-available": 1,
+                  },
+                },
+              },
+              android: {
+                priority: "high",
+                notification: {
+                  sound: "default",
+                },
+              },
+            });
+          }
+        } catch (pushErr) {
+          console.error("Failed to send completion push to broker:", pushErr);
+        }
+      }
 
       if (!wranglerPayout || !wranglerId) {
         console.error(`Missing wranglerPayout or wranglerId for signJob ${context.params.jobId}`);

@@ -106,6 +106,13 @@ class NotificationService {
     if (initialMessage != null) {
       _handleNotificationTap(initialMessage);
     }
+
+    // --- 9. Auto-sync token and topics on auth state changes ---
+    FirebaseAuth.instance.authStateChanges().listen((user) async {
+      if (user != null) {
+        await _saveTokenToFirestore();
+      }
+    });
   }
 
   void _handleNotificationTap(RemoteMessage message) {
@@ -125,16 +132,17 @@ class NotificationService {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
     try {
-      final userDocRef = FirebaseFirestore.instance.collection('users').doc(uid);
-      await userDocRef.set({
+      await FirebaseFirestore.instance.collection('users').doc(uid).set({
         'fcmToken': token,
       }, SetOptions(merge: true));
 
-      // Auto-subscribe Wranglers to the sign job broadcast topic
-      final userSnap = await userDocRef.get();
-      if (userSnap.exists) {
-        final userType = userSnap.data()?['userType'];
-        if (userType == 'signWrangler') {
+      // Auto-subscribe Wranglers to dispatch broadcast topic
+      final userDoc =
+          await FirebaseFirestore.instance.collection('users').doc(uid).get();
+      if (userDoc.exists) {
+        final data = userDoc.data();
+        final role = data?['userType'] ?? data?['role'];
+        if (role == 'signWrangler') {
           await _messaging.subscribeToTopic('all_wranglers');
         }
       }
