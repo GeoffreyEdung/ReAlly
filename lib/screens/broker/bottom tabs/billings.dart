@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:really/utils/functions.dart';
+import 'package:rxdart/rxdart.dart';
 
 class BillingsScreen extends StatelessWidget {
   const BillingsScreen({super.key});
@@ -9,14 +10,75 @@ class BillingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String currentUserId = FirebaseAuth.instance.currentUser?.uid ?? "";
+
     final Stream<QuerySnapshot> bookingsStream = FirebaseFirestore.instance
         .collection('bookings')
         .where('agentId', isEqualTo: currentUserId)
         .where('paymentStatus', isEqualTo: 'Paid')
         .snapshots();
 
-    return StreamBuilder<QuerySnapshot>(
-      stream: bookingsStream,
+    final Stream<QuerySnapshot> signJobsStream = FirebaseFirestore.instance
+        .collection('signJobs')
+        .where('brokerId', isEqualTo: currentUserId)
+        .snapshots();
+
+    return StreamBuilder<List<Map<String, dynamic>>>(
+      stream: Rx.combineLatest2(
+        bookingsStream,
+        signJobsStream,
+        (QuerySnapshot bookings, QuerySnapshot signJobs) {
+          final List<Map<String, dynamic>> transactions = [];
+
+          // 1. Regular Bookings
+          for (var doc in bookings.docs) {
+            final data = doc.data() as Map<String, dynamic>;
+            final amount = toDouble(data['servicePrice']);
+            final DateTime date =
+                (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now();
+            final String title =
+                data['jobType'] ?? data['freelancerType'] ?? 'Booking';
+
+            transactions.add({
+              'id': doc.id,
+              'title': title,
+              'amount': amount,
+              'date': date,
+              'isSignJob': false,
+            });
+          }
+
+          // 2. Paid Sign Jobs
+          for (var doc in signJobs.docs) {
+            final data = doc.data() as Map<String, dynamic>;
+            final double charge = toDouble(data['charge']);
+            final status = (data['status'] ?? '').toString().toLowerCase();
+
+            // Include all charged sign jobs that are not cancelled
+            if (charge > 0 && status != 'cancelled') {
+              final DateTime date =
+                  (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now();
+              final String title = data['jobType'] ??
+                  (data['isInstall'] == true
+                      ? 'Sign Installation'
+                      : 'Sign Removal');
+
+              transactions.add({
+                'id': doc.id,
+                'title': title,
+                'amount': charge,
+                'date': date,
+                'isSignJob': true,
+              });
+            }
+          }
+
+          // Sort newest to oldest
+          transactions.sort((a, b) =>
+              (b['date'] as DateTime).compareTo(a['date'] as DateTime));
+
+          return transactions;
+        },
+      ),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
@@ -24,11 +86,10 @@ class BillingsScreen extends StatelessWidget {
           );
         }
 
-        final docs = snapshot.data?.docs ?? [];
+        final transactions = snapshot.data ?? [];
         double totalSpending = 0;
-        for (var doc in docs) {
-          final data = doc.data() as Map<String, dynamic>;
-          totalSpending += toDouble(data['servicePrice']);
+        for (var tx in transactions) {
+          totalSpending += (tx['amount'] as num).toDouble();
         }
 
         return Scaffold(
@@ -117,7 +178,7 @@ class BillingsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 15),
                   Expanded(
-                    child: docs.isEmpty
+                    child: transactions.isEmpty
                         ? const Center(
                             child: Text(
                               "No transactions found",
@@ -125,17 +186,14 @@ class BillingsScreen extends StatelessWidget {
                             ),
                           )
                         : ListView.builder(
-                            itemCount: docs.length,
+                            itemCount: transactions.length,
                             itemBuilder: (context, index) {
-                              final data =
-                                  docs[index].data() as Map<String, dynamic>;
-                              final DateTime date =
-                                  (data['createdAt'] as Timestamp?)?.toDate() ??
-                                      DateTime.now();
+                              final tx = transactions[index];
+                              final DateTime date = tx['date'] as DateTime;
                               final String formattedDate =
                                   "${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}/${date.year}";
-                              final double amount =
-                                  toDouble(data['servicePrice']);
+                              final double amount = (tx['amount'] as num).toDouble();
+                              final String title = tx['title'] as String;
 
                               return Container(
                                 margin: const EdgeInsets.only(bottom: 10),
@@ -166,16 +224,32 @@ class BillingsScreen extends StatelessWidget {
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text(
-                                      formattedDate,
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                      ),
+                                    Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          title,
+                                          style: const TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          formattedDate,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                     Text(
                                       "\$${amount.toStringAsFixed(2)}",
                                       style: const TextStyle(
-                                        fontSize: 14,
+                                        fontSize: 15,
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),

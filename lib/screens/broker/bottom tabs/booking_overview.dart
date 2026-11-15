@@ -4,12 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:table_calendar/table_calendar.dart';
-import 'package:really/components/primary/message_dialog.dart';
 import 'package:really/components/secondary/for-broker/bookings_card.dart';
-import 'package:really/screens/common/chat_screen.dart';
 import 'package:really/screens/broker/others/home/job_review.dart';
 import 'package:really/utils/really_colors.dart';
-import 'package:really/utils/sanitizer.dart';
 import 'package:really/utils/functions.dart';
 
 class BookingOverviewScreen extends StatefulWidget {
@@ -314,47 +311,16 @@ class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
     }
 
     final String chatCollection = isSignJob ? 'signJobs' : 'bookings';
-    String? otherPartyId = booking["freelancerId"];
-    if (otherPartyId == null || otherPartyId.isEmpty) {
-      otherPartyId = booking["wranglerId"];
-    }
-    final String otherPartyName = booking["freelancerName"] ?? booking["wranglerName"] ?? "Freelancer";
 
     return GestureDetector(
       onTap: () {
-        // Active statuses — covers both booking statuses and signJob statuses
-        final isActive = booking["status"] == "Pending Approval" ||
-            booking["status"] == "In Progress" ||
-            booking["status"] == "Sign Picked Up" ||
-            booking["status"] == "Awaiting Approval" ||
-            booking["status"] == "pending_acceptance" ||
-            booking["status"] == "in_progress" ||
-            booking["status"] == "open";
-
-        final isCompleted = booking["status"] == "Completed" ||
-            booking["status"] == "completed";
-
-        if (isActive) {
-          openNewScreen(
-            context,
-            JobReviewScreen(
-              bookingId: bookingDoc.id,
-              collection: chatCollection,
-            ),
-          );
-        } else if (isCompleted && otherPartyId != null) {
-          _showSaveAllyDialog(context, otherPartyId);
-        } else if (otherPartyId != null) {
-          openNewScreen(
-            context,
-            ChatScreen(
-              jobId: bookingDoc.id,
-              otherPartyName: otherPartyName,
-              collection: chatCollection,
-              receiverId: otherPartyId,
-            ),
-          );
-        }
+        openNewScreen(
+          context,
+          JobReviewScreen(
+            bookingId: bookingDoc.id,
+            collection: chatCollection,
+          ),
+        );
       },
       child: BookingsCard(
         address: address,
@@ -363,35 +329,5 @@ class _BookingOverviewScreenState extends State<BookingOverviewScreen> {
         date: dateString,
       ),
     );
-  }
-
-  void _showSaveAllyDialog(BuildContext context, String freelancerId) async {
-    final confirmed = await showMessageDialog(
-      context: context,
-      title: "Save as My Ally?",
-      message:
-          "Would you like to save this Ally to your team? You'll pay lower fees (10% vs 20%) on future bookings with them.",
-      isConfirmation: true,
-      buttonText: "Yes, Save Ally",
-    );
-
-    if (confirmed == true) {
-      final uid = FirebaseAuth.instance.currentUser?.uid;
-      if (uid != null) {
-        await FirebaseFirestore.instance
-            .collection("users")
-            .doc(uid)
-            .collection("saved_allies")
-            .doc(freelancerId)
-            .set(Sanitizer.sanitizeMap({
-          "savedAt": FieldValue.serverTimestamp(),
-          "allyId": freelancerId,
-        }));
-      }
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text("Ally Saved!")));
-      }
-    }
   }
 }
