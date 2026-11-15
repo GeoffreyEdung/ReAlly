@@ -124,9 +124,21 @@ class NotificationService {
   Future<void> _saveTokenToFirestoreWithValue(String token) async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
-    await FirebaseFirestore.instance.collection('users').doc(uid).update({
-      'fcmToken': token,
-    });
+    try {
+      final userDocRef = FirebaseFirestore.instance.collection('users').doc(uid);
+      await userDocRef.set({
+        'fcmToken': token,
+      }, SetOptions(merge: true));
+
+      // Auto-subscribe Wranglers to the sign job broadcast topic
+      final userSnap = await userDocRef.get();
+      if (userSnap.exists) {
+        final userType = userSnap.data()?['userType'];
+        if (userType == 'signWrangler') {
+          await _messaging.subscribeToTopic('all_wranglers');
+        }
+      }
+    } catch (_) {}
   }
 
   Future<void> subscribeToTopic(String topic) async {

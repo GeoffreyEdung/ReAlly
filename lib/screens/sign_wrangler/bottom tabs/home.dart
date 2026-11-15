@@ -374,9 +374,13 @@ class _HomeScreenState extends State<HomeScreen> {
                         return s == 'in_progress';
                       }).toList();
                     } else {
-                      // Complete
+                      // Complete: shows jobs waiting for broker review/settlement.
+                      // Once funds are released (payoutStatus == 'Transferred'), they archive to Billings.
                       docs = allDocs.where((d) {
-                        final s = (d.data() as Map<String, dynamic>)['status'];
+                        final data = d.data() as Map<String, dynamic>;
+                        final s = data['status'];
+                        final payoutStatus = data['payoutStatus'];
+                        if (payoutStatus == 'Transferred') return false;
                         return s == 'Completed' || s == 'Pending Approval' || s == 'Sign Picked Up';
                       }).toList();
                     }
@@ -405,8 +409,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         emptyTitle = "No Jobs In Progress";
                         emptySubtitle = "Jobs you have accepted and are currently handling will appear here.";
                       } else if (selectedIndex == 2) {
-                        emptyTitle = "No Completed Jobs Yet";
-                        emptySubtitle = "Your completed sign installations and removals will be archived here.";
+                        emptyTitle = "No Jobs Awaiting Settlement";
+                        emptySubtitle = "Jobs with released funds are archived in your Billings tab under Payout History.";
                       }
 
                       return EmptyStateWidget(
