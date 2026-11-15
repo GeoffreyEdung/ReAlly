@@ -10,6 +10,7 @@ import 'package:really/screens/sign_wrangler/others/home/upload_image.dart';
 import 'package:really/utils/app_provider.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class JobInProgressScreen extends StatefulWidget {
   final String bookingId;
@@ -86,9 +87,84 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      JobMap(
-                        pickupAddress: pickupStr,
-                        dropoffAddress: dropoffStr,
+                      GestureDetector(
+                        onTap: () async {
+                          final String targetAddr =
+                              dropoffStr.isNotEmpty && dropoffStr != 'No Address'
+                                  ? dropoffStr
+                                  : pickupStr;
+                          final Uri mapUrl = (pickupStr.isNotEmpty &&
+                                  pickupStr != 'No Address' &&
+                                  dropoffStr.isNotEmpty &&
+                                  dropoffStr != 'No Address')
+                              ? Uri.parse(
+                                  'https://www.google.com/maps/dir/?api=1&origin=${Uri.encodeComponent(pickupStr)}&destination=${Uri.encodeComponent(dropoffStr)}')
+                              : Uri.parse(
+                                  'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(targetAddr)}');
+                          if (await canLaunchUrl(mapUrl)) {
+                            await launchUrl(mapUrl,
+                                mode: LaunchMode.externalApplication);
+                          }
+                        },
+                        child: JobMap(
+                          pickupAddress: pickupStr,
+                          dropoffAddress: dropoffStr,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      InkWell(
+                        onTap: () async {
+                          final String targetAddr =
+                              dropoffStr.isNotEmpty && dropoffStr != 'No Address'
+                                  ? dropoffStr
+                                  : pickupStr;
+                          final Uri mapUrl = (pickupStr.isNotEmpty &&
+                                  pickupStr != 'No Address' &&
+                                  dropoffStr.isNotEmpty &&
+                                  dropoffStr != 'No Address')
+                              ? Uri.parse(
+                                  'https://www.google.com/maps/dir/?api=1&origin=${Uri.encodeComponent(pickupStr)}&destination=${Uri.encodeComponent(dropoffStr)}')
+                              : Uri.parse(
+                                  'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(targetAddr)}');
+                          if (await canLaunchUrl(mapUrl)) {
+                            await launchUrl(mapUrl,
+                                mode: LaunchMode.externalApplication);
+                          }
+                        },
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              vertical: 8, horizontal: 12),
+                          decoration: BoxDecoration(
+                            color: ReallyColors.primaryOrange
+                                .withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                                color: ReallyColors.primaryOrange
+                                    .withValues(alpha: 0.3)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.directions,
+                                  size: 16, color: ReallyColors.primaryOrange),
+                              const SizedBox(width: 6),
+                              Text(
+                                (pickupStr.isNotEmpty &&
+                                        pickupStr != 'No Address' &&
+                                        dropoffStr.isNotEmpty &&
+                                        dropoffStr != 'No Address')
+                                    ? "Open Turn-by-Turn Route in Maps"
+                                    : "View Pin in Google Maps",
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: ReallyColors.primaryOrange,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                       const SizedBox(height: 16),
                       Text(

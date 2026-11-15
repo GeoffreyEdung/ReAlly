@@ -256,10 +256,29 @@ class _SignJobCardState extends State<_SignJobCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            JobMap(
-              pickupAddress: pickupAddress,
-              dropoffAddress: address,
-              height: 150, // smaller height for the card
+            GestureDetector(
+              onTap: () async {
+                final String targetAddr =
+                    address.isNotEmpty && address != 'No address'
+                        ? address
+                        : pickupAddress;
+                final Uri mapUrl = (pickupAddress.isNotEmpty &&
+                        pickupAddress != 'No address' &&
+                        address.isNotEmpty &&
+                        address != 'No address')
+                    ? Uri.parse(
+                        'https://www.google.com/maps/dir/?api=1&origin=${Uri.encodeComponent(pickupAddress)}&destination=${Uri.encodeComponent(address)}')
+                    : Uri.parse(
+                        'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(targetAddr)}');
+                if (await canLaunchUrl(mapUrl)) {
+                  await launchUrl(mapUrl, mode: LaunchMode.externalApplication);
+                }
+              },
+              child: JobMap(
+                pickupAddress: pickupAddress,
+                dropoffAddress: address,
+                height: 150, // smaller height for the card
+              ),
             ),
             const SizedBox(height: 16),
             // Job Type Badge + Payout
@@ -322,36 +341,89 @@ class _SignJobCardState extends State<_SignJobCard> {
             ),
             const SizedBox(height: 14),
 
-            // Address
+            // Pickup Address (if present)
+            if (pickupAddress.isNotEmpty && pickupAddress != 'No address') ...[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.trip_origin,
+                      size: 14, color: Colors.blue),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () async {
+                        final url = Uri.parse(
+                            'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(pickupAddress)}');
+                        if (await canLaunchUrl(url)) {
+                          await launchUrl(url, mode: LaunchMode.externalApplication);
+                        }
+                      },
+                      child: Text(
+                        'Pickup: $pickupAddress',
+                        style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: ReallyColors.deepBlue,
+                            decoration: TextDecoration.underline),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+            ],
+
+            // Drop-off / Install Address
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.location_on_outlined,
-                    size: 16, color: Colors.grey),
+                Icon(Icons.location_on,
+                    size: 16,
+                    color: isInstall
+                        ? ReallyColors.primaryOrange
+                        : Colors.red.shade600),
                 const SizedBox(width: 6),
                 Expanded(
                   child: GestureDetector(
                     onTap: () async {
-                      final url = Uri.parse('https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(address)}');
+                      final url = Uri.parse(
+                          'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(address)}');
                       if (await canLaunchUrl(url)) {
-                        await launchUrl(url);
+                        await launchUrl(url, mode: LaunchMode.externalApplication);
                       }
                     },
                     child: Text(
-                      address,
+                      '${isInstall ? "Install" : "Drop-off"}: $address',
                       style: const TextStyle(
-                          fontSize: 14, fontWeight: FontWeight.w500, color: ReallyColors.deepBlue, decoration: TextDecoration.underline),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: ReallyColors.deepBlue,
+                          decoration: TextDecoration.underline),
                     ),
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.map_outlined, color: ReallyColors.primaryOrange, size: 20),
+                  icon: const Icon(Icons.directions,
+                      color: ReallyColors.primaryOrange, size: 20),
                   onPressed: () async {
-                    final url = Uri.parse('https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(address)}');
-                    if (await canLaunchUrl(url)) {
-                      await launchUrl(url);
+                    final String targetAddr =
+                        address.isNotEmpty && address != 'No address'
+                            ? address
+                            : pickupAddress;
+                    final Uri mapUrl = (pickupAddress.isNotEmpty &&
+                            pickupAddress != 'No address' &&
+                            address.isNotEmpty &&
+                            address != 'No address')
+                        ? Uri.parse(
+                            'https://www.google.com/maps/dir/?api=1&origin=${Uri.encodeComponent(pickupAddress)}&destination=${Uri.encodeComponent(address)}')
+                        : Uri.parse(
+                            'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(targetAddr)}');
+                    if (await canLaunchUrl(mapUrl)) {
+                      await launchUrl(mapUrl,
+                          mode: LaunchMode.externalApplication);
                     }
                   },
-                  tooltip: 'View on Map',
+                  tooltip: 'Get Directions / Route',
                 )
               ],
             ),

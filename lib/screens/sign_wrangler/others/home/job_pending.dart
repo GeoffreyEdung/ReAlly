@@ -2,11 +2,13 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:really/components/primary/action_button.dart';
+import 'package:really/components/primary/job_map.dart';
 import 'package:really/components/primary/success.dart';
 import 'package:really/screens/common/chat_screen.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/utils/really_colors.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class JobPendingScreen extends StatefulWidget {
   final String bookingId;
@@ -87,6 +89,87 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      GestureDetector(
+                        onTap: () async {
+                          final String targetAddr =
+                              dropoffStr.isNotEmpty && dropoffStr != 'No Address'
+                                  ? dropoffStr
+                                  : pickupStr;
+                          final Uri mapUrl = (pickupStr.isNotEmpty &&
+                                  pickupStr != 'No Address' &&
+                                  dropoffStr.isNotEmpty &&
+                                  dropoffStr != 'No Address')
+                              ? Uri.parse(
+                                  'https://www.google.com/maps/dir/?api=1&origin=${Uri.encodeComponent(pickupStr)}&destination=${Uri.encodeComponent(dropoffStr)}')
+                              : Uri.parse(
+                                  'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(targetAddr)}');
+                          if (await canLaunchUrl(mapUrl)) {
+                            await launchUrl(mapUrl,
+                                mode: LaunchMode.externalApplication);
+                          }
+                        },
+                        child: JobMap(
+                          pickupAddress: pickupStr,
+                          dropoffAddress: dropoffStr,
+                          height: 180,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      InkWell(
+                        onTap: () async {
+                          final String targetAddr =
+                              dropoffStr.isNotEmpty && dropoffStr != 'No Address'
+                                  ? dropoffStr
+                                  : pickupStr;
+                          final Uri mapUrl = (pickupStr.isNotEmpty &&
+                                  pickupStr != 'No Address' &&
+                                  dropoffStr.isNotEmpty &&
+                                  dropoffStr != 'No Address')
+                              ? Uri.parse(
+                                  'https://www.google.com/maps/dir/?api=1&origin=${Uri.encodeComponent(pickupStr)}&destination=${Uri.encodeComponent(dropoffStr)}')
+                              : Uri.parse(
+                                  'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(targetAddr)}');
+                          if (await canLaunchUrl(mapUrl)) {
+                            await launchUrl(mapUrl,
+                                mode: LaunchMode.externalApplication);
+                          }
+                        },
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              vertical: 8, horizontal: 12),
+                          decoration: BoxDecoration(
+                            color: ReallyColors.primaryOrange
+                                .withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                                color: ReallyColors.primaryOrange
+                                    .withValues(alpha: 0.3)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.directions,
+                                  size: 16, color: ReallyColors.primaryOrange),
+                              const SizedBox(width: 6),
+                              Text(
+                                (pickupStr.isNotEmpty &&
+                                        pickupStr != 'No Address' &&
+                                        dropoffStr.isNotEmpty &&
+                                        dropoffStr != 'No Address')
+                                    ? "Open Turn-by-Turn Route in Maps"
+                                    : "View Pin in Google Maps",
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: ReallyColors.primaryOrange,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
                       const Text(
                         'Brokerage',
                         style: TextStyle(
@@ -98,29 +181,61 @@ class _JobPendingScreenState extends State<JobPendingScreen> {
                         style: const TextStyle(
                             fontWeight: FontWeight.bold, color: ReallyColors.deepBlue),
                       ),
-                      const SizedBox(height: 40),
+                      const SizedBox(height: 30),
                       const Text(
                         'Pickup Address',
                         style: TextStyle(
                             fontSize: 16, fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 5),
-                      Text(
-                        pickupStr,
-                        style: const TextStyle(
-                            color: ReallyColors.semiTransparent2),
+                      GestureDetector(
+                        onTap: () async {
+                          if (pickupStr.isNotEmpty && pickupStr != 'No Address') {
+                            final url = Uri.parse(
+                                'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(pickupStr)}');
+                            if (await canLaunchUrl(url)) {
+                              await launchUrl(url, mode: LaunchMode.externalApplication);
+                            }
+                          }
+                        },
+                        child: Text(
+                          pickupStr,
+                          style: TextStyle(
+                              color: pickupStr != 'No Address'
+                                  ? ReallyColors.deepBlue
+                                  : ReallyColors.semiTransparent2,
+                              decoration: pickupStr != 'No Address'
+                                  ? TextDecoration.underline
+                                  : TextDecoration.none),
+                        ),
                       ),
-                      const SizedBox(height: 40),
+                      const SizedBox(height: 30),
                       Text(
                         isInstall ? 'Install Address' : 'Drop-off Address',
                         style: const TextStyle(
                             fontSize: 16, fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 5),
-                      Text(
-                        dropoffStr,
-                        style: const TextStyle(
-                            color: ReallyColors.semiTransparent2),
+                      GestureDetector(
+                        onTap: () async {
+                          if (dropoffStr.isNotEmpty && dropoffStr != 'No Address') {
+                            final url = Uri.parse(
+                                'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(dropoffStr)}');
+                            if (await canLaunchUrl(url)) {
+                              await launchUrl(url, mode: LaunchMode.externalApplication);
+                            }
+                          }
+                        },
+                        child: Text(
+                          dropoffStr,
+                          style: TextStyle(
+                              color: dropoffStr != 'No Address'
+                                  ? ReallyColors.deepBlue
+                                  : ReallyColors.semiTransparent2,
+                              decoration: dropoffStr != 'No Address'
+                                  ? TextDecoration.underline
+                                  : TextDecoration.none),
+                        ),
                       ),
                       const SizedBox(height: 40),
                       const Text(
