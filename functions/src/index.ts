@@ -805,6 +805,20 @@ export const checkConnectStatus = securedCallable(
   }
 );
 
+export const retryPendingPayouts = securedCallable(
+  z.object({}).strict(),
+  async (data, context) => {
+    const uid = context.auth!.uid;
+    const userDoc = await admin.firestore().collection("users").doc(uid).get();
+    const userData = userDoc.data();
+    if (!userData || !userData.stripeAccountId) {
+      throw new functions.https.HttpsError("failed-precondition", "Stripe Connect account not found.");
+    }
+    await processPendingTransfers(uid, userData.stripeAccountId);
+    return { success: true, message: "Pending transfers processed" };
+  }
+);
+
 // ─────────────────────────────────────────────────────────────
 //  PUSH NOTIFICATIONS
 // ─────────────────────────────────────────────────────────────
@@ -1074,15 +1088,15 @@ async function processPendingTransfers(userId: string, stripeAccountId: string):
   const db = admin.firestore();
 
   try {
-    // 1. Pending Ally bookings
-    const pendingBookings = await db.collection("bookings")
+    // 1. Pending / un-transferred Ally bookings
+    const bookingsSnap = await db.collection("bookings")
       .where("freelancerId", "==", userId)
-      .where("payoutStatus", "==", "Pending_Connect")
       .get();
 
-    for (const doc of pendingBookings.docs) {
+    for (const doc of bookingsSnap.docs) {
       const data = doc.data();
-      if (data.status?.toLowerCase() === "completed" && data.payoutAmount) {
+      const isCompleted = data.status?.toLowerCase() === "completed";
+      if (isCompleted && data.payoutStatus !== "Transferred" && data.payoutAmount) {
         try {
           const transfer = await stripe.transfers.create({
             amount: Math.round(data.payoutAmount * 100),
@@ -1095,7 +1109,8 @@ async function processPendingTransfers(userId: string, stripeAccountId: string):
 
           await doc.ref.update({
             payoutStatus: "Transferred",
-            stripeTransferId: transfer.id
+            stripeTransferId: transfer.id,
+            payoutError: admin.firestore.FieldValue.delete()
           });
           console.log(`Auto-released pending transfer of $${data.payoutAmount} for booking ${doc.id}`);
         } catch (err: any) {
@@ -1104,15 +1119,15 @@ async function processPendingTransfers(userId: string, stripeAccountId: string):
       }
     }
 
-    // 2. Pending Sign Jobs
-    const pendingJobs = await db.collection("signJobs")
+    // 2. Pending / un-transferred Sign Jobs
+    const signJobsSnap = await db.collection("signJobs")
       .where("wranglerId", "==", userId)
-      .where("payoutStatus", "==", "Pending_Connect")
       .get();
 
-    for (const doc of pendingJobs.docs) {
+    for (const doc of signJobsSnap.docs) {
       const data = doc.data();
-      if (data.status?.toLowerCase() === "completed" && data.wranglerPayout) {
+      const isCompleted = data.status?.toLowerCase() === "completed";
+      if (isCompleted && data.payoutStatus !== "Transferred" && data.wranglerPayout) {
         try {
           const transfer = await stripe.transfers.create({
             amount: Math.round(data.wranglerPayout * 100),
@@ -1125,7 +1140,8 @@ async function processPendingTransfers(userId: string, stripeAccountId: string):
 
           await doc.ref.update({
             payoutStatus: "Transferred",
-            stripeTransferId: transfer.id
+            stripeTransferId: transfer.id,
+            payoutError: admin.firestore.FieldValue.delete()
           });
           console.log(`Auto-released pending transfer of $${data.wranglerPayout} for signJob ${doc.id}`);
         } catch (err: any) {
@@ -1142,7 +1158,9 @@ async function processPendingTransfers(userId: string, stripeAccountId: string):
  * Triggered when a Broker approves a regular Photographer/Ally booking.
  * Transfers the freelancer's cut to their Stripe Connect account.
  */
-export const onBookingCompleted = functions.firestore
+export const onBookingCompleted = functions
+  .runWith({ secrets: ["STRIPE_SECRET_KEY"] })
+  .firestore
   .document("bookings/{bookingId}")
   .onUpdate(async (change, context) => {
     const before = change.before.data();
@@ -1209,7 +1227,9 @@ export const onBookingCompleted = functions.firestore
  * Triggered when a Broker approves a Sign Wrangler job.
  * Transfers the wrangler's cut to their Stripe Connect account.
  */
-export const onSignJobCompleted = functions.firestore
+export const onSignJobCompleted = functions
+  .runWith({ secrets: ["STRIPE_SECRET_KEY"] })
+  .firestore
   .document("signJobs/{jobId}")
   .onUpdate(async (change, context) => {
     const before = change.before.data();

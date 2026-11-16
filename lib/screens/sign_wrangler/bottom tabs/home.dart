@@ -27,7 +27,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int selectedIndex = 0;
 
-  final List<String> tabs = ["Pending", "In progress", "Complete"];
+  final List<String> tabs = ["Pending", "In progress", "Submitted"];
 
   @override
   Widget build(BuildContext context) {
@@ -393,18 +393,18 @@ class _HomeScreenState extends State<HomeScreen> {
                         return s == 'claimed' || s == 'pending_acceptance';
                       }).toList();
                     } else if (selectedIndex == 1) {
-                      // In Progress
+                      // In Progress: active jobs including sign picked up
                       docs = allDocs.where((d) {
                         final s = (d.data() as Map<String, dynamic>)['status'];
-                        return s == 'in_progress';
+                        return s == 'in_progress' || s == 'Sign Picked Up';
                       }).toList();
                     } else {
-                      // Complete
+                      // Submitted / Awaiting Approval
+                      // Once the Broker approves & releases funds ('Completed'),
+                      // the job falls off this workflow and moves to Billings.
                       docs = allDocs.where((d) {
                         final s = (d.data() as Map<String, dynamic>)['status'];
-                        return s == 'Completed' ||
-                            s == 'Pending Approval' ||
-                            s == 'Sign Picked Up';
+                        return s == 'Pending Approval';
                       }).toList();
                     }
 
@@ -413,10 +413,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       final aData = a.data() as Map<String, dynamic>;
                       final bData = b.data() as Map<String, dynamic>;
                       if (selectedIndex == 2) {
-                        // Completed jobs: newest completion first
+                        // Submitted jobs: newest completion/submission first
                         final aTs = (aData['completedAt'] as Timestamp?) ??
+                            (aData['submittedAt'] as Timestamp?) ??
                             Timestamp.now();
                         final bTs = (bData['completedAt'] as Timestamp?) ??
+                            (bData['submittedAt'] as Timestamp?) ??
                             Timestamp.now();
                         return bTs.compareTo(aTs);
                       } else {
@@ -440,9 +442,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         emptySubtitle =
                             "Jobs you have accepted and are currently handling will appear here.";
                       } else if (selectedIndex == 2) {
-                        emptyTitle = "No Completed Jobs Yet";
+                        emptyTitle = "No Jobs Awaiting Approval";
                         emptySubtitle =
-                            "Your completed sign installations and removals will be archived here.";
+                            "Jobs with submitted photos awaiting broker approval will appear here.\nOnce approved, completed jobs move to your Billings tab.";
                       }
 
                       return EmptyStateWidget(
@@ -478,7 +480,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    "Past payouts and completed receipts are also saved in your Billings tab.",
+                                    "Work submitted. Once the broker releases funds, completed runs move permanently to your Billings tab.",
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: Theme.of(context)

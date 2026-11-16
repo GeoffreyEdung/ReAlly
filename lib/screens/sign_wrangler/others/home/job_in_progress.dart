@@ -238,6 +238,48 @@ class _JobInProgressScreenState extends State<JobInProgressScreen> {
                   ),
                 ),
                 const SizedBox(height: 20),
+                if (data['status'] == 'Completed') ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.green.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                            color: Colors.green.withValues(alpha: 0.3)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.check_circle,
+                              color: Colors.green, size: 24),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  "Job Approved & Completed",
+                                  style: TextStyle(
+                                      color: Colors.green,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  "Payout of \$${(data['wranglerPayout'] ?? 0).toStringAsFixed(2)} has been released to your Stripe account.",
+                                  style: const TextStyle(
+                                      color: Colors.green, fontSize: 13),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
                 if (data['status'] == 'Pending Approval') ...[
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 20),

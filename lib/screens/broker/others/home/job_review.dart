@@ -1,10 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:really/components/primary/action_button.dart';
 import 'package:really/components/primary/profile_image.dart';
+import 'package:really/services/payment_service.dart';
 import 'package:really/utils/really_colors.dart';
 import 'package:really/utils/functions.dart';
 import 'package:really/screens/common/chat_screen.dart';
@@ -25,6 +27,8 @@ class JobReviewScreen extends StatefulWidget {
 
 class _JobReviewScreenState extends State<JobReviewScreen> {
   final FirebaseFirestore firestore = FirebaseFirestore.instance;
+  final TextEditingController _additionalCompController =
+      TextEditingController(text: "0.00");
   Map<String, dynamic>? data;
   Map<String, dynamic>? signJobData;
   String? signJobId;
@@ -36,6 +40,12 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
   void initState() {
     super.initState();
     _fetchJobData();
+  }
+
+  @override
+  void dispose() {
+    _additionalCompController.dispose();
+    super.dispose();
   }
 
   Future<void> _fetchJobData() async {
@@ -105,15 +115,74 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
   }
 
   Future<void> _approveJob() async {
-    EasyLoading.show(status: 'Approving...');
+    final double additionalComp =
+        double.tryParse(_additionalCompController.text.trim()) ?? 0.0;
+
+    String? additionalPaymentIntentId;
+
+    if (additionalComp > 0) {
+      EasyLoading.show(status: 'Setting up payment...');
+      try {
+        final user = FirebaseAuth.instance.currentUser;
+        final String userEmail = user?.email ?? '';
+
+        final String? paymentIntentId =
+            await StripePaymentService().initPaymentSheet(
+          amount: additionalComp,
+          currency: 'usd',
+          email: userEmail,
+          bookingId: widget.bookingId,
+        );
+
+        if (paymentIntentId == null) {
+          EasyLoading.showError('Could not initialize payment.');
+          return;
+        }
+
+        final paymentResult =
+            await StripePaymentService().presentPaymentSheet();
+        if (!paymentResult.success) {
+          if (paymentResult.message != 'Cancelled') {
+            EasyLoading.showError(paymentResult.message ?? 'Payment failed');
+          }
+          return;
+        }
+
+        additionalPaymentIntentId = paymentResult.paymentIntentId;
+      } catch (err) {
+        EasyLoading.showError('Payment failed: $err');
+        return;
+      }
+    }
+
+    EasyLoading.show(status: 'Releasing Funds...');
     try {
+      final rawPayout = widget.collection == 'signJobs'
+          ? (data != null ? data!['wranglerPayout'] : 0.0)
+          : (data != null ? data!['payoutAmount'] : 0.0);
+      final double currentPayout = toDouble(rawPayout);
+      final double newPayout = currentPayout + additionalComp;
+
+      final Map<String, dynamic> updatePayload = {
+        'status': 'Completed',
+        'completedAt': FieldValue.serverTimestamp(),
+        'additionalCompensation': additionalComp,
+      };
+
+      if (additionalPaymentIntentId != null) {
+        updatePayload['additionalPaymentIntentId'] = additionalPaymentIntentId;
+      }
+
+      if (widget.collection == 'signJobs') {
+        updatePayload['wranglerPayout'] = newPayout;
+      } else {
+        updatePayload['payoutAmount'] = newPayout;
+      }
+
       await firestore
           .collection(widget.collection)
           .doc(widget.bookingId)
-          .update({
-        'status': 'Completed',
-        'completedAt': FieldValue.serverTimestamp(),
-      });
+          .update(updatePayload);
 
       // Notify the Wrangler/Freelancer
       final String? freelancerId = data?['freelancerId'];
@@ -124,11 +193,14 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
               : wranglerId;
 
       if (receiverId != null && receiverId.isNotEmpty) {
+        final String bonusMsg = additionalComp > 0
+            ? " The broker also added \$${additionalComp.toStringAsFixed(2)} additional compensation!"
+            : "";
         await sendNotification(
           userId: receiverId,
           title: "Job Approved & Completed",
           message:
-              "The Broker has approved your photo submissions. Great job!",
+              "The Broker has approved your photo submissions and released funds.$bonusMsg",
           type: "job_completed",
           bookingId: widget.bookingId,
           collection: widget.collection,
@@ -139,6 +211,11 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
       if (mounted) {
         setState(() {
           data?['status'] = 'Completed';
+          if (widget.collection == 'signJobs') {
+            data?['wranglerPayout'] = newPayout;
+          } else {
+            data?['payoutAmount'] = newPayout;
+          }
         });
         EasyLoading.showSuccess("Funds Released!");
       }
@@ -617,7 +694,93 @@ class _JobReviewScreenState extends State<JobReviewScreen> {
               // --- Actions Section ---
               if (status == 'Pending Approval')
                 Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: cardColor,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withValues(alpha: 0.08),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.add_circle_outline,
+                                  color: ReallyColors.primaryOrange, size: 20),
+                              const SizedBox(width: 8),
+                              Text(
+                                "Additional Compensation",
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                  color:
+                                      Theme.of(context).colorScheme.onSurface,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            "Add extra compensation if you requested additional tasks or wish to add to the payout.",
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            controller: _additionalCompController,
+                            keyboardType: const TextInputType.numberWithOptions(
+                                decimal: true),
+                            decoration: InputDecoration(
+                              prefixText: "\$ ",
+                              prefixStyle: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                                color:
+                                    Theme.of(context).colorScheme.onSurface,
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 12),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: BorderSide(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withValues(alpha: 0.15),
+                                ),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: BorderSide(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withValues(alpha: 0.15),
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: const BorderSide(
+                                  color: ReallyColors.primaryOrange,
+                                  width: 1.5,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
                     ActionButton(
                       title: "Release Funds",
                       onPressed: _approveJob,
