@@ -22,7 +22,7 @@ void main() {
 
       final totalWithSign =
           PricingCalculator.calculateBrokerTotal(150.0, includeSignFee: true);
-      expect(totalWithSign, 199.0); // 150 + 49
+      expect(totalWithSign, 209.0); // 150 + 59
     });
 
     test('calculatePlatformFee handles standard, myAlly, and custom rates', () {
@@ -49,8 +49,8 @@ void main() {
       final payoutMyAlly = PricingCalculator.calculateAllyPayout(150.0, true);
       expect(payoutMyAlly, 135.0);
 
-      // Job with $49 sign fee included in $199 broker total
-      final payoutWithSign = PricingCalculator.calculateAllyPayout(199.0, false,
+      // Job with $59 sign fee included in $209 broker total
+      final payoutWithSign = PricingCalculator.calculateAllyPayout(209.0, false,
           includeSignService: true);
       expect(payoutWithSign, 120.0); // 150 base - 30 fee + 0 bonus
     });
@@ -226,12 +226,12 @@ void main() {
       expect(PricingCalculator.calculateBrokerTotal(0.0, includeSignFee: false),
           0.0);
       expect(PricingCalculator.calculateBrokerTotal(0.0, includeSignFee: true),
-          49.0);
+          59.0);
 
       // Large base price
       expect(
           PricingCalculator.calculateBrokerTotal(50000.0, includeSignFee: true),
-          50049.0);
+          50059.0);
     });
 
     test(
@@ -322,7 +322,7 @@ void main() {
         'name': 'Platinum Listing Media Kit',
         'category': 'MLS Photos',
         'basePrice': 250.0,
-        'price': 299.0,
+        'price': 309.0,
         'description': '30 HDR photos, floor plan, drone footage',
         'includesSignFee': true,
       };

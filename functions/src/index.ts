@@ -57,7 +57,7 @@ function securedCallable<T extends z.ZodTypeAny>(
 
     await checkRateLimit(context.auth.uid, context.rawRequest?.ip || null, rateLimit.windowMs, rateLimit.maxCalls);
 
-    const parsed = schema.safeParse(data);
+    const parsed = schema.safeParse(data ?? {});
     if (!parsed.success) {
       throw new functions.https.HttpsError(
         "invalid-argument", 
@@ -77,7 +77,7 @@ function publicCallable<T extends z.ZodTypeAny>(
   return functions.https.onCall(async (data: any, context: functions.https.CallableContext) => {
     await checkRateLimit(null, context.rawRequest?.ip || null, rateLimit.windowMs, rateLimit.maxCalls);
 
-    const parsed = schema.safeParse(data);
+    const parsed = schema.safeParse(data ?? {});
     if (!parsed.success) {
       throw new functions.https.HttpsError(
         "invalid-argument",
@@ -677,7 +677,7 @@ export const syncUserStats = securedCallable(z.object({}).strict(), async (data,
   return { success: true, counts: { brokers, allies, wranglers } };
 }, { windowMs: 300000, maxCalls: 2 });
 
-const ConnectOnboardingSchema = z.object({}).strict();
+const ConnectOnboardingSchema = z.record(z.any()).optional().default({});
 
 export const createConnectOnboardingLink = securedCallable(
   ConnectOnboardingSchema,
@@ -806,7 +806,7 @@ export const checkConnectStatus = securedCallable(
 );
 
 export const retryPendingPayouts = securedCallable(
-  z.object({}).strict(),
+  z.record(z.any()).optional().default({}),
   async (data, context) => {
     const uid = context.auth!.uid;
     const userDoc = await admin.firestore().collection("users").doc(uid).get();

@@ -7,7 +7,7 @@ class PricingCalculator {
   static double standardFeePercentage = 0.20;
 
   // Sign service charge added to Broker total for all jobs that involve sign work
-  static double signServiceCharge = 49.00;
+  static double signServiceCharge = 59.00;
 
   // Photographer and Wrangler splits
   static double photographerSignBonus = 0.00;
