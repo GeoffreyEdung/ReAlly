@@ -524,14 +524,14 @@ export default function UsersPage() {
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 8, textTransform: 'uppercase' }}>Custom Sign Service Charge ($)</label>
                 <input 
                   type="number"
-                  placeholder="e.g. 59 (Standard platform fee is $49)"
+                  placeholder="e.g. 69 (Standard platform fee is $59)"
                   className="admin-input"
                   style={{ width: '100%' }}
                   value={customSignCharge}
                   onChange={e => setCustomSignCharge(e.target.value)}
                 />
                 <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 6, lineHeight: 1.4 }}>
-                  Leave blank to use the standard $49.00 fee. Enter 59 for Partner Media Teams and Freelancers booking signs through this Broker account.
+                  Leave blank to use the standard $59.00 fee. Enter a higher value for Partner Media Teams and Freelancers booking signs through this Broker account.
                 </p>
               </div>
             )}

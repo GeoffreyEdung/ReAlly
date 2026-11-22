@@ -210,7 +210,7 @@ class _ManagePackagesScreenState extends State<ManagePackagesScreen> {
                     ),
                   ),
                   child: const Text(
-                    "Includes \$49 Sign Service",
+                    "Includes \$59 Sign Service",
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,

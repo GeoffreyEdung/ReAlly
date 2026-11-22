@@ -14,7 +14,7 @@ class PricingCalculator {
   static double wranglerInstallPayout = 20.00;
   static double wranglerPickupPayout = 20.00;
 
-  // Categories that do NOT trigger the $49 sign fee
+  // Categories that do NOT trigger the $59 sign fee
   static const List<String> noSignFeeCategories = [
     'Headshots',
     'Headshot',
@@ -63,7 +63,7 @@ class PricingCalculator {
     }
   }
 
-  /// Returns true if this service category requires the $49 sign fee.
+  /// Returns true if this service category requires the $59 sign fee.
   /// Only triggers if the category name explicitly contains the word "sign".
   static bool requiresSignFee(String category) {
     return category.toLowerCase().contains('sign');
@@ -74,7 +74,7 @@ class PricingCalculator {
     return categories.any((c) => requiresSignFee(c));
   }
 
-  /// Calculate what the Broker pays (service price + $49 if sign required)
+  /// Calculate what the Broker pays (service price + $59 if sign required)
   /// The platform fee is invisible to the Broker — it's deducted from the payout
   static double calculateBrokerTotal(
     double baseServicePrice, {

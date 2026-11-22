@@ -77,7 +77,7 @@ By checking the box, I confirm that:
   - Books an Ally they have not saved as "My Ally," or
   - Uses the automated/random assignment option.
 
-• ReAlly provides sign installation and removal services to Brokers as part of the platform experience. A \$49 service charge will be automatically deducted from the Ally payout when signage installation/removal is included as part of the assignment.
+• ReAlly provides sign installation and removal services to Brokers as part of the platform experience. A \$59 service charge will be automatically deducted from the Ally payout when signage installation/removal is included as part of the assignment.
 
 • This signage service charge is a built-in platform cost and may not be listed, billed, or displayed as an additional fee to the Broker.
 
