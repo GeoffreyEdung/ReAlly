@@ -35,13 +35,17 @@ class PricingCalculator {
         myAllyFeePercentage = (data['myAllyFeePercentage'] ?? 0.10).toDouble();
         standardFeePercentage =
             (data['standardFeePercentage'] ?? 0.20).toDouble();
-        signServiceCharge = (data['signServiceCharge'] ?? 49.00).toDouble();
+        signServiceCharge = (data['signServiceCharge'] ?? 59.00).toDouble();
         photographerSignBonus =
             (data['photographerSignBonus'] ?? 0.00).toDouble();
         wranglerInstallPayout =
             (data['wranglerInstallPayout'] ?? 20.00).toDouble();
         wranglerPickupPayout =
             (data['wranglerPickupPayout'] ?? 20.00).toDouble();
+        baseCoverageRadiusMiles =
+            (data['baseCoverageRadiusMiles'] ?? 25.0).toDouble();
+        distanceSurchargePerMile =
+            (data['distanceSurchargePerMile'] ?? 1.50).toDouble();
 
         // Self-heal: if the old stale default of 15.0 is stored, reset it to 0.
         if (photographerSignBonus == 15.0) {
@@ -56,6 +60,8 @@ class PricingCalculator {
           'photographerSignBonus': photographerSignBonus,
           'wranglerInstallPayout': wranglerInstallPayout,
           'wranglerPickupPayout': wranglerPickupPayout,
+          'baseCoverageRadiusMiles': baseCoverageRadiusMiles,
+          'distanceSurchargePerMile': distanceSurchargePerMile,
         }));
       }
     } catch (e) {
@@ -113,9 +119,9 @@ class PricingCalculator {
     return isInstall ? wranglerInstallPayout : wranglerPickupPayout;
   }
 
-  // Distance surcharge thresholds
-  static const double baseCoverageRadiusMiles = 25.0;
-  static const double distanceSurchargePerMile = 1.50;
+  // Distance surcharge thresholds — loaded from Firestore via initialize()
+  static double baseCoverageRadiusMiles = 25.0;
+  static double distanceSurchargePerMile = 1.50;
 
   /// Calculate distance surcharge for trips exceeding standard coverage radius (25 miles)
   static double calculateDistanceSurcharge(double distanceInMiles) {

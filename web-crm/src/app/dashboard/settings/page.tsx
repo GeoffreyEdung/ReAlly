@@ -7,6 +7,11 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 interface PricingSettings {
   myAllyFeePercentage: number;
   standardFeePercentage: number;
+  signServiceCharge: number;
+  wranglerInstallPayout: number;
+  wranglerPickupPayout: number;
+  baseCoverageRadiusMiles: number;
+  distanceSurchargePerMile: number;
 }
 
 interface PlatformSettings {
@@ -24,6 +29,11 @@ export default function SettingsPage() {
   const [pricing, setPricing] = useState<PricingSettings>({
     myAllyFeePercentage: 0.10,
     standardFeePercentage: 0.20,
+    signServiceCharge: 59.00,
+    wranglerInstallPayout: 20.00,
+    wranglerPickupPayout: 20.00,
+    baseCoverageRadiusMiles: 25.0,
+    distanceSurchargePerMile: 1.50,
   });
   
   const [platform, setPlatform] = useState<PlatformSettings>({
@@ -45,6 +55,11 @@ export default function SettingsPage() {
           setPricing({
             myAllyFeePercentage: pricingSnap.data().myAllyFeePercentage ?? 0.10,
             standardFeePercentage: pricingSnap.data().standardFeePercentage ?? 0.20,
+            signServiceCharge: pricingSnap.data().signServiceCharge ?? 59.00,
+            wranglerInstallPayout: pricingSnap.data().wranglerInstallPayout ?? 20.00,
+            wranglerPickupPayout: pricingSnap.data().wranglerPickupPayout ?? 20.00,
+            baseCoverageRadiusMiles: pricingSnap.data().baseCoverageRadiusMiles ?? 25.0,
+            distanceSurchargePerMile: pricingSnap.data().distanceSurchargePerMile ?? 1.50,
           });
         }
         
@@ -154,6 +169,119 @@ export default function SettingsPage() {
                   />
                   <div style={{ marginTop: 8, fontSize: 12, color: 'var(--orange)' }}>
                     Currently: {(pricing.standardFeePercentage * 100).toFixed(1)}%
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* ── Sign Fee & Wrangler Payouts ── */}
+          <div className="card" style={{ marginBottom: 32 }}>
+            <div className="card-header">
+              <span className="card-title">Sign Fee &amp; Wrangler Payouts</span>
+            </div>
+            <div style={{ padding: '24px' }}>
+              <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 24, lineHeight: 1.5 }}>
+                The sign service charge is billed to the Broker on every job that requires sign work. The install and pickup payouts are what the Wrangler receives for each completed task.
+              </p>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 24 }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 1 }}>
+                    Sign Service Charge (\$)
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    className="admin-input"
+                    style={{ width: '100%' }}
+                    value={pricing.signServiceCharge}
+                    onChange={e => setPricing({ ...pricing, signServiceCharge: parseFloat(e.target.value) || 0 })}
+                  />
+                  <div style={{ marginTop: 8, fontSize: 12, color: 'var(--green)' }}>
+                    Broker is billed \${pricing.signServiceCharge.toFixed(2)} per sign job
+                  </div>
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 1 }}>
+                    Wrangler Install Payout (\$)
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    className="admin-input"
+                    style={{ width: '100%' }}
+                    value={pricing.wranglerInstallPayout}
+                    onChange={e => setPricing({ ...pricing, wranglerInstallPayout: parseFloat(e.target.value) || 0 })}
+                  />
+                  <div style={{ marginTop: 8, fontSize: 12, color: 'var(--orange)' }}>
+                    Wrangler earns \${pricing.wranglerInstallPayout.toFixed(2)} per install
+                  </div>
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 1 }}>
+                    Wrangler Pickup Payout (\$)
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    className="admin-input"
+                    style={{ width: '100%' }}
+                    value={pricing.wranglerPickupPayout}
+                    onChange={e => setPricing({ ...pricing, wranglerPickupPayout: parseFloat(e.target.value) || 0 })}
+                  />
+                  <div style={{ marginTop: 8, fontSize: 12, color: 'var(--orange)' }}>
+                    Wrangler earns \${pricing.wranglerPickupPayout.toFixed(2)} per pickup/removal
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* ── Distance Surcharge ── */}
+          <div className="card" style={{ marginBottom: 32 }}>
+            <div className="card-header">
+              <span className="card-title">Distance Surcharge</span>
+            </div>
+            <div style={{ padding: '24px' }}>
+              <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 24, lineHeight: 1.5 }}>
+                Jobs beyond the base coverage radius incur a per-mile surcharge billed to the Broker. Set the free coverage radius and the rate charged per mile beyond it.
+              </p>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 1 }}>
+                    Free Coverage Radius (miles)
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    className="admin-input"
+                    style={{ width: '100%' }}
+                    value={pricing.baseCoverageRadiusMiles}
+                    onChange={e => setPricing({ ...pricing, baseCoverageRadiusMiles: parseFloat(e.target.value) || 0 })}
+                  />
+                  <div style={{ marginTop: 8, fontSize: 12, color: 'var(--green)' }}>
+                    No surcharge within {pricing.baseCoverageRadiusMiles} miles
+                  </div>
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 1 }}>
+                    Surcharge Per Mile (\$)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.25"
+                    min="0"
+                    className="admin-input"
+                    style={{ width: '100%' }}
+                    value={pricing.distanceSurchargePerMile}
+                    onChange={e => setPricing({ ...pricing, distanceSurchargePerMile: parseFloat(e.target.value) || 0 })}
+                  />
+                  <div style={{ marginTop: 8, fontSize: 12, color: 'var(--orange)' }}>
+                    \${pricing.distanceSurchargePerMile.toFixed(2)} per mile beyond the free radius
                   </div>
                 </div>
               </div>
