@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ReAlly – The Real Estate Services Network</title>
-    <meta name="description" content="ReAlly connects Real Estate Brokers with professional Photographers and Sign Wranglers on demand. Download the app or apply to join the platform.">
+    <meta name="description" content="ReAlly connects Real Estate Brokers with vetted Photographers (Allies) and Sign Wranglers on demand. Book, track, and pay for every listing job from your phone.">
     <meta name="robots" content="index, follow">
     <meta name="google-site-verification" content="sAFVVxAbbBYQr_Ub5Sfq3Xf_smgMjPf2TitCNNt1s_A" />
     <link rel="canonical" href="https://yourreally.info">
@@ -16,425 +16,390 @@
 
     <!-- ── Navigation ── -->
     <nav id="navbar">
-        <div class="logo">Re<span>Ally</span></div>
-        <div class="nav-links">
-            <a href="#features">Features</a>
-            <a href="#join">Join the Platform</a>
-            <a href="#expansion">Expand to My Area</a>
-            <a href="mailto:Support@yourreally.com">Support</a>
+        <a href="#" class="logo">
+            <img src="favicon.png" alt="ReAlly" class="logo-mark">
+            Re<span>Ally</span>
+        </a>
+        <button class="nav-toggle" type="button" aria-label="Toggle navigation" onclick="document.getElementById('nav-right').classList.toggle('open')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <line x1="3" y1="6" x2="21" y2="6"/>
+                <line x1="3" y1="12" x2="21" y2="12"/>
+                <line x1="3" y1="18" x2="21" y2="18"/>
+            </svg>
+        </button>
+        <div id="nav-right" class="nav-right">
+            <div class="nav-links">
+                <a href="#standard">Our Standard</a>
+                <a href="#features">Features</a>
+                <a href="#join">For Professionals</a>
+                <a href="#expansion">Expand</a>
+                <a href="mailto:Support@yourreally.com">Support</a>
+            </div>
+            <a href="#join" class="nav-cta">Get Started ↗</a>
         </div>
     </nav>
 
     <!-- ── Hero ── -->
     <header class="hero">
-        <div class="hero-glow"></div>
-        <div class="hero-badge">Now Accepting Applications</div>
-        <h1>Real Estate Services,<br><span class="accent">Reinvented.</span></h1>
-        <p>ReAlly connects real estate brokers with professional photographers (Allies) and sign installers (Wranglers). Book, track, and pay for every job directly from your phone.</p>
-        <!-- ── Segmented Hero CTAs ── -->
-        <div class="hero-cta-wrapper">
-            <!-- Brokers / Real Estate Agents -->
-            <div class="hero-cta-box broker-cta-box">
-                <div class="hero-cta-header">
-                    <span class="hero-cta-tag">Brokers & Real Estate Agents</span>
-                    <span class="hero-cta-hint">Instant access — Download the app to start booking:</span>
-                </div>
-                <div class="hero-cta-buttons">
-                    <a href="https://apps.apple.com/app/id6770837816" class="btn btn-primary" target="_blank" rel="noopener">
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" style="margin-right:7px;"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.62-.75 1.04-1.8 0.92-2.85-.9.04-1.99.6-2.61 1.34-.55.63-.99 1.68-.86 2.7 1 .08 2.02-.51 2.55-1.19z"/></svg>
-                        App Store
-                    </a>
-                    <a href="https://play.google.com/store/apps/details?id=com.re_ally.app" class="btn btn-primary" target="_blank" rel="noopener">
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" style="margin-right:7px;"><path d="M3.609 1.814L13.792 12 3.61 22.186a2.404 2.404 0 0 1-.22-.384V2.2c.068-.138.143-.268.22-.386zm11.233 11.235l2.42 2.42-11.83 6.786 9.41-9.206zm2.42-2.098l3.197 1.833a1.443 1.443 0 0 1 0 2.482l-3.197 1.833-2.14-2.14 2.14-2.008zM5.432 2.744l11.83 6.786-2.42 2.42-9.41-9.206z"/></svg>
-                        Google Play
-                    </a>
-                </div>
+        <div class="hero-content">
+            <div class="eyebrow">On-Demand Real Estate Services</div>
+            <h1>Every listing.<br><span class="accent">Handled.</span></h1>
+            <p class="hero-subtitle">
+                ReAlly connects real estate brokers with vetted photographers (Allies) and sign installers (Wranglers). Book, track, and pay for every job directly from your phone.
+            </p>
+            <div class="hero-actions">
+                <a href="https://apps.apple.com/app/id6770837816" class="btn btn-primary" target="_blank" rel="noopener">
+                    Download on App Store ↗
+                </a>
+                <a href="https://play.google.com/store/apps/details?id=com.re_ally.app" class="btn btn-outline" target="_blank" rel="noopener">
+                    Get on Google Play ↗
+                </a>
             </div>
-
-            <!-- Divider -->
-            <div class="hero-cta-divider">
-                <span>OR</span>
-            </div>
-
-            <!-- Photographers & Sign Wranglers -->
-            <div class="hero-cta-box provider-cta-box">
-                <div class="hero-cta-header">
-                    <span class="hero-cta-tag provider-tag">Wranglers & Freelancers</span>
-                    <span class="hero-cta-hint">Vetted service providers — Apply before downloading:</span>
-                </div>
-                <div class="hero-cta-buttons">
-                    <a href="#join" class="btn btn-outline" style="width: 100%; justify-content: center;">
-                        Apply to Join Platform →
-                    </a>
-                </div>
+            <div class="hero-sub-actions">
+                <span>Photographer or Sign Wrangler?</span>
+                <a href="#expansion">Apply to Join the Network →</a>
             </div>
         </div>
     </header>
 
-    <!-- ── Video Showcase ── -->
-    <section id="showcase" class="showcase">
-        <div class="video-carousel reveal">
-            <!-- Adding playsinline is critical for iOS autoplay -->
-            <div class="video-card active-ad">
-                <video id="vid1" src="videos/ad1.mp4" muted playsinline preload="metadata"></video>
-                <div class="mute-toggle" onclick="toggleMute('vid1', this)" title="Mute/Unmute">
-                    <span class="icon-muted" style="display:inline-flex; align-items:center; justify-content:center;">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-                            <line x1="23" y1="9" x2="17" y2="15"/>
-                            <line x1="17" y1="9" x2="23" y2="15"/>
-                        </svg>
-                    </span>
-                    <span class="icon-unmuted" style="display:none; align-items:center; justify-content:center;">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-                            <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
-                        </svg>
-                    </span>
-                </div>
+    <!-- ── 50/50 Editorial Split ("The ReAlly Standard") ── -->
+    <section id="standard" class="split-standard">
+        <div class="split-media">
+            <img src="images/split-standard.jpg" alt="Real estate photographer framing a luxury interior shoot">
+        </div>
+        <div class="split-body reveal">
+            <div class="eyebrow">The ReAlly Standard</div>
+            <h2>Close to the listing.<br>Clear on the outcome.</h2>
+            <p>
+                We built ReAlly as a direct, disciplined field network for residential real estate: fewer middlemen, live availability, and verified execution from sign install to final gallery delivery.
+            </p>
+            <ul class="standard-list">
+                <li>
+                    <span class="standard-num">01</span>
+                    <span>Vetted local Allies &amp; Sign Wranglers</span>
+                </li>
+                <li>
+                    <span class="standard-num">02</span>
+                    <span>Upfront pricing with live job tracking</span>
+                </li>
+                <li>
+                    <span class="standard-num">03</span>
+                    <span>Automated Stripe payouts on photo approval</span>
+                </li>
+            </ul>
+            <a href="#features" class="inline-link">Explore platform capabilities ↗</a>
+        </div>
+    </section>
+
+    <!-- ── Architectural Stats Strip ── -->
+    <div class="stats-bar">
+        <div class="stat-item">
+            <div class="stat-value">3<span>+</span></div>
+            <div class="stat-label">Dedicated User Roles</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-value">1-Tap</div>
+            <div class="stat-label">Job Dispatch &amp; Booking</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-value">100<span>%</span></div>
+            <div class="stat-label">Transparent Stripe Payouts</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-value">Live</div>
+            <div class="stat-label">Calendar &amp; Field Tracking</div>
+        </div>
+    </div>
+
+    <!-- ── Features Grid ── -->
+    <section id="features" class="features">
+        <div class="section-inner">
+            <div class="section-header reveal">
+                <div class="eyebrow">The Platform</div>
+                <h2>Everything Brokers Need</h2>
+                <p>Manage your listings and dispatch trusted local service providers from one unified mobile workflow.</p>
             </div>
-            <div class="video-card">
-                <video id="vid2" src="videos/ad2.mp4" muted playsinline preload="none"></video>
-                <div class="mute-toggle" onclick="toggleMute('vid2', this)" title="Mute/Unmute">
-                    <span class="icon-muted" style="display:inline-flex; align-items:center; justify-content:center;">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-                            <line x1="23" y1="9" x2="17" y2="15"/>
-                            <line x1="17" y1="9" x2="23" y2="15"/>
-                        </svg>
-                    </span>
-                    <span class="icon-unmuted" style="display:none; align-items:center; justify-content:center;">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-                            <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
-                        </svg>
-                    </span>
+            <div class="grid">
+                <div class="feature-card reveal">
+                    <span class="feature-index">01</span>
+                    <h3>Sign Wrangler Dispatch</h3>
+                    <p>Post a sign installation or removal job and broadcast it to available local Wranglers. Track pickup, dropoff, and photo verification in real time.</p>
                 </div>
-            </div>
-            <div class="video-card">
-                <video id="vid3" src="videos/S19-V15-invideo-timeline-export.mp4" muted playsinline preload="none"></video>
-                <div class="mute-toggle" onclick="toggleMute('vid3', this)" title="Mute/Unmute">
-                    <span class="icon-muted" style="display:inline-flex; align-items:center; justify-content:center;">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-                            <line x1="23" y1="9" x2="17" y2="15"/>
-                            <line x1="17" y1="9" x2="23" y2="15"/>
-                        </svg>
-                    </span>
-                    <span class="icon-unmuted" style="display:none; align-items:center; justify-content:center;">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-                            <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
-                        </svg>
-                    </span>
+                <div class="feature-card reveal">
+                    <span class="feature-index">02</span>
+                    <h3>Real Estate Photographers</h3>
+                    <p>Browse vetted local Allies, inspect portfolios and video reels, compare package pricing, and book a shoot straight from live calendars.</p>
                 </div>
-            </div>
-            <div class="video-card">
-                <video id="vid4" src="videos/S21-V11-invideo-timeline-export.mp4" muted playsinline preload="none"></video>
-                <div class="mute-toggle" onclick="toggleMute('vid4', this)" title="Mute/Unmute">
-                    <span class="icon-muted" style="display:inline-flex; align-items:center; justify-content:center;">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-                            <line x1="23" y1="9" x2="17" y2="15"/>
-                            <line x1="17" y1="9" x2="23" y2="15"/>
-                        </svg>
-                    </span>
-                    <span class="icon-unmuted" style="display:none; align-items:center; justify-content:center;">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-                            <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
-                        </svg>
-                    </span>
+                <div class="feature-card reveal">
+                    <span class="feature-index">03</span>
+                    <h3>Escrow &amp; Stripe Payouts</h3>
+                    <p>No invoicing back and forth. Approve completed job photos in the app and the provider is paid automatically via Stripe Connect.</p>
+                </div>
+                <div class="feature-card reveal">
+                    <span class="feature-index">04</span>
+                    <h3>Preferred Ally Roster</h3>
+                    <p>Save your favourite photographers to your personal MyAlly roster for priority access and streamlined repeat bookings on new listings.</p>
+                </div>
+                <div class="feature-card reveal">
+                    <span class="feature-index">05</span>
+                    <h3>Instant Push Alerts</h3>
+                    <p>Receive real-time notifications the moment a Wrangler claims your job, arrives on site, or submits final completion photos.</p>
+                </div>
+                <div class="feature-card reveal">
+                    <span class="feature-index">06</span>
+                    <h3>Built-In Job Messaging</h3>
+                    <p>Coordinate lockbox codes, gate access, and sign placement directly with your assigned provider inside the app without sharing personal numbers.</p>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- ── Stats Bar ── -->
-    <div class="stats-bar">
-        <div class="stat-item"><div class="stat-value">3</div><div class="stat-label">User Roles</div></div>
-        <div class="stat-item"><div class="stat-value">One Tap</div><div class="stat-label">Booking Flow</div></div>
-        <div class="stat-item"><div class="stat-value">100%</div><div class="stat-label">Transparent Payouts</div></div>
-        <div class="stat-item"><div class="stat-value">Live</div><div class="stat-label">Availability Tracking</div></div>
-    </div>
-
-    <!-- ── Features ── -->
-    <section id="features" class="features">
-        <div class="section-header reveal">
-            <div class="label">The Platform</div>
-            <h2>Everything Brokers Need</h2>
-            <p>Manage your listings and book trusted service providers from one simple, powerful app.</p>
-        </div>
-        <div class="grid">
-            <div class="feature-card glass reveal d1">
-                <div class="icon-box">
-                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M4 3h16v10H4z"/>
-                        <path d="M12 13v8"/>
-                        <path d="M9 21h6"/>
-                    </svg>
-                </div>
-                <h3>Sign Wrangler Dispatch</h3>
-                <p>Post a sign installation job and broadcast it to available local Wranglers instantly. Track the job from pickup to completion, all in the app.</p>
+    <!-- ── Video Showcase ── -->
+    <section id="showcase" class="showcase">
+        <div class="section-inner">
+            <div class="section-header reveal">
+                <div class="eyebrow">In Action</div>
+                <h2>See ReAlly in the Field</h2>
+                <p>Watch how brokers, photographers, and sign wranglers coordinate every listing from dispatch to completion.</p>
             </div>
-            <div class="feature-card glass reveal d2">
-                <div class="icon-box">
-                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
-                        <circle cx="12" cy="13" r="3"/>
-                    </svg>
+            <div class="video-carousel reveal">
+                <div class="video-card active-ad">
+                    <video id="vid1" src="videos/ad1.mp4" muted playsinline preload="metadata"></video>
+                    <div class="mute-toggle" onclick="toggleMute('vid1', this)" title="Mute/Unmute">
+                        <span class="icon-muted" style="display:inline-flex; align-items:center; justify-content:center;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                                <line x1="23" y1="9" x2="17" y2="15"/>
+                                <line x1="17" y1="9" x2="23" y2="15"/>
+                            </svg>
+                        </span>
+                        <span class="icon-unmuted" style="display:none; align-items:center; justify-content:center;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                            </svg>
+                        </span>
+                    </div>
                 </div>
-                <h3>Real Estate Photographers</h3>
-                <p>Browse local Allies, view their portfolios, see their pricing packages, and book a shoot directly from your phone in minutes.</p>
-            </div>
-            <div class="feature-card glass reveal d3">
-                <div class="icon-box">
-                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="2" y="5" width="20" height="14" rx="2"/>
-                        <line x1="2" y1="10" x2="22" y2="10"/>
-                    </svg>
+                <div class="video-card">
+                    <video id="vid2" src="videos/ad2.mp4" muted playsinline preload="none"></video>
+                    <div class="mute-toggle" onclick="toggleMute('vid2', this)" title="Mute/Unmute">
+                        <span class="icon-muted" style="display:inline-flex; align-items:center; justify-content:center;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                                <line x1="23" y1="9" x2="17" y2="15"/>
+                                <line x1="17" y1="9" x2="23" y2="15"/>
+                            </svg>
+                        </span>
+                        <span class="icon-unmuted" style="display:none; align-items:center; justify-content:center;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                            </svg>
+                        </span>
+                    </div>
                 </div>
-                <h3>Simple, Secure Payments</h3>
-                <p>No invoicing back and forth. Approve completed job photos and the provider gets paid automatically via Stripe. Funds held securely until you're satisfied.</p>
-            </div>
-            <div class="feature-card glass reveal d4">
-                <div class="icon-box">
-                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                        <circle cx="9" cy="7" r="4"/>
-                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                    </svg>
+                <div class="video-card">
+                    <video id="vid3" src="videos/S19-V15-invideo-timeline-export.mp4" muted playsinline preload="none"></video>
+                    <div class="mute-toggle" onclick="toggleMute('vid3', this)" title="Mute/Unmute">
+                        <span class="icon-muted" style="display:inline-flex; align-items:center; justify-content:center;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                                <line x1="23" y1="9" x2="17" y2="15"/>
+                                <line x1="17" y1="9" x2="23" y2="15"/>
+                            </svg>
+                        </span>
+                        <span class="icon-unmuted" style="display:none; align-items:center; justify-content:center;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                            </svg>
+                        </span>
+                    </div>
                 </div>
-                <h3>Save Your Favourite Providers</h3>
-                <p>Had a great experience? Save an Ally to your personal roster to keep them at the top of your feed for faster, easier bookings next time.</p>
-            </div>
-            <div class="feature-card glass reveal d5">
-                <div class="icon-box">
-                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-                        <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-                    </svg>
+                <div class="video-card">
+                    <video id="vid4" src="videos/S21-V11-invideo-timeline-export.mp4" muted playsinline preload="none"></video>
+                    <div class="mute-toggle" onclick="toggleMute('vid4', this)" title="Mute/Unmute">
+                        <span class="icon-muted" style="display:inline-flex; align-items:center; justify-content:center;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                                <line x1="23" y1="9" x2="17" y2="15"/>
+                                <line x1="17" y1="9" x2="23" y2="15"/>
+                            </svg>
+                        </span>
+                        <span class="icon-unmuted" style="display:none; align-items:center; justify-content:center;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                            </svg>
+                        </span>
+                    </div>
                 </div>
-                <h3>Instant Notifications</h3>
-                <p>Get notified the moment a Wrangler claims your job, a photographer sends an update, or a new message comes in. Notifications arrive even when the app is closed.</p>
-            </div>
-            <div class="feature-card glass reveal d6">
-                <div class="icon-box">
-                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                    </svg>
-                </div>
-                <h3>Built In Messaging</h3>
-                <p>Chat directly with your booked providers inside the app. Share job details, property access info, or photos without swapping phone numbers.</p>
             </div>
         </div>
     </section>
 
     <!-- ── Who It's For ── -->
-    <section id="join" class="roles" style="background: rgba(255,255,255,0.015); border-top: 1px solid var(--border);">
-        <div class="section-header reveal">
-            <div class="label">Join the Platform</div>
-            <h2>Who is ReAlly For?</h2>
-            <p>Whether you're a broker looking for fast professional service or a creative professional looking for steady work, ReAlly is built for you.</p>
-        </div>
-        <div class="roles-grid">
-            <!-- Broker -->
-            <div class="role-card glass reveal d1">
-                <div class="role-card-icon" style="color: #3b82f6;">
-                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-                        <polyline points="9 22 9 12 15 12 15 22"/>
-                    </svg>
-                </div>
-                <h3>Real Estate Broker</h3>
-                <p>Book photographers and sign installers in minutes. View live calendars, select service packages, and pay seamlessly. All in one app.</p>
-                <div style="display:flex; gap:8px; margin-top:12px;">
-                    <a href="https://apps.apple.com/app/id6770837816" class="card-cta" style="background:rgba(59,130,246,0.12);color:#3b82f6; flex:1; text-align:center;" target="_blank" rel="noopener">
-                        App Store →
-                    </a>
-                    <a href="https://play.google.com/store/apps/details?id=com.re_ally.app" class="card-cta" style="background:rgba(34,197,94,0.12);color:#22c55e; flex:1; text-align:center;" target="_blank" rel="noopener">
-                        Google Play →
-                    </a>
-                </div>
+    <section id="join" class="roles">
+        <div class="section-inner">
+            <div class="section-header reveal">
+                <div class="eyebrow">Join the Platform</div>
+                <h2>Who is ReAlly For?</h2>
+                <p>Whether you are a broker needing reliable listing support or a field professional looking for steady work, ReAlly is built for you.</p>
             </div>
-            <!-- Ally -->
-            <div class="role-card glass reveal d2">
-                <div class="role-card-icon" style="color: var(--orange);">
-                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
-                        <circle cx="12" cy="13" r="3"/>
-                    </svg>
+            <div class="roles-grid">
+                <div class="role-card role-broker reveal">
+                    <div>
+                        <div class="role-tag">01 · Brokers &amp; Agents</div>
+                        <h3>Real Estate Broker</h3>
+                        <p>Book photographers and sign installers in minutes. View live calendars, select service packages, and pay seamlessly in one app.</p>
+                    </div>
+                    <div class="role-actions">
+                        <a href="https://apps.apple.com/app/id6770837816" class="card-cta" style="flex:1;" target="_blank" rel="noopener">
+                            App Store ↗
+                        </a>
+                        <a href="https://play.google.com/store/apps/details?id=com.re_ally.app" class="card-cta" style="flex:1;" target="_blank" rel="noopener">
+                            Google Play ↗
+                        </a>
+                    </div>
                 </div>
-                <h3>Ally (Photographer)</h3>
-                <p>Set your own availability, showcase your portfolio with photos and video reels, and get booked directly by brokers. Get paid instantly.</p>
-                <a href="#expansion" class="card-cta" style="background:var(--orange-dim);color:var(--orange);">
-                    Apply as an Ally →
-                </a>
-            </div>
-            <!-- Wrangler -->
-            <div class="role-card glass reveal d3">
-                <div class="role-card-icon" style="color: #22c55e;">
-                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M4 3h16v10H4z"/>
-                        <path d="M12 13v8"/>
-                        <path d="M9 21h6"/>
-                    </svg>
+                <div class="role-card role-ally reveal">
+                    <div>
+                        <div class="role-tag">02 · Media Professionals</div>
+                        <h3>Ally (Photographer)</h3>
+                        <p>Set your own availability, showcase your portfolio with photos and video reels, and get booked directly by brokers with fast payouts.</p>
+                    </div>
+                    <a href="#expansion" class="card-cta">
+                        Apply as an Ally →
+                    </a>
                 </div>
-                <h3>Sign Wrangler</h3>
-                <p>Pick up and install real estate yard signs on demand. Simple job flow, transparent pay, and a flexible schedule. A reliable vehicle is all you need.</p>
-                <a href="#expansion" class="card-cta" style="background:var(--green-dim);color:var(--green);">
-                    Apply as a Wrangler →
-                </a>
+                <div class="role-card role-wrangler reveal">
+                    <div>
+                        <div class="role-tag">03 · Field Operations</div>
+                        <h3>Sign Wrangler</h3>
+                        <p>Pick up and install real estate yard signs on demand. Clear job flow, transparent per-job pay, and a flexible local schedule.</p>
+                    </div>
+                    <a href="#expansion" class="card-cta">
+                        Apply as a Wrangler →
+                    </a>
+                </div>
             </div>
         </div>
     </section>
 
-    <!-- ── Expansion Lead Capture ── -->
+    <!-- ── Start Here / Market Expansion ── -->
     <section id="expansion" class="expansion">
-        <div class="section-header reveal">
-            <div class="label">Market Expansion</div>
-            <h2>Bring ReAlly to Your Area</h2>
-            <p>Not in your city yet? Tell us where you are and what role you're interested in. We use this data to prioritise our next expansion markets.</p>
-        </div>
-
-        <div class="form-wrapper reveal">
-            <h3>Express Your Interest</h3>
-            <p>Select all roles that apply. You can check all three.</p>
-
-            <div id="form-error" style="display:none; align-items:center; gap:8px;">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
-                    <circle cx="12" cy="12" r="10"/>
-                    <line x1="12" y1="8" x2="12" y2="12"/>
-                    <line x1="12" y1="16" x2="12.01" y2="16"/>
-                </svg>
-                <span id="error-text"></span>
-            </div>
-
-            <div id="form-body">
-                <div class="role-checks">
-                    <div>
-                        <input type="checkbox" id="role-broker" class="role-check-input">
-                        <label for="role-broker" class="role-check-label">
-                            <span class="role-check-icon" style="display:inline-flex; align-items:center; justify-content:center;">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-                                    <polyline points="9 22 9 12 15 12 15 22"/>
-                                </svg>
-                            </span>Broker
-                        </label>
-                    </div>
-                    <div>
-                        <input type="checkbox" id="role-ally" class="role-check-input">
-                        <label for="role-ally" class="role-check-label">
-                            <span class="role-check-icon" style="display:inline-flex; align-items:center; justify-content:center;">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
-                                    <circle cx="12" cy="13" r="3"/>
-                                </svg>
-                            </span>Ally
-                        </label>
-                    </div>
-                    <div>
-                        <input type="checkbox" id="role-wrangler" class="role-check-input">
-                        <label for="role-wrangler" class="role-check-label">
-                            <span class="role-check-icon" style="display:inline-flex; align-items:center; justify-content:center;">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M4 3h16v10H4z"/>
-                                    <path d="M12 13v8"/>
-                                    <path d="M9 21h6"/>
-                                </svg>
-                            </span>Wrangler
-                        </label>
+        <div class="section-inner">
+            <div class="expansion-grid">
+                <div class="expansion-copy reveal">
+                    <div class="eyebrow">Start Here</div>
+                    <h2>Bring ReAlly to your market.</h2>
+                    <p>
+                        Tell us where you operate and which role you’re interested in. We use expansion requests to prioritize our next launch cities and onboard local service providers.
+                    </p>
+                    <div class="contact-meta">
+                        <a href="mailto:Support@yourreally.com" class="contact-email">Support@yourreally.com</a>
+                        <div class="contact-location">ReAlly LLC · Nashville, Tennessee</div>
                     </div>
                 </div>
 
-                <div class="form-grid">
-                    <div class="form-field">
-                        <label for="lead-name">Full Name</label>
-                        <input id="lead-name" type="text" placeholder="Jane Smith" autocomplete="name">
+                <div class="form-wrapper reveal">
+                    <h3>Express Your Interest</h3>
+                    <p>Select all roles that apply.</p>
+
+                    <div id="form-error" style="display:none; align-items:center; gap:8px;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="12" y1="8" x2="12" y2="12"/>
+                            <line x1="12" y1="16" x2="12.01" y2="16"/>
+                        </svg>
+                        <span id="error-text"></span>
                     </div>
-                    <div class="form-field">
-                        <label for="lead-email">Email Address</label>
-                        <input id="lead-email" type="email" placeholder="jane@example.com" autocomplete="email">
+
+                    <div id="form-body">
+                        <div class="role-checks">
+                            <div>
+                                <input type="checkbox" id="role-broker" class="role-check-input">
+                                <label for="role-broker" class="role-check-label">Broker</label>
+                            </div>
+                            <div>
+                                <input type="checkbox" id="role-ally" class="role-check-input">
+                                <label for="role-ally" class="role-check-label">Ally</label>
+                            </div>
+                            <div>
+                                <input type="checkbox" id="role-wrangler" class="role-check-input">
+                                <label for="role-wrangler" class="role-check-label">Wrangler</label>
+                            </div>
+                        </div>
+
+                        <div class="form-grid">
+                            <div class="form-field">
+                                <label for="lead-name">Full Name</label>
+                                <input id="lead-name" type="text" placeholder="Jane Smith" autocomplete="name">
+                            </div>
+                            <div class="form-field">
+                                <label for="lead-email">Email Address</label>
+                                <input id="lead-email" type="email" placeholder="jane@example.com" autocomplete="email">
+                            </div>
+                            <div class="form-field">
+                                <label for="lead-phone">Phone Number</label>
+                                <input id="lead-phone" type="tel" placeholder="(555) 000-0000" autocomplete="tel">
+                            </div>
+                            <div class="form-field">
+                                <label for="lead-zip">Zip Code / City</label>
+                                <input id="lead-zip" type="text" placeholder="Nashville, TN">
+                            </div>
+                        </div>
+
+                        <div class="form-consent">
+                            <input type="checkbox" id="form-consent" required>
+                            <label for="form-consent">I agree to the <a href="terms.html" target="_blank">Terms of Service</a> and <a href="privacy.html" target="_blank">Privacy Policy</a>.</label>
+                        </div>
+
+                        <button id="submit-btn" class="submit-btn" onclick="submitLead()">
+                            Submit Interest →
+                        </button>
                     </div>
-                    <div class="form-field">
-                        <label for="lead-phone">Phone Number</label>
-                        <input id="lead-phone" type="tel" placeholder="(555) 000-0000" autocomplete="tel">
-                    </div>
-                    <div class="form-field">
-                        <label for="lead-zip">Zip Code / City</label>
-                        <input id="lead-zip" type="text" placeholder="Nashville, TN">
+
+                    <div id="form-success">
+                        <div class="success-icon" style="display: flex; justify-content: center; align-items: center; margin-bottom: 12px;">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                                <polyline points="22 4 12 14.01 9 11.01"/>
+                            </svg>
+                        </div>
+                        <h3>You're on the list</h3>
+                        <p>Thanks for your interest in ReAlly. We'll reach out as soon as we expand to your area.</p>
                     </div>
                 </div>
-
-                <div class="form-consent">
-                    <input type="checkbox" id="form-consent" required>
-                    <label for="form-consent">I agree to the <a href="terms.html" target="_blank">Terms of Service</a> and <a href="privacy.html" target="_blank">Privacy Policy</a>.</label>
-                </div>
-
-                <button id="submit-btn" class="submit-btn" onclick="submitLead()">
-                    Submit My Interest →
-                </button>
-            </div>
-
-            <div id="form-success">
-                <div class="success-icon" style="display: flex; justify-content: center; align-items: center; margin-bottom: 12px;">
-                    <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-                        <polyline points="22 4 12 14.01 9 11.01"/>
-                    </svg>
-                </div>
-                <h3>You're on the list!</h3>
-                <p>Thanks for your interest in bringing ReAlly to your area.<br>We'll be in touch as soon as we expand to your location.</p>
             </div>
         </div>
     </section>
 
     <!-- ── Footer ── -->
     <footer>
-        <div class="footer-grid">
-            <div class="footer-brand">
-                <div class="logo" style="font-size:1.5rem;">Re<span>Ally</span></div>
-                <p>Connecting brokers, photographers, and sign wranglers across your local market.</p>
-                <p style="margin-top: 1rem; font-size: 0.85rem; color: var(--muted);">ReAlly LLC<br>Nashville, TN</p>
-            </div>
-            <div class="footer-links">
-                <h4>Platform</h4>
-                <a href="#features">Features</a>
-                <a href="#join">For Professionals</a>
-                <a href="#expansion">Expansion Interest</a>
-                <a href="mailto:Support@yourreally.com">Contact Support</a>
-            </div>
-            <div class="footer-links">
-                <h4>Legal</h4>
+        <div class="footer-bar">
+            <span>© 2026 ReAlly LLC. All rights reserved.</span>
+            <div class="footer-legal">
                 <a href="privacy.html">Privacy Policy</a>
                 <a href="terms.html">Terms of Service</a>
                 <a href="cookie.html">Cookie Policy</a>
                 <a href="refund.html">Refund Policy</a>
                 <a href="delete-account.html">Account Deletion</a>
             </div>
-        </div>
-        <div class="footer-bottom">
-            <p>© 2026 ReAlly LLC. All rights reserved.</p>
+            <span>Nashville, TN</span>
+            <button type="button" class="footer-back-top" onclick="scrollToTop()">Back to top ↑</button>
         </div>
     </footer>
 
     <!-- Cookie Banner -->
     <div id="cookie-banner" class="cookie-banner">
         <div class="cookie-text">
-            We use essential cookies to ensure our platform functions securely and effectively. 
+            We use essential cookies to ensure our platform functions securely and effectively.
             By continuing to use this site, you consent to our <a href="cookie.html">Cookie Policy</a>.
         </div>
         <button class="cookie-btn" onclick="acceptCookies()">Accept</button>
     </div>
-
-    <!-- ── Back to Top Button ── -->
-    <button id="back-to-top" class="back-to-top" type="button" aria-label="Back to top" onclick="scrollToTop()" title="Back to top">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="18 15 12 9 6 15"></polyline>
-        </svg>
-    </button>
 
     <!-- ── Firebase SDK (modular, client-side) ── -->
     <script type="module">
@@ -472,19 +437,19 @@
 
             if (roles.length === 0) {
                 errorText.textContent = 'Please select at least one role you are interested in.';
-                errorDiv.style.display = 'block'; return;
+                errorDiv.style.display = 'flex'; return;
             }
             if (!name || !email || !zip) {
                 errorText.textContent = 'Please fill in all required fields (Name, Email, Location).';
-                errorDiv.style.display = 'block'; return;
+                errorDiv.style.display = 'flex'; return;
             }
             if (!document.getElementById('form-consent').checked) {
                 errorText.textContent = 'You must agree to the Terms of Service and Privacy Policy.';
-                errorDiv.style.display = 'block'; return;
+                errorDiv.style.display = 'flex'; return;
             }
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
                 errorText.textContent = 'Please enter a valid email address.';
-                errorDiv.style.display = 'block'; return;
+                errorDiv.style.display = 'flex'; return;
             }
 
             btn.disabled = true;
@@ -493,7 +458,7 @@
             try {
                 const submitLeadFn = httpsCallable(functions, 'submitLead');
                 await submitLeadFn({ name, email, phone, zip, roles });
-                
+
                 document.getElementById('form-body').style.display = 'none';
                 document.getElementById('form-success').style.display = 'block';
             } catch (err) {
@@ -507,39 +472,42 @@
                 } else {
                     errorText.textContent = 'Something went wrong. Please try again.';
                 }
-                errorDiv.style.display = 'block';
+                errorDiv.style.display = 'flex';
                 btn.disabled = false;
-                btn.textContent = 'Submit My Interest →';
+                btn.textContent = 'Submit Interest →';
             }
         };
     </script>
 
     <!-- ── UI Scripts ── -->
     <script>
-        // Navbar and Back-to-Top scroll effect (passive listener for optimal 60fps performance)
         const navbar = document.getElementById('navbar');
-        const backToTopBtn = document.getElementById('back-to-top');
 
         window.addEventListener('scroll', () => {
-            const scrollPos = window.scrollY;
-            if (navbar) navbar.classList.toggle('scrolled', scrollPos > 50);
-            if (backToTopBtn) backToTopBtn.classList.toggle('visible', scrollPos > 350);
+            if (navbar) navbar.classList.toggle('scrolled', window.scrollY > 40);
         }, { passive: true });
 
-        function scrollToTop() {
-            window.scrollTo({
-                top: 0,
-                behavior: 'smooth'
+        // Close mobile menu when a nav link is clicked
+        document.querySelectorAll('#nav-right a').forEach(link => {
+            link.addEventListener('click', () => {
+                document.getElementById('nav-right').classList.remove('open');
             });
+        });
+
+        function scrollToTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        // Scroll reveal
         const observer = new IntersectionObserver((entries) => {
-            entries.forEach(e => { if(e.isIntersecting){ e.target.classList.add('active'); observer.unobserve(e.target); } });
+            entries.forEach(e => {
+                if (e.isIntersecting) {
+                    e.target.classList.add('active');
+                    observer.unobserve(e.target);
+                }
+            });
         }, { threshold: 0.08 });
         document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
 
-        // Cookie Consent Logic
         if (!localStorage.getItem('cookieConsent')) {
             setTimeout(() => {
                 document.getElementById('cookie-banner').classList.add('show');
@@ -551,12 +519,11 @@
         }
     </script>
     <script>
-        // Mute Toggle Logic
         function toggleMute(videoId, btn) {
             const video = document.getElementById(videoId);
             const iconMuted = btn.querySelector('.icon-muted');
             const iconUnmuted = btn.querySelector('.icon-unmuted');
-            
+
             if (video.muted) {
                 video.muted = false;
                 iconMuted.style.display = 'none';
@@ -568,52 +535,40 @@
             }
         }
 
-        // Ad Carousel Logic
         const ads = document.querySelectorAll('.video-card');
         let currentAd = 0;
-        
-        // Ensure the first video plays on load
+
         if (ads.length > 0) {
             const firstVid = ads[0].querySelector('video');
             if (firstVid) {
-                // If there's only one video, loop it
                 if (ads.length === 1) firstVid.loop = true;
                 firstVid.play().catch(e => console.log('Autoplay blocked:', e));
             }
         }
 
         if (ads.length > 1) {
-            // Add 'ended' listeners to transition to the next video
-            ads.forEach((card, index) => {
+            ads.forEach((card) => {
                 const video = card.querySelector('video');
                 if (video) {
                     video.addEventListener('ended', () => {
                         const prev = currentAd;
                         currentAd = (currentAd + 1) % ads.length;
-                        
-                        // Hide old ad (triggers fade out via CSS transition)
+
                         ads[prev].classList.remove('active-ad');
-                        
-                        // Stop old video, reset time, force mute
                         const prevVid = ads[prev].querySelector('video');
-                        if (prevVid) { 
+                        if (prevVid) {
                             prevVid.pause();
                             prevVid.currentTime = 0;
-                            prevVid.muted = true; 
+                            prevVid.muted = true;
                         }
-                        
-                        // Wait 1 second (black screen pause) before showing new ad
+
                         setTimeout(() => {
-                            // Show new ad
                             ads[currentAd].classList.add('active-ad');
-                            
-                            // Reset mute icon for old video
                             const iconMuted = ads[prev].querySelector('.icon-muted');
                             const iconUnmuted = ads[prev].querySelector('.icon-unmuted');
-                            if (iconMuted) iconMuted.style.display = 'inline-block';
+                            if (iconMuted) iconMuted.style.display = 'inline-flex';
                             if (iconUnmuted) iconUnmuted.style.display = 'none';
-                            
-                            // Play new video
+
                             const currentVid = ads[currentAd].querySelector('video');
                             if (currentVid) {
                                 currentVid.play().catch(e => console.log('Autoplay transition blocked:', e));
