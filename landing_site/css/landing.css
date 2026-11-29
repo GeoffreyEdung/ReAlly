@@ -488,8 +488,9 @@ nav.scrolled {
 .video-carousel {
   position: relative;
   width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
   aspect-ratio: 16 / 9;
-  max-height: 580px;
   background: #000000;
   border: 1px solid var(--border-light);
   border-radius: var(--radius-sm);
@@ -502,6 +503,10 @@ nav.scrolled {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.6s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000000;
 }
 
 .video-card.active-ad {
@@ -512,7 +517,7 @@ nav.scrolled {
 .video-card video {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
 }
 
