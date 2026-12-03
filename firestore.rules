@@ -268,9 +268,14 @@ service cloud.firestore {
         isAdmin() || 
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'adSalesRep'
       );
-      allow update: if (request.auth != null && isAdmin()) ||
-        // Allow public sponsor setup portal to flag proposal as submitted
-        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'submittedAt']) &&
+      allow update: if (request.auth != null && (
+          isAdmin() ||
+          resource.data.adRepId == request.auth.uid
+        )) ||
+        // Allow public sponsor setup portal to flag proposal as submitted & record e-signature
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+           'status', 'submittedAt', 'contractAccepted', 'contractSignedName', 'contractSignedAt', 'adId'
+         ]) &&
          request.resource.data.status == 'submitted');
       allow delete: if isAdmin();
     }

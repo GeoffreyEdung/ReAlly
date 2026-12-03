@@ -18,6 +18,7 @@ interface ProposalData {
   adRepId?: string;
   adRepName?: string;
   status?: string;
+  isTestAd?: boolean;
 }
 
 function SponsorSetupContent() {
@@ -40,6 +41,8 @@ function SponsorSetupContent() {
   const [imageUrl, setImageUrl] = useState('');
   const [destinationUrl, setDestinationUrl] = useState('');
   const [imagePreview, setImagePreview] = useState<string>('');
+  const [contractAccepted, setContractAccepted] = useState(false);
+  const [contractSignedName, setContractSignedName] = useState('');
 
   useEffect(() => {
     async function fetchProposal() {
@@ -84,39 +87,57 @@ function SponsorSetupContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!contractAccepted || !contractSignedName.trim()) {
+      alert('Please type your full name and accept the Sponsorship Agreement to continue.');
+      return;
+    }
     setSubmitting(true);
     try {
       const adDocId = proposalId || `ad_${Date.now()}`;
       const zip = proposal?.zipCodes?.[0] || '37064';
       const view = proposal?.consumerViews?.[0] || 'broker';
+      const safeImageUrl =
+        imageUrl.trim().length > 0 && imageUrl.trim().length <= 950
+          ? imageUrl.trim()
+          : 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=200&h=200&fit=crop';
 
       // 1. Create or update the ad record in Firestore
       await setDoc(doc(db, 'ads', adDocId), {
         businessName: businessName.trim(),
         title: businessName.trim(),
         description: description.trim() || 'Local real estate services in your area',
-        imageUrl: imageUrl.trim() || 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=200&h=200&fit=crop',
+        imageUrl: safeImageUrl,
         destinationUrl: (destinationUrl.trim() || websiteUrl.trim() || 'https://yourreally.com'),
         zipCode: zip,
         consumerView: view,
         status: 'pending', // Pending Admin/Rep approval
         active: false,
-        monthlyPrice: proposal?.monthlyPrice || 150,
+        isTestAd: Boolean(proposal?.isTestAd),
+        paymentStatus: proposal?.isTestAd ? 'test_comp' : 'waiting_payment',
+        monthlyPrice: proposal?.isTestAd ? 0 : (proposal?.monthlyPrice || 150),
         adRepId: proposal?.adRepId || 'admin',
+        adRepName: proposal?.adRepName || 'Admin',
         sponsorName: contactName.trim(),
         sponsorEmail: email.trim(),
         sponsorPhone: phone.trim(),
+        contractAccepted: true,
+        contractSignedName: contractSignedName.trim(),
+        contractSignedAt: serverTimestamp(),
         clicks: 0,
         impressions: 0,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       }, { merge: true });
 
-      // 2. Update proposal status if proposalId exists
+      // 2. Update proposal status & e-signature if proposalId exists
       if (proposalId) {
         await updateDoc(doc(db, 'adProposals', proposalId), {
           status: 'submitted',
           submittedAt: serverTimestamp(),
+          contractAccepted: true,
+          contractSignedName: contractSignedName.trim(),
+          contractSignedAt: serverTimestamp(),
+          adId: adDocId,
         }).catch(() => {});
       }
 
@@ -449,13 +470,38 @@ function SponsorSetupContent() {
               </div>
 
               <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6, background: 'rgba(255,255,255,0.02)', padding: 16, borderRadius: 10, border: '1px solid var(--border)' }}>
-                <strong>Advertising Terms & Conditions:</strong>
+                <strong>Advertising Terms &amp; Conditions:</strong>
                 <ul style={{ paddingLeft: 18, marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <li>Your ad will rotate on a 15-second cycle with a maximum of 4 active advertisers per consumer view in your selected ZIP code.</li>
                   <li>All creative materials are subject to review by the ReAlly compliance team prior to activation.</li>
-                  <li>Billing is recurring monthly. You may pause or modify your campaign with 7 days notice prior to renewal.</li>
-                  <li>Placements that fail to process recurring payment will be suspended from rotation.</li>
+                  <li>{proposal?.isTestAd ? 'This is a Comp / Test Campaign ($0.00) for internal preview and QA testing.' : `Billing is recurring monthly ($${proposal?.monthlyPrice || 150}/mo). You may pause or modify your campaign with 7 days notice prior to renewal.`}</li>
+                  <li>Placements that fail to process recurring payment will be moved to Waiting on Payment and paused from rotation.</li>
                 </ul>
+              </div>
+
+              <div style={{ background: 'var(--bg-elevated)', padding: 18, borderRadius: 10, border: '1px solid var(--border-bright)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: '#fff' }}>Electronic Signature &amp; Acceptance</div>
+                <div>
+                  <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>
+                    Typed Full Legal Name (E-Signature) *
+                  </label>
+                  <input
+                    required
+                    value={contractSignedName}
+                    onChange={e => setContractSignedName(e.target.value)}
+                    placeholder="e.g. Jane Doe"
+                    style={{ width: '100%', padding: '10px 12px', borderRadius: 6, background: 'var(--bg-surface)', border: '1px solid var(--border)', color: '#fff', fontSize: 14 }}
+                  />
+                </div>
+                <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, cursor: 'pointer', fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                  <input
+                    type="checkbox"
+                    checked={contractAccepted}
+                    onChange={e => setContractAccepted(e.target.checked)}
+                    style={{ marginTop: 3, width: 16, height: 16, accentColor: 'var(--orange)', flexShrink: 0 }}
+                  />
+                  <span>I accept the ReAlly Advertising Terms &amp; Conditions and electronically sign this campaign agreement.</span>
+                </label>
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 12 }}>

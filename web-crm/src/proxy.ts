@@ -16,12 +16,17 @@ export function proxy(request: NextRequest) {
   }
 
   const sessionCookie = request.cookies.get('__session');
+  const roleCookie = request.cookies.get('__role')?.value;
 
   if (!isLoginPage && !sessionCookie) {
     return NextResponse.redirect(new URL('/', request.url));
   }
   if (isLoginPage && sessionCookie) {
-    return NextResponse.redirect(new URL('/dashboard', request.url));
+    const dest = roleCookie === 'adSalesRep' ? '/dashboard/ad-sales' : '/dashboard';
+    return NextResponse.redirect(new URL(dest, request.url));
+  }
+  if (sessionCookie && roleCookie === 'adSalesRep' && pathname.startsWith('/dashboard') && !pathname.startsWith('/dashboard/ad-sales')) {
+    return NextResponse.redirect(new URL('/dashboard/ad-sales', request.url));
   }
   return NextResponse.next();
 }

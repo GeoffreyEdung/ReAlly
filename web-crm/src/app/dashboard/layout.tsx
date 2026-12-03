@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import {
   LayoutDashboard, Users, CalendarDays, SignpostBig,
@@ -24,10 +24,21 @@ const navItems: NavItem[] = [
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { user, loading, logout } = useAuth();
+  const router = useRouter();
+  const { user, role, loading, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const toggleMenu = () => setMobileMenuOpen(!mobileMenuOpen);
+
+  useEffect(() => {
+    if (!loading && user && role === 'adSalesRep' && pathname !== '/dashboard/ad-sales') {
+      router.replace('/dashboard/ad-sales');
+    }
+  }, [loading, user, role, pathname, router]);
+
+  const visibleNavItems = role === 'adSalesRep'
+    ? navItems.filter(item => item.href === '/dashboard/ad-sales')
+    : navItems;
 
   if (loading) {
     return (
@@ -62,8 +73,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <div className="sidebar-logo-text">Re<span>Ally</span> CRM</div>
         </div>
 
-        <div className="sidebar-section-label">Main Menu</div>
-        {navItems.map(item => (
+        <div className="sidebar-section-label">{role === 'adSalesRep' ? 'Ad Sales Portal' : 'Main Menu'}</div>
+        {visibleNavItems.map(item => (
           <Link
             key={item.href}
             href={item.href}

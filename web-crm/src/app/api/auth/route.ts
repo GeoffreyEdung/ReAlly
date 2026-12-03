@@ -128,18 +128,45 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Email mismatch.' }, { status: 403 });
     }
 
-    // 5. Admin allowlist check against verified email
-    if (!ALLOWED_ADMINS.includes(verified.email)) {
-      return NextResponse.json({ error: 'Access restricted to administrators.' }, { status: 403 });
+    // 5. Role check: Super Admin allowlist OR Firestore user doc (admin / approved adSalesRep)
+    let role: 'admin' | 'adSalesRep' | null = ALLOWED_ADMINS.includes(verified.email) ? 'admin' : null;
+    if (!role) {
+      try {
+        const fsRes = await fetch(
+          `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/users/${verified.uid}`,
+          { headers: { Authorization: `Bearer ${parsed.data.idToken}` }, cache: 'no-store' }
+        );
+        if (fsRes.ok) {
+          const fsDoc = await fsRes.json();
+          const fields = fsDoc?.fields ?? {};
+          const userType = fields.userType?.stringValue;
+          const isApproved = fields.isApproved?.booleanValue ?? true;
+          if (userType === 'admin') role = 'admin';
+          else if (userType === 'adSalesRep' && isApproved) role = 'adSalesRep';
+        }
+      } catch (e) {
+        console.warn('Firestore role check failed:', e);
+      }
     }
 
-    // 6. Set session cookie — Firebase Hosting only forwards the __session cookie
-    const response = NextResponse.json({ success: true });
+    if (!role) {
+      return NextResponse.json({ error: 'Access restricted to administrators and approved Ad Sales Reps.' }, { status: 403 });
+    }
+
+    // 6. Set session cookies — Firebase Hosting only forwards the __session cookie
+    const response = NextResponse.json({ success: true, role });
     response.cookies.set('__session', 'true', {
-      httpOnly: false,       // readable by middleware for route protection
+      httpOnly: false,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      maxAge: 86400,         // 24 hours
+      maxAge: 86400,
+      path: '/',
+    });
+    response.cookies.set('__role', role, {
+      httpOnly: false,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 86400,
       path: '/',
     });
 
@@ -154,6 +181,13 @@ export async function POST(request: NextRequest) {
 export async function DELETE() {
   const response = NextResponse.json({ success: true });
   response.cookies.set('__session', '', {
+    httpOnly: false,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 0,
+    path: '/',
+  });
+  response.cookies.set('__role', '', {
     httpOnly: false,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',

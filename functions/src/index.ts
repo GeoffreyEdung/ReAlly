@@ -508,6 +508,58 @@ export const adminDeleteUser = securedCallable(AdminDeleteUserSchema, async (dat
   return { success: true };
 });
 
+const CreateAdSalesRepSchema = z.object({
+  email: z.string().email().max(120),
+  password: z.string().min(8).max(100),
+  fullName: z.string().min(2).max(100),
+  phone: z.string().max(30).optional().default(""),
+  commissionRate: z.number().min(0).max(0.5).optional().default(0.10),
+}).strict();
+
+export const createAdSalesRep = securedCallable(CreateAdSalesRepSchema, async (data, context) => {
+  const adminDoc = await admin.firestore().collection("users").doc(context.auth!.uid).get();
+  const callerEmail = context.auth?.token?.email?.toLowerCase();
+  const isSuperAdminEmail = callerEmail === "admin@re-ally.com" || callerEmail === "shane@yourreally.com" || callerEmail === "geoffrey@re-ally.com";
+  if (adminDoc.data()?.userType !== "admin" && !isSuperAdminEmail) {
+    throw new functions.https.HttpsError("permission-denied", "Only admins can create Ad Sales Rep accounts.");
+  }
+
+  const normalizedEmail = data.email.trim().toLowerCase();
+  let userRecord: admin.auth.UserRecord;
+  try {
+    userRecord = await admin.auth().getUserByEmail(normalizedEmail);
+    await admin.auth().updateUser(userRecord.uid, {
+      password: data.password,
+      displayName: data.fullName.trim(),
+      emailVerified: true,
+    });
+  } catch {
+    userRecord = await admin.auth().createUser({
+      email: normalizedEmail,
+      password: data.password,
+      displayName: data.fullName.trim(),
+      emailVerified: true,
+    });
+  }
+
+  await admin.firestore().collection("users").doc(userRecord.uid).set({
+    id: userRecord.uid,
+    email: normalizedEmail,
+    fullName: data.fullName.trim(),
+    phone: data.phone.trim(),
+    userType: "adSalesRep",
+    isApproved: true,
+    isEmailVerified: true,
+    isOnboardingCompleted: true,
+    isProfileCompleted: true,
+    isComplianceAccepted: true,
+    customFeePercentage: data.commissionRate,
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+  }, { merge: true });
+
+  return { success: true, uid: userRecord.uid, email: normalizedEmail };
+});
+
 const ValidateInviteCodeSchema = z.object({
   code: z.string(),
 }).strict();
@@ -718,13 +770,19 @@ export const createConnectOnboardingLink = securedCallable(
       }
 
       // 2. Create an Account Link for onboarding.
-      //    return_url uses the really:// deep link scheme so iOS auto-redirects
-      //    back into the app after the user completes Stripe onboarding in Safari.
-      //    refresh_url falls back to the landing site if the link expires.
+      //    return_url uses the really:// deep link scheme by default, or an allowed CRM/landing HTTPS URL.
+      const allowedHosts = ["https://really-7cf21-crm.web.app", "https://yourreally.info"];
+      const reqReturn = typeof data?.returnUrl === "string" && allowedHosts.some((h) => data.returnUrl.startsWith(h))
+        ? data.returnUrl
+        : "https://yourreally.info/return.html";
+      const reqRefresh = typeof data?.refreshUrl === "string" && allowedHosts.some((h) => data.refreshUrl.startsWith(h))
+        ? data.refreshUrl
+        : "https://yourreally.info/return.html";
+
       const accountLink = await stripe.accountLinks.create({
         account: stripeAccountId,
-        refresh_url: "https://yourreally.info/return.html",
-        return_url: "https://yourreally.info/return.html",
+        refresh_url: reqRefresh,
+        return_url: reqReturn,
         type: "account_onboarding",
       });
 
@@ -1513,9 +1571,28 @@ export const stripeWebhookHandler = functions.runWith({ secrets: ["STRIPE_SECRET
             await admin.firestore().collection("ads").doc(adId).update({
               status: "active",
               active: true,
+              wasEverActive: true,
+              paymentStatus: "paid",
               lastPaymentDate: admin.firestore.FieldValue.serverTimestamp(),
             });
             console.log(`Ad ${adId} marked as active.`);
+          }
+        }
+        break;
+      }
+
+      case "invoice.payment_failed": {
+        const invoice = event.data.object as Stripe.Invoice;
+        if (invoice.subscription) {
+          const subscription = await stripe.subscriptions.retrieve(invoice.subscription as string);
+          const adId = subscription.metadata.adId;
+          if (adId) {
+            await admin.firestore().collection("ads").doc(adId).update({
+              status: "waiting_payment",
+              active: false,
+              paymentStatus: "payment_failed",
+            });
+            console.log(`Ad ${adId} marked as waiting_payment after failed invoice.`);
           }
         }
         break;
@@ -1529,8 +1606,9 @@ export const stripeWebhookHandler = functions.runWith({ secrets: ["STRIPE_SECRET
         if (adId) {
           const isActive = subscription.status === "active";
           await admin.firestore().collection("ads").doc(adId).update({
-            status: isActive ? "active" : "cancelled",
+            status: isActive ? "active" : (subscription.status === "past_due" ? "waiting_payment" : "paused"),
             active: isActive,
+            ...(isActive ? { wasEverActive: true } : {}),
           });
           console.log(`Ad ${adId} updated to status: ${subscription.status}.`);
         }
