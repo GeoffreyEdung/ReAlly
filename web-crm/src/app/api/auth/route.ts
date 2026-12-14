@@ -156,14 +156,14 @@ export async function POST(request: NextRequest) {
     // 6. Set session cookies — Firebase Hosting only forwards the __session cookie
     const response = NextResponse.json({ success: true, role });
     response.cookies.set('__session', 'true', {
-      httpOnly: false,
+      httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
       maxAge: 86400,
       path: '/',
     });
     response.cookies.set('__role', role, {
-      httpOnly: false,
+      httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
       maxAge: 86400,
@@ -181,14 +181,14 @@ export async function POST(request: NextRequest) {
 export async function DELETE() {
   const response = NextResponse.json({ success: true });
   response.cookies.set('__session', '', {
-    httpOnly: false,
+    httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
     maxAge: 0,
     path: '/',
   });
   response.cookies.set('__role', '', {
-    httpOnly: false,
+    httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
     maxAge: 0,

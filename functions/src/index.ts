@@ -1076,6 +1076,13 @@ export const sendNotifyOnNewSignJob = functions.firestore
 
 
 export const deleteInactiveUsers = functions.pubsub.schedule("every 24 hours").onRun(async (_context) => {
+  // Account deletion must be an explicit, verified user request. This legacy
+  // inactivity purge can delete active marketplace accounts and their access;
+  // keep the scheduled function inert until a retention workflow is approved.
+  console.warn("deleteInactiveUsers is disabled pending an explicit retention workflow.");
+  return null;
+
+  /* Legacy purge retained temporarily for review; do not execute.
   const now = Date.now();
   const ninetyDaysMs = 90 * 24 * 60 * 60 * 1000;
   const cutoffTime = now - ninetyDaysMs;
@@ -1132,6 +1139,7 @@ export const deleteInactiveUsers = functions.pubsub.schedule("every 24 hours").o
       console.error(`Skipping user ${uid}: ${e.message}`);
     }
   }
+  */
 });
 
 // ─────────────────────────────────────────────────────────────
