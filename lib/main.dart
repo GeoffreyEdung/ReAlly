@@ -105,6 +105,8 @@ class _ReallyAppState extends State<ReallyApp> {
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: context.select((AppProvider p) => p.themeMode),
+      themeAnimationDuration: const Duration(milliseconds: 280),
+      themeAnimationCurve: Curves.easeOutCubic,
       home: StreamBuilder<User?>(
         stream: _authStream,
         builder: (context, authSnap) {
@@ -144,16 +146,30 @@ class _HomeRouterState extends State<_HomeRouter> {
   @override
   void initState() {
     super.initState();
-    _loadUser();
+    _userFuture = _fetchUser(widget.uid);
+  }
+
+  @override
+  void didUpdateWidget(covariant _HomeRouter oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.uid != widget.uid) {
+      setState(() {
+        _userFuture = _fetchUser(widget.uid);
+      });
+    }
+  }
+
+  Future<DocumentSnapshot<Map<String, dynamic>>> _fetchUser(String uid) {
+    return FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .get()
+        .timeout(const Duration(seconds: 10));
   }
 
   void _loadUser() {
     setState(() {
-      _userFuture = FirebaseFirestore.instance
-          .collection('users')
-          .doc(widget.uid)
-          .get()
-          .timeout(const Duration(seconds: 10));
+      _userFuture = _fetchUser(widget.uid);
     });
   }
 

@@ -5,6 +5,7 @@ import { db } from '@/lib/firebase';
 import { collection, getDocs, query, where, orderBy, limit, Timestamp } from 'firebase/firestore';
 import { format } from 'date-fns';
 import { ClipboardList } from 'lucide-react';
+import { NumberOdometer } from '@/components/NumberOdometer';
 
 interface Stats {
   totalUsers: number;
@@ -30,11 +31,27 @@ interface RecentBooking {
   createdAt?: Timestamp;
 }
 
-function StatCard({ label, value, sub, color = 'var(--text-primary)' }: { label: string; value: string; sub?: string; color?: string }) {
+function StatCard({
+  label,
+  value,
+  prefix = '',
+  decimals = 0,
+  sub,
+  color = 'var(--text-primary)',
+}: {
+  label: string;
+  value: number;
+  prefix?: string;
+  decimals?: number;
+  sub?: string;
+  color?: string;
+}) {
   return (
     <div className="stat-card">
       <div className="stat-label">{label}</div>
-      <div className="stat-value" style={{ color }}>{value}</div>
+      <div className="stat-value" style={{ color }}>
+        <NumberOdometer value={value} prefix={prefix} decimals={decimals} />
+      </div>
       {sub && <div className="stat-sub">{sub}</div>}
     </div>
   );
@@ -55,8 +72,11 @@ export default function DashboardPage() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [recentBookings, setRecentBookings] = useState<RecentBooking[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
+
     async function load() {
       try {
         const [usersSnap, pendingSnap, bookingsSnap, signJobsSnap] = await Promise.all([
@@ -96,26 +116,39 @@ export default function DashboardPage() {
           return data.userType && data.userType !== 'admin';
         });
 
-        setStats({
-          totalUsers: validUsers.length,
-          pendingApprovals: pendingSnap.size,
-          totalBookings: bookingsSnap.size,
-          totalSignJobs: signJobsSnap.size,
-          totalGrossRevenue: grossRevenue,
-          totalNetRevenue: netRevenue,
-        });
+        if (!cancelled) {
+          setStats({
+            totalUsers: validUsers.length,
+            pendingApprovals: pendingSnap.size,
+            totalBookings: bookingsSnap.size,
+            totalSignJobs: signJobsSnap.size,
+            totalGrossRevenue: grossRevenue,
+            totalNetRevenue: netRevenue,
+          });
+        }
 
         const recentQ = query(collection(db, 'bookings'), orderBy('createdAt', 'desc'), limit(8));
         const recentSnap = await getDocs(recentQ);
         const bookings: RecentBooking[] = recentSnap.docs.map(d => ({ id: d.id, ...d.data() } as RecentBooking));
-        setRecentBookings(bookings);
+        if (!cancelled) {
+          setRecentBookings(bookings);
+          setError(null);
+        }
       } catch (e) {
         console.error(e);
+        if (!cancelled) {
+          setError('Unable to load dashboard metrics. Please check your connection and refresh.');
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
     load();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   if (loading) return (
@@ -123,6 +156,18 @@ export default function DashboardPage() {
       <div className="topbar"><span className="topbar-title">Overview</span><span className="topbar-pill">● Live</span></div>
       <div className="page-body" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
         <div className="spinner" style={{ width: 32, height: 32 }} />
+      </div>
+    </>
+  );
+
+  if (error) return (
+    <>
+      <div className="topbar"><span className="topbar-title">Overview</span><span className="topbar-pill">● Live</span></div>
+      <div className="page-body">
+        <div className="card" role="alert" style={{ padding: 24, borderColor: 'rgba(239, 68, 68, 0.35)' }}>
+          <div style={{ fontWeight: 600, marginBottom: 6, color: 'var(--red)' }}>Failed to load overview</div>
+          <p style={{ color: 'var(--text-secondary)', fontSize: 13 }}>{error}</p>
+        </div>
       </div>
     </>
   );
@@ -135,12 +180,12 @@ export default function DashboardPage() {
       </div>
       <div className="page-body">
         <div className="stats-grid">
-          <StatCard label="Total Users" value={String(stats?.totalUsers ?? 0)} sub="Everyone registered on ReAlly" />
-          <StatCard label="Pending Approvals" value={String(stats?.pendingApprovals ?? 0)} sub="Allies and Wranglers waiting on you" color="var(--yellow)" />
-          <StatCard label="Total Bookings" value={String(stats?.totalBookings ?? 0)} sub="All bookings ever placed" color="var(--blue)" />
-          <StatCard label="Sign Jobs" value={String(stats?.totalSignJobs ?? 0)} sub="Install and pickup jobs" color="var(--orange)" />
-          <StatCard label="Gross Revenue" value={`$${(stats?.totalGrossRevenue ?? 0).toFixed(2)}`} sub="Total money that came through" color="var(--text-primary)" />
-          <StatCard label="Net Revenue" value={`$${(stats?.totalNetRevenue ?? 0).toFixed(2)}`} sub="What ReAlly actually keeps" color="var(--green)" />
+          <StatCard label="Total Users" value={stats?.totalUsers ?? 0} sub="Everyone registered on ReAlly" />
+          <StatCard label="Pending Approvals" value={stats?.pendingApprovals ?? 0} sub="Allies and Wranglers waiting on you" color="var(--yellow)" />
+          <StatCard label="Total Bookings" value={stats?.totalBookings ?? 0} sub="All bookings ever placed" color="var(--blue)" />
+          <StatCard label="Sign Jobs" value={stats?.totalSignJobs ?? 0} sub="Install and pickup jobs" color="var(--orange)" />
+          <StatCard label="Gross Revenue" value={stats?.totalGrossRevenue ?? 0} prefix="$" decimals={2} sub="Total money that came through" color="var(--text-primary)" />
+          <StatCard label="Net Revenue" value={stats?.totalNetRevenue ?? 0} prefix="$" decimals={2} sub="What ReAlly actually keeps" color="var(--green)" />
         </div>
 
         <div className="card">

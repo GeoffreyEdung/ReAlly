@@ -56,6 +56,8 @@ html {
   scroll-behavior: smooth;
   overflow-x: hidden;
   max-width: 100vw;
+  color-scheme: dark;
+  background: var(--bg);
 }
 
 body {
@@ -96,6 +98,33 @@ body.legal-page a {
 
 body.legal-page a:hover {
   text-decoration: underline;
+}
+
+/* ── Accessibility, Focus & Reduced Motion ── */
+:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+button:active,
+.btn:active,
+.card-cta:active {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 .container {
